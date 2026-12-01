@@ -1,0 +1,29 @@
+{
+  "records": [
+    {
+      "source_id": "adaq-diamond-nv-001",
+      "structure_id": "diamond/nv/001",
+      "method": "VASP/PBE",
+      "fidelity": "low",
+      "atoms": {
+        "numbers": [6, 7],
+        "positions": [[0.0, 0.0, 0.0], [1.45, 0.0, 0.0]],
+        "cell": [[8.0, 0.0, 0.0], [0.0, 8.0, 0.0], [0.0, 0.0, 8.0]],
+        "pbc": [true, true, true]
+      },
+      "charge": -1,
+      "spin_multiplicity": 3,
+      "defect_center": [0.5, 0.5, 0.5],
+      "labels": {
+        "zfs_D_matrix": [[500.0, 0.0, 0.0], [0.0, 500.0, 0.0], [0.0, 0.0, -1000.0]],
+        "hyperfine_tensors": [
+          [[80.0, 0.0, 0.0], [0.0, 80.0, 0.0], [0.0, 0.0, 120.0]],
+          null
+        ]
+      },
+      "zfs_unit": "MHz",
+      "hyperfine_unit": "MHz",
+      "hyperfine_convention": "nuclear_decoupled"
+    }
+  ]
+}

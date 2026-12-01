@@ -1,0 +1,25 @@
+{
+  "records": [
+    {
+      "source_id": "JVASP-999",
+      "structure_id": "bulk-example",
+      "material_id": "bulk-example",
+      "method": "VASP/PBE",
+      "atoms": {
+        "numbers": [14, 8],
+        "positions": [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0]],
+        "cell": [[5.0, 0.0, 0.0], [0.0, 5.0, 0.0], [0.0, 0.0, 5.0]],
+        "pbc": [true, true, true]
+      },
+      "charge": 0,
+      "spin_multiplicity": 1,
+      "labels": {
+        "efg": [
+          [[1.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, -3.0]],
+          null
+        ]
+      },
+      "efg_unit": "V / Angstrom^2"
+    }
+  ]
+}

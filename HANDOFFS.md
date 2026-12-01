@@ -167,6 +167,7 @@ substitute a Tier L model for a Tier H task.
 - **Required next-agent tier:** Tier H for T2 scientific implementation.
 - **Recommended next model:** Claude Opus 5.5 or GPT-6.2 Sol.
 - **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+
 - **Escalation questions for Tier H:**
   1. Confirm required semantics for low-fidelity partial atom labels before
      adding any such data to the schema.
@@ -386,3 +387,900 @@ substitute a Tier L model for a Tier H task.
 - **Escalation questions for Tier H:** Which complete versioned VASP/ORCA
   outputs should become the golden parser corpus, and are repeated/principal
   component output variants equivalent for each target?
+
+## 2026-12-01: T4 HDF5 storage, indexing, and dataset
+
+- **Task:** T4 versioned HDF5 collection storage, leakage-safe split
+  manifests, canonical caching, and PyG/DataLoader dataset conversion.
+- **Agent tier:** Tier M
+- **Agent model:** Not exposed by this runtime
+- **Completed:**
+  - Added copy-on-write single-record and batch HDF5 appends with full-record
+    validation before an atomic replacement; duplicate IDs and corrupt store
+    versions fail without changing the active database.
+  - Added deterministic record indexing/querying, explicit leakage-prevention
+    group IDs, and JSON split manifests that assign every group and record
+    exactly once.
+  - Added a map-style `SpinHamDataset` with dense node/global tensor
+    conversion, explicit global/per-atom availability masks, variable atom
+    collation, periodic/cluster handling, optional model-boundary dtype
+    conversion, and PyG batch dimensions for global quantities.
+  - Added versioned canonical caches that are written only after source
+    validation and checked against record, schema, and source digests.
+  - Implemented and passed the ten-record heterogeneous DataLoader/PyG gate.
+- **Files changed:** `spinham_ml/data/storage.py`,
+  `spinham_ml/data/dataset.py`, `spinham_ml/data/__init__.py`,
+  `tests/test_storage.py`, `tests/test_dataset.py`, `README.md`, and
+  `HANDOFFS.md`.
+- **Public API added/changed:** `RecordStore`, `SplitManifest`,
+  `StorageError`, `SpinHamDataset`, `DatasetError`, `record_to_tensors`,
+  `collate_records`, and the `STORAGE_VERSION`/`CACHE_VERSION` constants.
+- **Scientific assumptions and references:** No new physics convention was
+  introduced. Canonical storage retains schema-v1 float64 arrays and units;
+  dtype conversion occurs only for model tensors. Split leakage is defined by
+  `structure_id`, a stored `group_id`, a record ID, or an explicit provenance
+  key selected by the caller.
+- **Tests run and results:**
+  - `python -m pytest -q`: 60 passed.
+  - `python -m ruff check spinham_ml tests`: passed.
+  - `python -m compileall -q spinham_ml tests`: passed.
+  - Focused T4 suite: 8 passed, including the ten-record Torch DataLoader and
+    PyG collation cases.
+- **Tests not run / why:** No network, live DFT, GPU, or distributed-HDF5
+  checks are needed for the CPU-local T4 contract.
+- **Known risks:** Atomic replacement protects each append from partial
+  overwrite but concurrent writers in separate processes still require
+  external serialization; there is no distributed locking in T4. Canonical
+  per-record HDF5 temporary files add I/O overhead for large batch appends.
+- **Blocked by:** None for T5 graph/data integration.
+- **Recommended next task:** Implement T5 periodic/cluster graph construction
+  and host-agnostic embeddings on the T4 dataset contract, preserving batch,
+  mask, cell, and periodic image semantics.
+- **Required next-agent tier:** Tier M implementation with Tier H review of
+  physical equivariance and graph/image conventions.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:**
+  1. What defect-center representation should T5 use so translation
+     equivariance is preserved?
+  2. What self-image edge policy and neighbor-count tie-breaking should be
+     canonical for periodic graphs?
+
+## 2026-12-01: T5 periodic graphs and host-agnostic embeddings
+
+- **Task:** T5 periodic/cluster radius graphs, translation-invariant defect
+  features, graph-aware T4 collation, and host-agnostic atom embeddings.
+- **Agent tier:** Tier M implementation with an independent Tier H-style
+  scientific correctness review.
+- **Agent model:** Not exposed by this runtime
+- **Completed:**
+  - Added one graph builder for periodic and cluster records, with
+    complete triclinic image enumeration within the configured cutoff,
+    deterministic `(source, target)` edge indices, integer source edge shifts,
+    and explicit opt-in self-image edges.
+  - Added node-local nearest-image defect-center offsets and distances, so no
+    raw global defect coordinate enters model input.
+  - Made `max_neighbors` a soft cap that retains every equal-distance
+    boundary neighbor, preserving chemistry under atom permutations.
+  - Integrated graph fields into `record_to_tensors`, `SpinHamDataset`, custom
+    collation, and PyG data. Batched edge indices receive cumulative node
+    offsets and PyG examples carry explicit node counts for isolated atoms.
+  - Added continuous periodic-table descriptors and `AtomEmbedding`, with a
+    geometry-only path, independently masked low-fidelity moments, explicit
+    moment scaling, and batched graph-level availability expansion.
+- **Files changed:** `spinham_ml/data/graph_builder.py`,
+  `spinham_ml/data/dataset.py`, `spinham_ml/data/__init__.py`,
+  `spinham_ml/models/embeddings.py`, `spinham_ml/models/__init__.py`,
+  `tests/test_graph_builder.py`, `tests/test_dataset.py`, `README.md`, and
+  `HANDOFFS.md`.
+- **Public API added/changed:** `AtomicGraph`, `GraphConfig`,
+  `GraphConstructionError`, `build_graph`, `AtomFeatureTable`,
+  `atomic_descriptors`, `AtomEmbedding`; `record_to_tensors` and
+  `SpinHamDataset` accept `graph_config`.
+- **Scientific assumptions and references:**
+  - Cell vectors are row-wise. For an edge, `edge_vector =
+    positions[source] + edge_shift @ cell - positions[target]`.
+  - Periodic self-image edges are off by default. Neighbor caps are soft at
+    the final equal-distance boundary to preserve permutation equivariance.
+  - Defect features use nearest-image node offsets rather than a raw global
+    center. The exhaustive image bounds use reciprocal-cell column norms.
+  - Initial Phase-1 elements use tabulated covalent radii and Pauling
+    electronegativities; other valid atomic numbers use explicit periodic
+    trend estimates plus a descriptor-validity feature. Low-fidelity magnetic
+    moments are divided by a configurable 5 Bohr-magneton scale.
+- **Tests run and results:**
+  - `python -m pytest -q`: 72 passed, 2 skipped.
+  - `python -m ruff check spinham_ml tests`: passed.
+  - `python -m compileall -q spinham_ml tests`: passed.
+  - Independent T5 correctness review: no remaining high-confidence review
+    findings after fixes; runtime PyG/Torch remains unverified here.
+- **Tests not run / why:** The environment does not have optional PyTorch
+  installed, so the module-level T4 dataset/PyG tests and the Torch embedding
+  test were skipped. No GPU, e3nn model, live DFT, or network work was needed.
+- **Known risks:** Covalent-radius and electronegativity coverage is currently
+  tabulated only for the initial Phase-1/early-period elements, with marked
+  periodic-trend estimates elsewhere. PyTorch/PyG execution was not available
+  in this environment.
+- **Blocked by:** No implementation blocker for T6. Run the optional-ML test
+  suite in a `[ml]` environment before model integration is accepted.
+- **Recommended next task:** T6 multi-fidelity O(3)-equivariant model, irrep
+  priors, backbone, and constrained tensor heads. Reuse T5 graph shifts,
+  defect offsets, soft caps, masks, and graph-aware batching unchanged.
+- **Required next-agent tier:** Tier H for T6 implementation, followed by
+  independent Tier R/Tier H equivariance review.
+- **Escalation questions for Tier H:**
+  1. Should the periodic graph include self-image edges by default when a
+     requested cutoff reaches the shortest reciprocal-cell separation?
+  2. Which authoritative full 1-118 covalent-radius/electronegativity table
+     should replace the current validity-marked periodic estimates?
+  3. What irrep parity convention should convert hyperfine antisymmetric
+     components and low-fidelity priors through the T5 edge/displacement frame?
+
+## 2026-12-01: T6 multi-fidelity O(3) model and tensor heads
+
+- **Task:** T6 multi-fidelity prior fusion, equivariant message passing,
+   constrained Cartesian tensor heads, and predictor assembly.
+- **Agent tier:** Tier H implementation with an independent Tier R-style
+   scientific correctness review.
+- **Agent model:** Not exposed by this runtime
+- **Completed:**
+   - Added record-level prior dropout with an explicit strict geometry-only
+     mode and invariant masking for each available tensor prior.
+   - Added configurable Bessel-radial, O(3)-equivariant tensor-product message
+     passing with equivariant scalar-gated activations, node-wise invariant
+     normalization, and defect-distance/scalar attention pooling.
+   - Added ZFS and EFG `2e` heads, general hyperfine
+     `0e + 1e + 2e` decomposition, residual prior injection, and structural
+     symmetric/traceless reconstruction.
+   - Implemented the exact schema spin-strain output space: 30 components from
+     `2e x (0e + 2e)`, yielding pair symmetries and a traceless first pair
+     without imposing unsupported major-pair symmetry.
+   - Added end-to-end `SpinHamPredictor`, serialized Phase-1 model defaults,
+     public exports, README architecture documentation, and model tests.
+- **Files changed:** `spinham_ml/models/fusion.py`,
+   `spinham_ml/models/backbone.py`, `spinham_ml/models/tensor_heads.py`,
+   `spinham_ml/models/predictor_model.py`, `spinham_ml/models/__init__.py`,
+   `configs/phase1_default.yaml`, `tests/test_equivariance.py`,
+   `tests/test_tensor_heads.py`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `SpinHamPredictor`, `PredictorModelConfig`,
+   `EquivariantBackbone`, `TensorConversion`, and Phase-1 model configuration.
+- **Scientific assumptions and references:**
+   - Cartesian polar-vector indices use the polar `1o` representation. The
+     antisymmetric rank-2 hyperfine sector is consequently the O(3)-even
+     pseudovector `1e`; reflection tests apply full matrix conjugation
+     `R A R.T`.
+   - The canonical schema permits pair symmetries but no major-pair exchange for
+     spin strain. First-pair `2e` tracelessness crossed with a full symmetric
+     second pair (`0e + 2e`) is the 30-dimensional output space represented here.
+   - Low-fidelity tensors enter only through availability-masked irreps. A
+     single per-record dropout decision applies jointly to all available low
+     modalities and magnetic moments during training.
+   - Global pooling uses only irrep-invariant scalar attention scores and
+     nearest-image defect distances; node order and global translations are not
+     learned graph coordinates.
+- **Tests run and results:**
+   - `python -m pytest -q`: 89 passed.
+   - `python -m ruff check spinham_ml tests`: passed.
+   - `python -m compileall -q spinham_ml tests`: passed.
+   - Independent T6 review: no high-confidence correctness findings.
+   - Double-precision rotation/reflection, permutation, translation, batch
+     isolation, geometry-only fallback, isolated-atom, and tensor-constraint
+     tests pass; normalized equivariance uses the required `< 1e-5` tolerance.
+- **Tests not run / why:** No GPU/CUDA benchmark, distributed training, live DFT,
+   or multi-record HDF5-to-model training run was needed for T6.
+- **Known risks:** Mixed-unit priors are algebraically decomposed but are not
+   yet target-scaled for optimization; validate numerical normalization in T8.
+   Periodic self-image edge policy remains the explicit T5/T6 convention
+   (`false` by default). Real hyperfine antisymmetry semantics remain dependent
+   on source-format validation.
+- **Blocked by:** No implementation blocker. T6 is accepted for T8 work only
+   after the documented rank/irrep conventions are retained.
+- **Recommended next task:** T7 open-database ingestors, as ordered by the
+   implementation plan, while preserving T6's model contracts. T8 may begin
+   after T7 without reworking the model if prior scaling and masks remain
+   explicit.
+- **Required next-agent tier:** Tier M implementation with Tier H review of
+   source-label/provenance semantics.
+
+## 2026-12-01: T7 open-database ingestors
+
+- **Task:** T7 offline-first QPOD, ADAQ, and JARVIS-EFG ingestion.
+- **Agent tier:** Tier M implementation with an independent Tier H/R review of
+   source-label and provenance contracts.
+- **Agent model:** Not exposed by this runtime.
+- **Completed:**
+    - Added source-specific QPOD SQLite, ADAQ adapter/JSON, and JARVIS-EFG JSON
+      parsing with one isolated canonical normalization path.
+    - Added deterministic deduplication, explicit source units and methods,
+      adapter/raw-source provenance, partial atom masks, and failures for
+      missing geometry, unsupported units, or ambiguous full-hyperfine labels.
+    - Upgraded the canonical schema to v2 with a separate per-atom
+      `hyperfine_eigenvalues` target. QPOD principal values are never padded or
+      relabeled as full matrices.
+    - Allowed bulk records to use `defect_center=None`; dataset examples carry
+      `available_defect_center`, while graph defect offsets are masked zero
+      placeholders until T8 decides how global pooling treats bulk records.
+    - Added offline ADAQ and JARVIS JSON fixtures plus a minimal ASE-like QPOD
+      SQLite fixture. Materials Project remains explicitly unsupported until a
+      reviewed fixture/mapping exists.
+    - Added public data-package exports and README ingestion/schema guidance.
+- **Files changed:** `spinham_ml/schema.py`,
+   `spinham_ml/data/open_db_ingestors.py`, `spinham_ml/data/dataset.py`,
+   `spinham_ml/data/graph_builder.py`, `spinham_ml/data/__init__.py`,
+   `tests/test_open_ingestors.py`, `tests/test_schema.py`,
+   `tests/test_dataset.py`, `tests/fixtures/minimal_qpod.db`,
+   `tests/fixtures/adaq/records.json`,
+   `tests/fixtures/jarvis_efg/records.json`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** Schema v2; optional defect centers;
+   `hyperfine_eigenvalues` plus global/per-atom masks; `ingest_qpod`,
+   `ingest_adaq`, `ingest_jarvis_efg`, `ingest_materials_project`,
+   `ADAQAdapter`, `ADAQJsonDirectoryAdapter`, `RawOpenDBRecord`,
+   `OpenDBIngestError`, and normalization helpers.
+- **Scientific assumptions and references:**
+    - Full `hyperfine_elec` ingestion is accepted only when the source explicitly
+      states `hyperfine_convention=nuclear_decoupled`, matching the canonical
+      \(A/g_n\) target. Physical-source principal values remain a separate
+      eigenvalue task with convention preserved in provenance.
+    - EFG tensors are converted to V/m^2 only from explicit supported source
+      units; the fixture verifies V/Angstrom^2 -> V/m^2 with the \(10^{20}\)
+      factor.
+    - Bulk JARVIS-EFG records have no defect center. Zero defect offsets are
+      placeholders behind `available_defect_center=False`, not inferred defect
+      coordinates.
+    - No spin-strain labels are synthesized from elasticity or other rank-4
+      sources, and no missing atom label is filled by a tensor-valued zero.
+- **Tests run and results:**
+    - `PYTHONDONTWRITEBYTECODE=1 python -m pytest -q`: 87 passed, 2 skipped
+      (optional `e3nn` tests; package absent).
+    - `python -m ruff check spinham_ml tests`: passed.
+    - Independent T7 review identified fabricated bulk defect centers, adapter
+      provenance loss, and ambiguous physical/nuclear-decoupled hyperfine input;
+      all three were fixed and the focused suite re-run.
+- **Tests not run / why:** No network/live ADAQ, HTTK, JARVIS, Materials
+   Project, ASE-version matrix, GPU, or production DFT checks were used.
+- **Known risks:** Cached adapters define reviewed offline wire formats, not
+   every historical/live upstream schema. QPOD isotope identity is not yet
+   promoted into a canonical isotope field, so its physical eigenvalue task
+   needs source-aware scaling in T8 rather than feeding the full-hyperfine
+   head. Dataset pooling now exposes missing defect-center availability but
+   the T6 model does not consume it yet.
+- **Blocked by:** No implementation blocker for T8. A live T7 smoke-test gate
+   remains optional until upstream access and representative snapshots are
+   available.
+- **Recommended next task:** T8 losses, target scaling, eigenvalue loss
+   handling, and training curriculum. Gate missing-defect global heads from
+   bulk records and use explicit source/unit/convention metadata.
+- **Required next-agent tier:** Tier H for loss/normalization decisions with a
+   Tier R review of masked multi-task semantics.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+
+- **Escalation questions for Tier H:**
+    1. Should T8 compare QPOD physical hyperfine eigenvalues after isotope-aware
+       scaling to the predicted nuclear-decoupled tensor, or keep them as a
+       source-specific auxiliary task?
+    2. Should unavailable defect-center records disable global ZFS/strain heads
+       structurally, or only through target masks while using permutation-
+       invariant pooling?
+    3. Which authoritative isotope/mass-number field must be added if the
+       eigenvalue task is converted to physical \(A_I\) predictions?
+
+### Handoff: PDF implementation-plan Markdown conversion
+
+- **Agent tier:** Tier L.
+- **Completed work:** Converted the complete attached PDF, “Spin Defect
+  Parameter Predictor Implementation Plan (1).pdf,” into a structured Markdown
+  document at `Spin Defect Parameter Predictor Implementation Plan (1).md`.
+  Preserved the abstract, table of contents, physical equations, data-source
+  strategy, canonical schema, backend specifications, repository layout, GNN
+  architecture, training curriculum, MolSpin adapter, and verification hooks.
+- **Files changed:** `Spin Defect Parameter Predictor Implementation Plan (1).md`
+  and `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** The Markdown conversion retains the
+  PDF’s existing scientific claims and references. No scientific conclusions
+  were independently validated or changed; the source conversion was performed
+  as a documentation task.
+- **Tests run and results:** Not applicable for a documentation-only conversion.
+  The resulting Markdown structure and major section coverage were checked
+  against all nine PDF pages.
+- **Tests not run / why:** No code tests; no implementation was changed.
+- **Known risks:** The PDF table’s truncated access-method text was expanded
+  based on surrounding page text. Minor formatting and terminology were
+  normalized for readable Markdown, but source claims were preserved.
+- **Blocked by:** None.
+- **Recommended next task:** Continue the next implementation work package in
+  the latest handoff, using `AI_AGENT_IMPLEMENTATION_PLAN.md`.
+
+## 2026-12-01: T8 losses, curriculum, trainer, and evaluation
+
+- **Task:** T8 masked multi-task losses, target scaling, curriculum training,
+  checkpointing, physical metrics, and ensemble calibration.
+- **Agent tier:** Tier H implementation with Tier R review.
+- **Agent model:** Not exposed by this runtime.
+- **Completed:**
+  - Added train-only RMS target scales with checkpoint serialization and
+    strict train-source provenance; absent tasks remain inactive without
+    inventing scales or fallback labels.
+  - Added masked Huber losses balanced per atom, per record, and then per task,
+    so record counts cannot let atom-rich tasks dominate global objectives.
+  - Added explicit residual-vs-absolute supervision: retained compatible
+    priors train the delta, while missing or dropout priors retain full-target
+    supervision.
+  - Added normalized low-fidelity prior projection with raw physical residual
+    injection and float32 tensor heads, preventing mixed-unit prior domination
+    and float16 EFG overflow during AMP.
+  - Added deterministic Stage 1A geometry-only, Stage 1B paired-prior, and
+    Stage 1C independent-seed training paths; gradient clipping, explicit
+    AMP/device policy, atomic resume-safe checkpoints, RNG, model, optimizer,
+    scaler, loss, schema, and train-scale state are supported.
+  - Added physical MAE/RMSE/Frobenius metrics, grouped source/host/fidelity
+    reports, ZFS `D`/`E`, optional isotope-aware EFG `Q_scalar`, and ensemble
+    variance/NLL/interval calibration. Missing quadrupole metadata is explicit
+    rather than silently treated as zero.
+  - Preserved QPOD hyperfine principal values as an auxiliary convention-gated
+    task. They are not passed to the canonical full-hyperfine head.
+  - Added focused loss, scaling, finite-difference gradient, metric,
+    checkpoint, determinism, one-batch overfit, prior-normalization, and
+    residual fallback tests. Independent Tier R findings were fixed.
+- **Files changed:** `spinham_ml/training/**`,
+  `spinham_ml/models/fusion.py`, `spinham_ml/models/predictor_model.py`,
+  `spinham_ml/data/dataset.py`, `configs/phase1_default.yaml`,
+  `tests/test_losses.py`, `tests/test_training_smoke.py`,
+  `tests/test_equivariance.py`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `TargetScales`, `MultiTaskLoss`, `LossResult`,
+  `TrainingDataError`, `compute_physical_metrics`,
+  `compute_ensemble_metrics`, `EnsembleMetrics`, `MetricGroup`,
+  `CurriculumStage`, `TrainingConfig`, `SpinHamTrainer`, `TrainingError`, and
+  `train_checkpoint_ensemble`; `SpinHamPredictor.set_target_scales`; dataset
+  batches expose `host` and `hyperfine_convention`.
+- **Scientific assumptions and references:**
+  - The canonical target scales are per-element training RMS values; only
+    valid record/atom components enter the estimate, and no validation/test
+    batch can update a fitted scale.
+  - EFG units near \(10^{20}\ \mathrm{V/m^2}\) are normalized only before hidden
+    prior projection. Raw canonical-unit priors remain exact residual
+    corrections at the constrained physical heads.
+  - QPOD physical hyperfine eigenvalues cannot be compared with electronic
+    nuclear-decoupled tensors without isotope identity and signed \(g_n\);
+    they remain an explicitly separate task.
+  - Bulk records without defect centers continue to use zero defect-distance
+    placeholders behind `available_defect_center`; global task eligibility is
+    controlled by target masks. No synthetic global spin labels are created.
+  - Ensemble intervals currently use the same canonical prediction convention
+    with a normal predictive distribution; coverage and NLL are reported in
+    addition to variance.
+- **Tests run and results:**
+  - `PYTHONDONTWRITEBYTECODE=1 python -m pytest -q`: 115 passed.
+  - `python -m ruff check spinham_ml tests`: passed.
+  - Independent Tier R review found Stage 1A residual masking, mixed-unit prior
+    projection/AMP overflow, and missing Q-scalar reporting; all findings were
+    fixed with targeted tests.
+- **Tests not run / why:** No GPU/CUDA execution or distributed training was
+  available; the AMP path is covered structurally with CPU-safe tests and uses
+  float32 physical tensor heads. No multi-hour dataset run was performed.
+- **Known risks:**
+  - `Q_scalar` still requires per-atom quadrupole-moment metadata, which is not
+    part of schema v2; the metric explicitly reports the missing state.
+  - QPOD eigenvalue labels require isotope/mass-number fields before any
+    conversion to canonical \(A/g_n\) predictions can be implemented.
+  - Ensemble normal calibration is a reporting baseline, not a fitted
+    calibrated-uncertainty policy; T9 must preserve this distinction.
+- **Blocked by:** No implementation blocker for T9. A validated isotope field
+  blocks converting QPOD eigenvalues into the canonical full-hyperfine task.
+- **Recommended next task:** T9 inference, uncertainty, checkpoint/version
+  loading, and MolSpin export. Load model config, target scales, schema, loss
+  convention metadata, and isotope metadata together.
+- **Required next-agent tier:** Tier M implementation with Tier H review of
+  uncertainty and MolSpin conventions.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:**
+  1. Which isotope/mass-number field and authoritative data contract should T9
+     require for physical-to-electronic hyperfine conversion?
+  2. Which MolSpin version syntax is the golden export interface?
+  3. Should calibration adjust predictive scale post hoc in T9, or remain only
+     an evaluation diagnostic until held-out residuals are available?
+- **Required next-agent tier:** Tier H, as specified by the preceding
+  implementation handoff.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+
+## 2026-12-01: T9 inference, uncertainty, and MolSpin-compatible export
+
+- **Task:** T9 checkpoint-bundle inference, uncertainty, isotope-aware physical
+  values, MolSpin-compatible export, artifacts, and CLI.
+- **Agent tier:** Tier M implementation; uncertainty and MolSpin values remain
+  subject to Tier H scientific review.
+- **Agent model:** Not exposed by this runtime.
+- **Completed:**
+  - Added strict single-checkpoint and ensemble loading with checkpoint version,
+    schema, model, loss-task, target-scale, and curriculum-stage compatibility
+    checks. Floating checkpoint dtype is preserved during reconstruction.
+  - Added geometry-only and optional-prior inference from canonical records or
+    graph batches. Outputs retain canonical units, member predictions, mean,
+    sample variance, standard deviation, and explicit
+    `calibrated: false` uncertainty provenance.
+  - Added per-atom isotope lookup, post-prediction `g_n` hyperfine scaling,
+    quadrupole tensors/scalars, and explicit missing/unknown isotope states.
+    No unknown isotope is silently zero-filled as a known physical value.
+  - Added atomic JSON and HDF5 prediction artifacts plus the
+    `spinham-ml predict` CLI.
+  - Added a MolSpin-compatible value adapter based on the requested upstream
+    `big_merge-1` NV-centre examples and `quadraticspin` test. Full ZFS,
+    quadrupole, and hyperfine tensors are already in rad/ns, so the output sets
+    `commonprefactor = false` and `prefactor = 1`. The export includes source
+    atom index, isotope, and record identity, but does not claim to be a
+    complete runnable `.msd` simulation.
+  - Added packaged isotope data and focused inference/export tests covering
+    ensemble moments, isotope scaling, unknown mass numbers, checkpoint
+    rejection, artifact round trips, full checkpoint loading, ordering, and
+    direct scalar/value equality.
+- **Files changed:** `spinham_ml/inference/**`, `spinham_ml/export/**`,
+  `spinham_ml/cli.py`, `spinham_ml/resources/**`, `pyproject.toml`,
+  `tests/test_inference.py`, `tests/test_molspin_adapter.py`, `README.md`,
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `InferencePredictor`, `SpinHamInference`,
+  `InferenceError`, `load_inference_predictor`, `save_prediction_artifact`,
+  `build_molspin_input`, `write_molspin_input`, `MolSpinExportError`,
+  `MOLSPIN_SOURCE_COMMIT`, and the `spinham-ml predict` entry point.
+- **Scientific assumptions and references:**
+  - The canonical model output remains the electronic nuclear-decoupled
+    hyperfine tensor. Physical hyperfine is multiplied by the resolved
+    isotope-specific signed `g_n` only after prediction; ensemble variance is
+    multiplied by `g_n^2`.
+  - Ensemble variance is epistemic spread under independent members only. It
+    is not calibrated uncertainty and is not scaled post hoc.
+  - MolSpin values use the existing approved MHz-to-rad/ns helper
+    \(2\pi 10^{-3}\). The syntax/value interface follows
+    `MolSpin-Group/MolSpin` branch `big_merge-1`, commit
+    `c287e6ae2af8950f9ead6d197e9c9d087a7c8c94`, especially
+    `Example/NV-Centre` and `Tests/tests_spinapi.cpp`.
+- **Tests run and results:**
+  - `PYTHONDONTWRITEBYTECODE=1 python -m pytest -q`: 123 passed.
+  - `python -m ruff check spinham_ml tests`: passed.
+  - VS Code diagnostics report no errors in the new inference, export, CLI, or
+    test files.
+- **Tests not run / why:** No live MolSpin executable/run parser was available,
+  and a complete simulation file is outside the T9 interface clarified for
+  this implementation. No held-out residual set was available for uncertainty
+  calibration.
+- **Known risks:**
+  - Isotope identity is still supplied separately from schema-v2 records;
+    T10 and future schema revisions should persist an authoritative
+    mass-number field rather than relying only on inference-side metadata.
+  - A prediction batch can be exported per record only; callers must select
+    `record_id` for multi-record predictions.
+  - Ensemble variance is uncalibrated and must not be used directly as an
+    active-learning acquisition threshold.
+- **Blocked by:** No implementation blocker for beginning T10. Tier H review
+  is still required for production uncertainty calibration policy and final
+  MolSpin scientific convention ownership.
+- **Recommended next task:** Implement T10 typed active-learning interfaces,
+  threshold calibration, persistent job state transitions, and optional
+  PyCCE/QuTiP adapters. Feed them calibrated per-target uncertainty rather
+  than raw ensemble variance.
+- **Required next-agent tier:** Tier H for active-learning policy with Tier M
+  integration.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+
+## 2026-12-01: T10 offline structure hooks and execution split
+
+- **Task:** Begin T10 without DFT software; separate offline work from
+  scientific and live-DFT prerequisites.
+- **Agent tier:** Tier M integration; no Tier H policy decision made.
+- **Agent model:** Not exposed by this runtime; model-picker availability could
+  not be verified.
+- **Completed:**
+  - Added typed label-free `DeNovoComplexGenerator` and `AIMDRattler` provider
+    contracts, plus `RecipeComplexGenerator` as an adapter to the existing
+    explicit substitution/vacancy enumeration.
+  - Split T10 in the implementation plan into offline hooks and mocked
+    orchestration, Tier H calibration approval, optional dynamics adapters, and
+    a separate live-DFT production gate. Documented that mock decisions cannot
+    be presented as calibrated acquisition.
+  - Added focused tests for recipe enumeration and error propagation.
+- **Files changed:** `spinham_ml/data/phase2_hooks.py`,
+  `spinham_ml/data/__init__.py`, `tests/test_phase2_hooks.py`,
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `DeNovoComplexGenerator`, `AIMDRattler`,
+  `RecipeComplexGenerator`, exported from `spinham_ml.data`.
+- **Scientific assumptions and references:** No new scientific sampling or
+  uncertainty convention. The concrete adapter reuses the existing T3 defect
+  recipes; it is not interstitial discovery or an AIMD implementation. T9's
+  ensemble variance remains explicitly uncalibrated.
+- **Tests run and results:**
+  - `PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/test_phase2_hooks.py tests/test_dft_backends.py -q`:
+    11 passed.
+  - `python -m ruff check spinham_ml/data/phase2_hooks.py spinham_ml/data/__init__.py tests/test_phase2_hooks.py`:
+    passed.
+  - Pylance syntax checks and diagnostics for the new source and test: passed.
+  - `git diff --check`: passed for tracked changes.
+- **Tests not run / why:** Full suite not run for the focused interface change;
+  no DFT executable, scheduler, live calculation, AIMD, calibrated acquisition,
+  or spin-dynamics execution was used.
+- **Known risks:** `StructureData` requires a defect center and does not
+  represent centerless bulk structures; provider protocols do not themselves
+  enforce provenance, reproducibility, or physically valid sampling. No
+  production trigger or job lifecycle is implemented.
+- **Blocked by:** Production acquisition requires a Tier H-approved
+  calibration/threshold policy and held-out labels. Production DFT integration
+  additionally requires licensed/access-controlled software and scheduler,
+  reviewed settings, and the T3 real-version fixture/parser gate. Neither
+  blocks mocked offline orchestration.
+- **Recommended next task:** Implement persistent, restart-safe offline job
+  transitions with explicit fake decision and execution providers, deduplication,
+  failure/retry cases, and validated-record-only retraining. In parallel,
+  obtain Tier H calibration and threshold specifications; do not activate a
+  real trigger until approved.
+- **Required next-agent tier:** Tier M for mocked orchestration; Tier H for
+  calibration/acquisition policy; Tier R for independent review.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex for integration;
+  GPT-6.2 Sol or Claude Opus 5.5 for Tier H.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5 for integration;
+  GPT-6.1 Sol or Claude Sonnet 5.5 for Tier H.
+- **Escalation questions for Tier H:** What held-out calibration and
+  per-target acquisition thresholds, tensor/atom reduction, data provenance,
+  and out-of-domain policy should be used? What validated identity and
+  structure-equivalence rules should deduplication use?
+
+## 2026-12-01: T10 mocked job lifecycle and calibration proposal
+
+- **Task:** Develop the offline T10 job workflow and obtain a proposed
+  calibration policy in parallel, without DFT software.
+- **Agent tier:** Tier M integration; separate policy subagent requested for
+  Tier H work, with no claimed Tier H approval.
+- **Agent model:** Implementer model not exposed by the runtime; policy
+  subagent: GPT-6.1 Terra (user-confirmed). Model-picker availability could
+  not be verified.
+- **Completed:**
+  - Added a versioned SQLite lifecycle with explicit simulated selection,
+    submission, completion, result parsing, HDF5 append, and fine-tuning.
+    Incomplete or failed jobs cannot produce training records; failed jobs may
+    be retried with a new attempt and stale completions are rejected.
+  - Validated returned canonical records again, requiring synthetic high-fidelity
+    source, the requested target, and exact matching structure. Pre-existing
+    record IDs do not trigger retraining. A persisted append intent permits
+    single-writer crash recovery when an append completed before state update.
+  - Deduplicated exact ordered geometries and target without relying on
+    `structure_id`; documented that equivalent rotations, translations,
+    periodic images and atom permutations are not deduplicated.
+  - Delayed inference's optional ML imports so the offline lifecycle can run
+    without Torch, e3nn, or PyG.
+  - Recorded the policy subagent's split-conformal proposal, fail-closed
+    requirements, and unresolved owner decisions in the implementation plan.
+    The proposal is not implemented or independently approved.
+- **Files changed:** `spinham_ml/inference/active_learning.py`,
+  `spinham_ml/inference/__init__.py`, `tests/test_active_learning.py`,
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `ActiveLearningOrchestrator`, `OfflineJob`,
+  `JobState`, `SimulatedDecision`, `SimulatedExecutor`, and
+  `ActiveLearningError` in `spinham_ml.inference.active_learning`; the
+  existing inference package exports are lazily loaded.
+- **Scientific assumptions and references:** No calibration, uncertainty
+  threshold, or physical structure-equivalence policy was approved or
+  implemented. The proposed norm-based conformal policy and its coverage,
+  distribution-shift and validation limitations are in
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`. Mock decisions do not consume T9's
+  uncalibrated ensemble variance as a production trigger.
+- **Tests run and results:**
+  - `PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/test_active_learning.py tests/test_inference.py tests/test_phase2_hooks.py tests/test_storage.py -q`:
+    22 passed.
+  - `python -m ruff check spinham_ml/inference/active_learning.py spinham_ml/inference/__init__.py tests/test_active_learning.py`:
+    passed.
+  - Pylance diagnostics for active learning and inference package: no errors;
+    syntax checks passed for the new source and tests.
+  - `git diff --check`: passed for tracked changes.
+- **Tests not run / why:** Full suite, GPU, DFT executables, scheduler, live
+  parser formats, real training, and calibration on held-out data were not
+  exercised; this package uses explicit test providers only.
+- **Known risks:** The SQLite database and `RecordStore` require one externally
+  serialized writer. Submission and fine-tuning providers must be idempotent
+  for the same job ID and attempt for crash recovery; the scaffold cannot
+  enforce provider idempotency. Exact identity is frame- and atom-order-sensitive.
+  The workflow is explicitly synthetic and not a production scheduler.
+- **Blocked by:** Production acquisition remains blocked on owner choices and
+  independent Tier H/R approval of calibration and OOD policy, held-out data,
+  and real-format DFT parser/operational validation. PyCCE/QuTiP adapters and
+  equivalence-aware deduplication remain unimplemented.
+- **Recommended next task:** Obtain owner decisions and Tier H/R review for
+  the documented calibration proposal; separately specify and test
+  equivalence-aware structure identity and atom mapping. Continue optional
+  adapters only against reviewed fixtures, with no DFT required.
+- **Required next-agent tier:** Tier H for calibration and structure identity,
+  Tier R for independent review, and Tier M for integration from approved
+  specifications.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5 for Tier H;
+  MAI Code 2 or GPT-5.3-Codex for integration.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5 for Tier H;
+  GPT-6.1 Terra or Claude Sonnet 5.5 for integration.
+- **Escalation questions for Tier H:** Choose target coverage and sample-size
+  minimums, tolerances/budgets, domain and atom-count strata, norm versus
+  component guarantees, and a defensible OOD test. Define structure
+  equivalence, atomic mapping, tolerances, and periodic-image policy.
+
+## 2026-12-01: T10 Tier H/R review (offline lifecycle and calibration proposal)
+
+- **Task:** Independent review of the T10 mocked job lifecycle and the
+  GPT-6.1 Terra calibration/threshold proposal.
+- **Agent tier:** Tier R for the code, Tier H (fallback model) for the policy.
+- **Agent model:** Claude Sonnet 5.5 (user-confirmed). This is a Tier H
+  *fallback*, from a different family than the GPT-6.1 Terra author. A
+  preferred-tier heavy model (GPT-6.2 Sol / Claude Opus 5.5) should confirm
+  the policy amendments before implementation.
+- **Completed:**
+  - Read the full lifecycle, tests, T9 uncertainty code, and the proposal, and
+    probed edge cases by execution rather than relying on the prior summary.
+  - Confirmed and fixed two state-machine bugs: (1) a record with an unstorable
+    `record_id` passed `parse` and then stuck forever in `append_pending`
+    (now rejected at `parse`, job stays `completed`); (2) an existing record
+    with the same ID but different contents was silently reported as
+    `duplicate` (now raises and the job stays `validated`). Added regression
+    tests for both.
+  - Verified that EFG, hyperfine (partial atom masks), and spin-strain records
+    survive the JSON persistence round trip and full lifecycle.
+  - Reviewed the calibration proposal; nine required amendments are recorded in
+    `AI_AGENT_IMPLEMENTATION_PLAN.md` ("Tier H/R review of the proposal").
+- **Files changed:** `spinham_ml/inference/active_learning.py`,
+  `tests/test_active_learning.py`, `AI_AGENT_IMPLEMENTATION_PLAN.md`,
+  `HANDOFFS.md`.
+- **Public API added/changed:** None (behaviour of `parse`/`append` tightened).
+- **Scientific assumptions and references:** Split-conformal prediction gives
+  marginal coverage under exchangeability only. Key amendments: floor, do not
+  drop, degenerate-spread calibration records; the recall guarantee for errors
+  above a tolerance follows from the calibrated bound, so the tolerance is an
+  owner decision rather than data-tuned; acquired labels are not exchangeable
+  and must never enter calibration/threshold/test splits; calibrate against
+  hybrid-DFT labels, not open-database labels; recalibrate after every
+  fine-tune; handle out-of-domain as review, not silent drop.
+- **Tests run and results:**
+  - `python -m pytest tests/test_active_learning.py tests/test_inference.py tests/test_phase2_hooks.py tests/test_storage.py -q`:
+    24 passed.
+  - `python -m ruff check spinham_ml/inference tests/test_active_learning.py`:
+    passed.
+- **Tests not run / why:** Full suite not re-run (change is confined to the
+  orchestrator); no calibration could be tested because none is implemented and
+  no real hybrid-DFT labels exist.
+- **Known risks (unfixed, documented in the plan):** results are not bound to
+  job ID/attempt so a stale parse is undetectable; the dedup key includes
+  `defect_center`, which can create duplicate DFT jobs for the same atoms;
+  retries are unbounded; `source` is hard-coded to `SYNTHETIC`; dedup is exact
+  and order-sensitive; single-writer assumption is not enforced.
+- **Blocked by:** Owner decisions (coverage, tolerances/budgets, strata, OOD
+  test), heavy-model confirmation of the amendments, and real hybrid-DFT labels
+  (T3 real-format parser gate) for any non-synthetic calibration.
+- **Recommended next task:** Owner decides the listed parameters; then
+  implement the calibrator against synthetic residuals with the amendments
+  (floored spread, grouped splits, artifact binding, three-way outcome). In
+  parallel, define structure equivalence and bind results to job ID/attempt.
+- **Required next-agent tier:** Tier H for amendments sign-off; Tier M to
+  implement from the approved spec.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5 for sign-off.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** Is split-conformal on floored
+  norm-normalised ensemble spread acceptable for ~4-member ensembles, or should
+  a learned/heteroscedastic variance head be required? What is the approved
+  out-of-domain support test?
+
+## 2026-12-01: Acceptance of fallback policy review
+
+- **Task:** Record the user's acceptance of the Claude Sonnet 5.5 review.
+- **Agent tier:** Tier M documentation and integration.
+- **Agent model:** GPT-6.1 Terra (user-confirmed session model).
+- **Completed:** Recorded that the user accepts the fallback review without
+  requiring an additional Opus review. Corrected its conformal guarantee:
+  marginal coverage bounds the joint probability of an above-tolerance error
+  and a missed trigger, not conditional recall among above-tolerance errors.
+  Corrected the unsupported assertion that suitable real hybrid-DFT labels
+  cannot exist before the parser gate; their availability is not established.
+- **Files changed:** `AI_AGENT_IMPLEMENTATION_PLAN.md`, `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** For error `e`, bound `b`, and
+  tolerance `tau`, `{e > tau and b <= tau}` is contained in `{e > b}`.
+  This correction supersedes the recall claim in the preceding handoff.
+- **Tests run and results:** Not applicable; documentation-only correction.
+- **Tests not run / why:** No code or executable policy changed.
+- **Known risks:** A calibrated bound is not a conditional-recall guarantee.
+  A 90% target remains a proposed starting point, not evidence of achieved
+  coverage or an agreed per-target tolerance.
+- **Blocked by:** Production acquisition still needs specified tolerances,
+  calibration data, distribution/OOD and validation rules, and the live DFT
+  workflow gates. No additional Opus review is required by the user.
+- **Recommended next task:** Continue offline orchestration fixes and
+  calibration plumbing; do not silently invent policy inputs.
+- **Required next-agent tier:** Tier M for orchestration from the reviewed
+  contract; Tier H for scientific calibration decisions.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex for integration;
+  Claude Sonnet 5.5 for scientific decisions.
+- **Fallback next model:** GPT-6.1 Terra for integration; GPT-6.1 Sol for Tier H
+  if available.
+- **Escalation questions for Tier H:** Define per-target tolerances, spread
+  floors, minimum samples, domain/atom-count support, and OOD criteria before
+  activating calibration decisions.
+
+## 2026-12-01: Active-learning result artifact binding
+
+- **Task:** Close the offline orchestration stale-parse gap by binding every
+  validated result to the exact SQLite job and attempt.
+- **Agent tier:** Tier M orchestration and integration.
+- **Agent model:** GPT-based Copilot SDK model; exact model ID not exposed.
+- **Completed:** Required parsed synthetic high-fidelity records to carry the
+  completed `job_id` and decimal-string `attempt` in provenance. Added tests
+  for missing, mismatched, and stale-attempt provenance while preserving
+  duplicate-record, retry, append-crash, and training-crash recovery behavior.
+  Updated the implementation plan and Phase 2 status documentation.
+- **Files changed:** `spinham_ml/inference/active_learning.py`,
+  `tests/test_active_learning.py`, `AI_AGENT_IMPLEMENTATION_PLAN.md`,
+  `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `ActiveLearningOrchestrator.parse` now rejects
+  otherwise valid records whose provenance does not match the current job and
+  attempt. Simulated executors must stamp both values.
+- **Scientific assumptions and references:** No scientific or calibration
+  policy was changed. This package only validates artifact identity and
+  lifecycle provenance; uncalibrated ensemble spread remains unusable for
+  acquisition.
+- **Tests run and results:**
+  - `python -m pytest -q tests/test_active_learning.py`: 17 passed.
+  - `python -m pytest -q`: 142 passed, with three unrelated Torch/CUDA
+    compatibility or deprecation warnings.
+  - `python -m ruff check spinham_ml tests`: passed.
+- **Tests not run / why:** No live scheduler, VASP, ORCA, or real calibration
+  labels were used; the task is confined to offline result provenance.
+- **Known risks:** Exact ordered-geometry deduplication still has no
+  translation/rotation/permutation/rewrapping equivalence rule; the dedup key
+  includes `defect_center`; retries remain unbounded; source is still limited
+  to `SYNTHETIC`.
+- **Blocked by:** Owner/Tier H choices for coverage, tolerances or budgets,
+  atom-count/domain strata, spread floors, minimum sample sizes, and OOD
+  support remain unresolved. A production calibrator must not be enabled
+  without those decisions and suitable held-out hybrid-DFT labels.
+- **Recommended next task:** Obtain and record the Tier H/owner calibration
+  decisions, then implement and independently test the versioned conformal
+  calibration artifact and three-outcome decision provider. In parallel,
+  approve explicit structure-equivalence and atom-mapping rules before
+  changing deduplication.
+- **Required next-agent tier:** Tier H for calibration and structure-equivalence
+  policy; Tier M for the resulting implementation.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H
+  decisions; MAI Code 2 or GPT-6.1 Terra for Tier M integration.
+- **Fallback next model:** GPT-6.1 Terra for integration.
+- **Escalation questions for Tier H:** Which exact fields define physical
+  structure equivalence after dedup canonicalization, what is the approved OOD
+  support test, and what per-target tolerances and calibration sample floors
+  should the production artifact enforce?
+
+## 2026-12-01: Explicit calibration plumbing and policy questionnaire
+
+- **Task:** Implement Tier-M-only conformal calibration plumbing and an
+  editable, self-describing Tier-H policy questionnaire without activating
+  production acquisition or inventing scientific defaults.
+- **Agent tier:** Tier M orchestration and integration.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Added policy-parameterized Frobenius and maximum-labelled-atom
+    split-conformal calibration with finite-sample rank selection, sample
+    variance (`ddof=1`), and one physical-unit floor applied as
+    `sqrt(s^2 + eps^2)`.
+  - Added versioned JSON calibration artifacts, explicit member/model/mode
+    compatibility checks, stratum counts, strict nonfinite/missing-data
+    failures, and three outcomes: calibrated accept, calibrated trigger, and
+    human review for unsupported strata.
+  - Kept the calibration layer disconnected from
+    `ActiveLearningOrchestrator`; no trigger can submit a DFT job from it.
+  - Added `configs/calibration_policy_questionnaire.yaml` with descriptions
+    beside every field, covering alpha, floors, sample counts, tolerances,
+    atom-count/domain strata, supported strata, and OOD tests for both
+    inference modes.
+  - Added a `spinham-ml calibration-policy` command that reloads edited YAML
+    immediately and lists every unanswered value path. The questionnaire
+    defaults to `review_status: awaiting_tier_h` and cannot load as a usable
+    policy until explicitly approved.
+- **Files changed:** `spinham_ml/inference/calibration.py`,
+  `spinham_ml/inference/calibration_policy.py`,
+  `spinham_ml/inference/__init__.py`, `spinham_ml/cli.py`,
+  `configs/calibration_policy_questionnaire.yaml`,
+  `tests/test_calibration.py`, `README.md`, `AI_AGENT_IMPLEMENTATION_PLAN.md`,
+  and `HANDOFFS.md`.
+- **Public API added/changed:** `CalibrationSample`,
+  `NormConformalCalibration`, `NormBound`, `CalibrationDecision`,
+  `CalibrationPolicy`, `load_calibration_policy`, and
+  `unanswered_calibration_questions`; CLI subcommand
+  `spinham-ml calibration-policy`.
+- **Scientific assumptions and references:** No policy value was selected.
+  Coverage, floors, tolerances, strata, OOD tests, and sample minima remain
+  explicit required inputs. Global tensor reductions use the Cartesian
+  Frobenius norm; atomwise tasks use the maximum valid labelled-atom score.
+  The implementation reports the reviewed marginal conformal bound, not
+  conditional recall.
+- **Tests run and results:**
+  - Focused calibration/inference/orchestration suite: 33 passed.
+  - `python -m pytest -q`: 153 passed, with two unrelated Torch/Python 3.14
+    deprecation warnings.
+  - `python -m ruff check spinham_ml tests`: passed.
+  - Pylance diagnostics for both calibration modules: none.
+- **Tests not run / why:** No real hybrid-DFT labels, live scheduler, or
+  distribution-shift validation exists; the task intentionally tests only
+  synthetic calibration plumbing and questionnaire handling.
+- **Known risks:** A questionnaire value is not evidence for scientific
+  suitability. Calibration still relies on exchangeability and approved
+  grouped strata, and the OOD description is only a requested deterministic
+  test until Tier H supplies one. `CalibrationPolicy.fit` checks that every
+  declared supported stratum is represented and no sample uses an undeclared
+  stratum.
+- **Blocked by:** Tier-H/owner answers in
+  `configs/calibration_policy_questionnaire.yaml` plus suitable held-out
+  high-fidelity labels. Production acquisition must remain disconnected.
+- **Recommended next task:** Tier H/owner completes and approves the
+  questionnaire. Tier M can then fit synthetic end-to-end examples, validate
+  actual per-target artifacts, and separately define the approved
+  structure-equivalence implementation.
+- **Required next-agent tier:** Tier H for all questionnaire answers and
+  scientific sign-off; Tier M for artifact integration once approved.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H;
+  MAI Code 2 or GPT-6.1 Terra for Tier M integration.
+- **Fallback next model:** GPT-6.1 Terra for integration.
+- **Escalation questions for Tier H:** Complete every field marked `value:`
+  in the calibration questionnaire, confirm whether one value per target/mode
+  is sufficient, and provide the production OOD/support decision test.
+
+## 2026-12-01: Phase-1 completion roadmap
+
+- **Task:** Reconcile the current implementation, handoffs, and both planning
+  documents; establish the current project position and write the detailed
+  roadmap required to finish Phase 1.
+- **Agent tier:** Tier M documentation and integration, using Tier H/R
+  decisions already recorded in the handoffs.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Reconciled T0-T10 implementation status and the unimplemented T11 release
+    deliverables against the agent plan and PDF-derived plan.
+  - Verified the current executable baseline: 153 tests pass and Ruff reports
+    no errors; calibration policy inspection reports 57 unanswered values.
+  - Identified the critical remaining gates: backend target-scope decision,
+    multi-version real parser fixtures, Tier-H/owner calibration policy, frozen
+    held-out labels, structure equivalence, lifecycle hardening, isotope/schema
+    metadata, optional dynamics interfaces, host templates, synthetic
+    end-to-end pipeline, and clean-release integration.
+  - Added a sequenced, dependency-aware plan with responsible tiers, detailed
+    actions, validation, and explicit acceptance criteria for each step.
+- **Files changed:** `PHASE1_NEXT_STEPS.md`, `README.md`,
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** No new scientific convention was
+  selected. The roadmap preserves the previously accepted tensor, isotope,
+  conformal-bound, and unit conventions, and keeps calibration, parser-format,
+  structure-equivalence, and live-DFT claims explicitly gated.
+- **Tests run and results:**
+  - `PYTHONDONTWRITEBYTECODE=1 python -m pytest -q`: 153 passed, with two
+    unrelated Torch/Python 3.14 deprecation warnings.
+  - `python -m ruff check spinham_ml tests`: passed.
+  - `spinham-ml calibration-policy --config
+    configs/calibration_policy_questionnaire.yaml`: expected nonzero result
+    reporting 57 unanswered questions.
+- **Tests not run / why:** No code was changed. Clean-wheel installation,
+  multi-version parser fixtures, live DFT, and production calibration data are
+  acceptance tasks documented in the new roadmap, not available in this
+  documentation work package.
+- **Known risks:**
+  - The repository contains substantial uncommitted T0-T10 implementation work;
+    a committed, reproducible baseline is still required.
+  - The current plans disagree with the implementation on some claimed DFT
+    target combinations and on stale statements about calibration availability.
+  - Phase-1 software completion must not be confused with enabling live DFT or
+    production active learning.
+- **Blocked by:** The next work package requires either owner/Tier H policy
+  decisions or external real DFT output fixtures. A Tier M agent can begin the
+  synthetic end-to-end dataset independently.
+- **Recommended next task:** Execute Step 2 (backend capability scope) and
+  Step 4 (calibration questionnaire approval) in parallel; start Step 12's
+  deterministic synthetic end-to-end fixture as independent Tier M work.
+- **Required next-agent tier:** Tier H for backend/policy decisions and Tier M
+  for the synthetic dataset and later integration.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H
+  decisions; MAI Code 2 or GPT-6.1 Terra for Tier M integration.
+- **Fallback next model:** GPT-6.1 Terra for integration; another heavy
+  scientific model for scientific sign-off.
+- **Escalation questions for Tier H:** Approve the VASP/ORCA target matrix,
+  complete all 57 calibration-policy values, and define the canonical
+  structure-equivalence and atom-mapping rules before production integration.

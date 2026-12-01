@@ -1,0 +1,322 @@
+questionnaire_version: 1
+review_status:
+  description: >-
+    Approval gate for using these values. Keep "awaiting_tier_h" while
+    collecting answers. Change to "approved" only after Tier H/owner approval;
+    loading a usable policy rejects every other value.
+  value: awaiting_tier_h
+
+targets:
+  zfs_D_matrix:
+    unit: MHz
+    reduction: frobenius
+    modes:
+      geometry_only:
+        alpha:
+          description: >-
+            Allowed false-coverage probability for the record-level
+            ZFS Frobenius norm under geometry-only inference. For example,
+            alpha 0.10 asks for 90% marginal coverage; the value must be chosen,
+            not inferred.
+          value: null
+        spread_floor:
+          description: >-
+            Positive epsilon floor in MHz used as
+            s' = sqrt(sum(component sample variances) + epsilon^2). It retains
+            zero/near-zero ensemble-spread calibration records.
+          value: null
+        minimum_samples:
+          description: >-
+            Minimum grouped calibration records required in every stratum for
+            this target and mode. It must be at least ceil(1/alpha)-1, and may
+            be set higher for quantile stability.
+          value: null
+        tolerance:
+          description: >-
+            Physical ZFS Frobenius-error tolerance in MHz. A calibrated bound
+            above this value is classified as calibrated_trigger.
+          value: null
+        stratum_definition:
+          description: >-
+            Rule that maps a structure to a calibration stratum, including
+            atom-count bins and any host/domain feature. Use a reproducible
+            string such as "host:atom_count_bin".
+          value: null
+        supported_strata:
+          description: >-
+            Explicit list of stratum IDs for which calibration is supported.
+            Unlisted strata return human_review and never automatic acceptance.
+          value: []
+        ood_support_test:
+          description: >-
+            Approved deterministic test for deciding whether a record is
+            outside the exchangeable calibration support. State the inputs,
+            thresholds, and pass/fail rule.
+          value: null
+      prior_assisted:
+        alpha:
+          description: >-
+            Allowed false-coverage probability for the record-level ZFS
+            Frobenius norm under low-fidelity-prior-assisted inference. Choose
+            independently from the geometry-only value when appropriate.
+          value: null
+        spread_floor:
+          description: >-
+            Positive epsilon floor in MHz for prior-assisted ZFS ensemble
+            spread, fixed before evaluation on held-out data.
+          value: null
+        minimum_samples:
+          description: >-
+            Minimum grouped prior-assisted ZFS calibration records per
+            stratum, at least the finite-sample conformal floor.
+          value: null
+        tolerance:
+          description: >-
+            Physical ZFS Frobenius-error tolerance in MHz for
+            prior-assisted acquisition decisions.
+          value: null
+        stratum_definition:
+          description: >-
+            Reproducible stratum mapping for prior-assisted ZFS calibration,
+            including host/domain and atom-count treatment.
+          value: null
+        supported_strata:
+          description: >-
+            Explicit supported prior-assisted ZFS stratum IDs; unlisted
+            records require human review.
+          value: []
+        ood_support_test:
+          description: >-
+            Deterministic out-of-support rule for prior-assisted ZFS
+            candidates, including all inputs and thresholds.
+          value: null
+
+  hyperfine_elec:
+    unit: MHz
+    reduction: max_valid_atom
+    modes:
+      geometry_only:
+        alpha:
+          description: >-
+            Allowed false-coverage probability for the maximum labelled-atom
+            electronic-hyperfine Frobenius score under geometry-only
+            inference.
+          value: null
+        spread_floor:
+          description: >-
+            Positive epsilon floor in MHz for each labelled atom's
+            electronic-hyperfine Frobenius spread. It controls instability on
+            near-zero far-field tensors.
+          value: null
+        minimum_samples:
+          description: >-
+            Minimum grouped geometry-only hyperfine calibration records in
+            each atom-count/domain stratum, at least the conformal hard floor.
+          value: null
+        tolerance:
+          description: >-
+            Physical electronic-hyperfine Frobenius-error tolerance in MHz
+            used for the maximum labelled-atom acquisition decision.
+          value: null
+        stratum_definition:
+          description: >-
+            Reproducible hyperfine stratum rule. Include atom-count bins
+            because a maximum over atoms grows with atom count.
+          value: null
+        supported_strata:
+          description: >-
+            Explicit supported geometry-only hyperfine stratum IDs. Coverage
+            applies only to labelled atoms and must not be extrapolated to
+            unlabelled atoms.
+          value: []
+        ood_support_test:
+          description: >-
+            Deterministic domain-support test for geometry-only hyperfine
+            records, accounting for host, atom count, and label availability.
+          value: null
+      prior_assisted:
+        alpha:
+          description: >-
+            Allowed false-coverage probability for the maximum labelled-atom
+            electronic-hyperfine score under prior-assisted inference.
+          value: null
+        spread_floor:
+          description: >-
+            Positive epsilon floor in MHz for each prior-assisted hyperfine
+            atom spread, fixed before held-out testing.
+          value: null
+        minimum_samples:
+          description: >-
+            Minimum grouped prior-assisted hyperfine calibration records in
+            every stratum, at least the finite-sample hard floor.
+          value: null
+        tolerance:
+          description: >-
+            Physical prior-assisted electronic-hyperfine Frobenius-error
+            tolerance in MHz.
+          value: null
+        stratum_definition:
+          description: >-
+            Reproducible prior-assisted hyperfine stratum mapping, including
+            atom-count bins and domain/host features.
+          value: null
+        supported_strata:
+          description: >-
+            Explicit supported prior-assisted hyperfine stratum IDs; unsupported
+            strata require human review.
+          value: []
+        ood_support_test:
+          description: >-
+            Deterministic out-of-support rule for prior-assisted hyperfine
+            candidates, including prior availability/convention checks.
+          value: null
+
+  efg_V_matrix:
+    unit: V / m^2
+    reduction: max_valid_atom
+    modes:
+      geometry_only:
+        alpha:
+          description: >-
+            Allowed false-coverage probability for the maximum labelled-atom
+            EFG Frobenius score under geometry-only inference.
+          value: null
+        spread_floor:
+          description: >-
+            Positive epsilon floor in V/m^2 for per-atom EFG Frobenius
+            ensemble spread.
+          value: null
+        minimum_samples:
+          description: >-
+            Minimum grouped geometry-only EFG calibration records in every
+            atom-count/domain stratum.
+          value: null
+        tolerance:
+          description: >-
+            Physical EFG Frobenius-error tolerance in V/m^2 for
+            acquisition decisions.
+          value: null
+        stratum_definition:
+          description: >-
+            Reproducible geometry-only EFG stratum rule, including atom-count
+            bins and host/domain support.
+          value: null
+        supported_strata:
+          description: >-
+            Explicit supported geometry-only EFG stratum IDs; only labelled
+            atoms are covered.
+          value: []
+        ood_support_test:
+          description: >-
+            Deterministic OOD/support test for geometry-only EFG candidates.
+          value: null
+      prior_assisted:
+        alpha:
+          description: >-
+            Allowed false-coverage probability for the maximum labelled-atom
+            EFG score under prior-assisted inference.
+          value: null
+        spread_floor:
+          description: >-
+            Positive epsilon floor in V/m^2 for prior-assisted per-atom EFG
+            ensemble spread.
+          value: null
+        minimum_samples:
+          description: >-
+            Minimum grouped prior-assisted EFG records in every stratum,
+            satisfying the finite-sample hard floor.
+          value: null
+        tolerance:
+          description: >-
+            Physical prior-assisted EFG Frobenius-error tolerance in V/m^2.
+          value: null
+        stratum_definition:
+          description: >-
+            Reproducible prior-assisted EFG stratum mapping, including
+            atom-count and host/domain.
+          value: null
+        supported_strata:
+          description: >-
+            Explicit supported prior-assisted EFG stratum IDs.
+          value: []
+        ood_support_test:
+          description: >-
+            Deterministic out-of-support rule for prior-assisted EFG
+            candidates, including prior convention/availability checks.
+          value: null
+
+  spin_strain_M:
+    unit: MHz / strain
+    reduction: frobenius
+    modes:
+      geometry_only:
+        alpha:
+          description: >-
+            Allowed false-coverage probability for the Cartesian-rank-4
+            spin-strain Frobenius norm under geometry-only inference.
+          value: null
+        spread_floor:
+          description: >-
+            Positive epsilon floor in MHz/strain for Cartesian (3,3,3,3)
+            tensor component spread, not Voigt/engineering coefficients.
+          value: null
+        minimum_samples:
+          description: >-
+            Minimum grouped geometry-only spin-strain calibration records in
+            every domain/atom-count stratum.
+          value: null
+        tolerance:
+          description: >-
+            Physical Cartesian spin-strain Frobenius-error tolerance in
+            MHz/strain.
+          value: null
+        stratum_definition:
+          description: >-
+            Reproducible geometry-only spin-strain stratum rule, including
+            the relevant host/domain and strain population.
+          value: null
+        supported_strata:
+          description: >-
+            Explicit supported geometry-only spin-strain stratum IDs.
+          value: []
+        ood_support_test:
+          description: >-
+            Deterministic domain-support test for spin-strain calibration;
+            specify how strain/domain differences outside calibration are
+            detected.
+          value: null
+      prior_assisted:
+        alpha:
+          description: >-
+            Allowed false-coverage probability for Cartesian spin-strain
+            Frobenius norm under prior-assisted inference.
+          value: null
+        spread_floor:
+          description: >-
+            Positive epsilon floor in MHz/strain for prior-assisted
+            Cartesian spin-strain component spread.
+          value: null
+        minimum_samples:
+          description: >-
+            Minimum grouped prior-assisted spin-strain calibration records in
+            every stratum, at least the conformal hard floor.
+          value: null
+        tolerance:
+          description: >-
+            Physical prior-assisted Cartesian spin-strain Frobenius-error
+            tolerance in MHz/strain.
+          value: null
+        stratum_definition:
+          description: >-
+            Reproducible prior-assisted spin-strain stratum rule, including
+            host/domain, atom count, and strain population.
+          value: null
+        supported_strata:
+          description: >-
+            Explicit supported prior-assisted spin-strain stratum IDs.
+          value: []
+        ood_support_test:
+          description: >-
+            Deterministic out-of-support rule for prior-assisted spin-strain
+            candidates.
+          value: null

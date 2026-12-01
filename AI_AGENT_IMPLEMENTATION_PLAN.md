@@ -592,9 +592,11 @@ Requirements:
 - Single and ensemble inference accept geometry-only or optional prior records.
 - Return uncertainty and tensor/scalar outputs with units.
 - Apply isotope scaling only after electronic tensor prediction.
-- Export MolSpin syntax must be based on an actual MolSpin interface/version
-  sample. Do not assume the illustrative pseudocode from the PDF is valid C++
-  or configuration syntax.
+- Export MolSpin-compatible values must be based on an actual MolSpin
+  interface/version sample. A standalone `.msd` run file is not required; the
+  exported numerical convention must be directly reusable by that interface.
+  Do not assume the illustrative pseudocode from the PDF is valid C++ or
+  configuration syntax.
 - Include atom/isotope metadata so exported hyperfine entries cannot be
   silently misordered.
 - Write atomically to avoid partial output files.
@@ -642,6 +644,178 @@ Requirements:
 
 **Gate:** A mocked candidate crosses threshold, creates one deduplicated DFT job,
 handles failure, and only triggers fine-tuning after a validated new record.
+
+### T10 execution path without DFT software
+
+T10 is not complete. Separate the offline implementation from production
+calculations; do not install or run VASP/ORCA merely to develop or test it.
+
+1. **Offline structure hooks (started):** `DeNovoComplexGenerator` and
+   `AIMDRattler` define label-free geometry-provider contracts.
+   `RecipeComplexGenerator` adapts the existing substitution/vacancy
+   enumerator, without claiming interstitial discovery or AIMD sampling.
+   Implement other providers only with an explicit sampling/provenance
+   contract; `StructureData` currently requires a defect center.
+2. **Tier H calibration gate:** Specify per-target calibration and threshold
+   fitting from held-out validation labels, units, atom/record reduction,
+   provenance, leakage prevention, and out-of-domain behavior. T9 ensemble
+   variance and T8 calibration metrics are not a calibrated prediction
+   provider. No acquisition trigger may treat them as one. Offline
+   `NormConformalCalibration` plumbing now implements explicit floored
+   split-conformal fitting, finite-sample checks, stratum support, three-way
+   decisions, artifact serialization, and model/mode binding. It requires all
+   unresolved policy values from callers and is intentionally disconnected
+   from `ActiveLearningOrchestrator`.
+3. **Offline orchestration (started):** The SQLite job state machine uses
+   explicit simulated decision, submission, parsing, and fine-tuning providers
+   and a `RecordStore`. Synthetic decisions are test inputs, not calibrated
+   triggers. The scaffold uses one writer and requires submission/fine-tuning
+   providers to be idempotent by job ID and attempt. It deduplicates exact
+   ordered geometry and target, not geometric equivalence under atom
+   permutations, translation, rotation, or periodic rewrapping.
+   Integrate a real calibration/decision provider only after Tier H approval.
+   Parsed records must carry the exact SQLite `job_id` and string `attempt` in
+   provenance; otherwise stale or mismatched parser output is rejected. The
+   dedup key includes `defect_center`, so two candidates that differ only in
+   that graph-feature field become separate (duplicate) DFT jobs. Retries are
+   unbounded. Source is hard-coded to `SYNTHETIC`; widening it to VASP/ORCA is a
+   deliberate, reviewed step.
+   Define and test the remaining structure-equivalence and atom-mapping rules;
+   do not assume `structure_id` alone proves geometric identity. The simulated
+   workflow requires a validated, matching, target-bearing synthetic record
+   before fine-tuning and tests failure, incomplete output, retries, duplicate
+   records, and side-effect crash recovery. The full T10 gate above remains
+   open until calibrated per-target uncertainty is implemented and approved.
+4. **Optional downstream adapters:** Develop PyCCE/QuTiP adapters independently
+   of DFT only against reviewed, versioned interfaces and fixtures. Keep them
+   optional and do not claim runnable simulations without validation.
+5. **Production gate requiring external resources:** Before real calculations,
+   obtain licensed/access-controlled VASP or ORCA and scheduler access,
+   reviewed calculation settings and atom mapping, and at least two complete
+   retained outputs from distinct releases of each backend used. Resolve the
+   T3 real-format parser gate with expected-tensor tests. Validate submission,
+   monitoring, recovery, provenance, parsing and append on explicitly
+   authorized calculations, then validate calibration on independent held-out
+   labels before enabling acquisition or retraining. Real DFT is not needed
+   for steps 1-4; it is required to claim this live calculation workflow works.
+
+Until Tier H approves the calibration/acquisition contract and the offline gate
+passes, there is no production active-learning trigger. A real DFT output is
+not automatically a valid training label merely because a job completed.
+
+### Proposed calibration policy — user-accepted direction
+
+A GPT-6.1 Terra policy subagent (user-confirmed) reviewed the current
+uncertainty code. The user accepted the subsequent Claude Sonnet 5.5 fallback
+review and recommendations. The remaining policy parameters and production
+gates below are unresolved. Explicit policy-parameterized conformal calibration
+plumbing is now implemented, but it is intentionally disconnected from job
+submission and cannot become a production decision provider until those
+parameters, held-out labels, and artifact integration gates are complete:
+
+- Calibrate each canonical tensor target separately in its schema units,
+  using an ensemble bound to the exact checkpoints and preprocessing metadata.
+  A candidate method is split-conformal scaling of ensemble spread from
+  held-out calibration labels. Global-tensor scores use Frobenius residual
+  divided by Frobenius ensemble spread per record. For atomwise tasks, use
+  the maximum valid-atom Frobenius residual/spread score per record. Quantile
+  selection must use the finite-sample conformal rule at a predeclared coverage
+  level, with explicit handling of insufficient samples and zero spread.
+- This yields a norm bound, not independently calibrated components. Coverage
+  relies on exchangeability and does not guarantee validity under distribution
+  shift. Calibrate electronic hyperfine in its canonical convention; physical
+  isotope bounds require known isotope metadata and scale by `abs(g_n)`.
+  Derived scalars and principal-value targets require separate approved
+  calibration rather than an implicit conversion.
+- Separate structure-grouped training, calibration, threshold-selection, and
+  final test splits. Select target-specific physical-unit thresholds only on
+  the policy-selection split using a predeclared error tolerance or budget.
+  Record split IDs, masks, checkpoint hashes, seeds, schema, units, isotope
+  data if applicable, calibration parameters, thresholds, and code versions.
+  Invalidate artifacts when their model or relevant conventions change.
+- Missing calibration, nonfinite values, inadequate sample size, degenerate
+  spread, unsupported domains or unknown required isotope metadata must fail
+  closed. Ensemble agreement alone is not an out-of-domain detector.
+- Independently verify per-target held-out coverage, uncertainty/error
+  relationships, group leakage, physical units, permutation/batching
+  invariance, mask and isotope handling, and artifact mismatch rejection.
+  Report sample counts, uncertainty intervals, and unsupported strata.
+
+**Owner/Tier H decisions before implementation:** coverage and minimum sample
+size, error tolerances or acquisition budgets, accepted atom-count/domain
+stratification, whether norm bounds are sufficient, and an approved
+out-of-domain support test. Require independent Tier H/R review before a
+production trigger is enabled.
+
+#### Tier H/R review of the proposal (Claude Sonnet 5.5)
+
+Reviewer: Claude Sonnet 5.5, a Tier H *fallback* model from a different family
+than the GPT-6.1 Terra author. The user accepted this review and its
+recommendations without a further preferred-model review. Apply the amendments
+below, subject to the correction to the guarantee in item 3 and the unresolved
+owner decisions. The production trigger remains blocked.
+
+Sound as proposed: per-target calibration in schema units; split-conformal
+scaling of a normalized residual (finite-sample quantile gives marginal
+coverage under exchangeability); Frobenius reduction rather than treating
+tensor components as independent; scaling physical hyperfine bounds by
+`abs(g_n)`; refusing to calibrate derived `D`/`E`, `Q_scalar`, and
+principal-value targets implicitly.
+
+Required amendments:
+
+1. **Do not drop degenerate-spread calibration records.** Failing closed on
+   zero ensemble spread *at calibration time* removes the hardest cases and
+   voids the conformal guarantee. Keep them by flooring the spread
+   (`s' = sqrt(s^2 + eps^2)`, `eps` fixed in physical units before looking at
+   test data). Fail closed only at *inference* time for missing/invalid
+   calibration. This matters because T8 ensembles have ~4 members (3 degrees of
+   freedom), so spread is noisy and often tiny.
+2. **Define the spread.** `s = sqrt(sum of per-component sample variances)`
+   (ddof=1, as in T9 `_ensemble_moments`), member count bound into the artifact.
+3. **State the actual guarantee.** Let `b(x) = q * s'(x)` be the calibrated
+   norm bound and let `tau` be a fixed error tolerance. If the bound has
+   marginal coverage `P(error <= b) >= 1 - alpha`, then
+   `P(error > tau and b <= tau) <= alpha`. This bounds the joint probability of
+   a missed above-tolerance error across the exchangeable population, not the
+   conditional missed fraction among above-tolerance errors. It does not imply
+   conditional coverage for selected records. `tau` should be an owner-chosen
+   scientific tolerance; the policy-selection split may estimate trigger rates.
+4. **Acquired labels must never enter calibration, threshold, or test
+   splits.** They are selected by uncertainty and are not exchangeable. They go
+   to training only. The calibration set must also be disjoint from any
+   early-stopping/checkpoint-selection data. Every fine-tune changes the model
+   and invalidates the artifact, so recalibrate on the frozen held-out set after
+   each fine-tune.
+5. **Calibrate against the target label distribution.** Open-database labels
+   (QPOD/ADAQ/JARVIS) use different functionals/conventions than hybrid VASP/
+   ORCA. Calibration labels must be high-fidelity paired labels from the same
+   population as acquisition targets; the bound is a bound on error versus
+   hybrid DFT, not versus experiment. Real labels suitable for this purpose have
+   not yet been established in the project; the T3 real-format parser gate
+   remains open. Synthetic data can exercise calibration plumbing meanwhile.
+6. **Atomwise tasks need a floor and stratification.** Per-atom score ratios on
+   near-zero far-field tensors are unstable; use the floored spread. A maximum
+   over atoms grows with atom count, so calibrate within atom-count bins (or
+   with a per-atom score and a stated record-level rule). Coverage applies to
+   labelled atoms only; partial per-atom masks are not missing-at-random, so the
+   bound must not be extrapolated to unlabelled atoms.
+7. **Separate calibrators by mode.** Geometry-only and prior-assisted inference
+   have different error distributions and need separate calibration keys.
+8. **Resolve the fail-closed ambiguity.** The proposal's "no trigger" for
+   unsupported domains would block acquisition for exactly the Phase 2 cases
+   (novel hosts/complexes, AIMD snapshots) where calibration is least valid.
+   Use three outcomes: calibrated-accept, calibrated-trigger, and
+   *uncalibrated -> human review* (never a silent drop and never an automatic
+   launch unless the owner explicitly approves). The OOD support test remains an
+   owner decision.
+9. **Document norm conventions.** The spin-strain Frobenius norm is taken over
+   the Cartesian `(3,3,3,3)` tensor, not Voigt/engineering coefficients.
+
+Practical defaults to propose to the owner (not decisions): alpha = 0.1
+(90 % coverage); require at least a few hundred grouped calibration records per
+stratum for stable quantiles, with the finite-sample minimum
+`ceil(1/alpha) - 1` only as a hard floor.
 
 ## T11 — End-to-end integration and final review
 

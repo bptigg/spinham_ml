@@ -4,8 +4,13 @@
 solid-state defect spin-Hamiltonian quantities from atomic structures and
 optional low-fidelity DFT priors.
 
-This implementation covers T0/T1, T2 physics, and the T3 integration scaffold
-from `AI_AGENT_IMPLEMENTATION_PLAN.md`:
+For the reconciled project status and the sequenced exit plan for Phase 1, see
+[PHASE1_NEXT_STEPS.md](PHASE1_NEXT_STEPS.md).
+
+This implementation covers T0/T1, T2 physics, the T3 integration scaffold, and
+T4-T9 data, graph, model, training, inference, and open-database ingestion
+plumbing from
+`AI_AGENT_IMPLEMENTATION_PLAN.md`:
 
 - a versioned canonical `SpinHamRecord`
 - strict structural and tensor-shape validation
@@ -18,9 +23,77 @@ from `AI_AGENT_IMPLEMENTATION_PLAN.md`:
 - strict VASP/ORCA preparation and fixture-conditioned parsing
 - deterministic periodic cluster carving, defect recipes, and six-mode Voigt
   strain generation
+- atomic, versioned multi-record HDF5 storage and metadata queries
+- leakage-safe train/validation/test split manifests
+- PyG-compatible variable-atom datasets, dense availability masks, and
+  versioned canonical caches
+- periodic and cluster radius graphs with image-aware edge shifts
+- host-agnostic continuous atom descriptors and trainable atom embeddings
+- multi-fidelity O(3)-equivariant message passing and constrained tensor heads
+- offline-first QPOD, ADAQ, and JARVIS-EFG ingestion with explicit provenance,
+  source units, partial atom masks, and duplicate detection
+- masked, record-balanced multi-task losses, train-only target normalization,
+  physical metrics, deterministic curriculum training, checkpoints, and
+  independent-seed ensemble calibration
+- strict checkpoint-bundle inference, uncalibrated ensemble variance, isotope
+  scaling, reproducible JSON/HDF5 artifacts, and MolSpin-compatible value export
+- preliminary Phase 2 geometry-provider contracts and an offline adapter for
+  existing defect recipes
 
-It does **not** yet contain HDF5 indexing, graph construction, training, or a
-model.
+## Phase 2 status
+
+`spinham_ml.data.DeNovoComplexGenerator` and `AIMDRattler` are provider
+interfaces, not implementations of novel-defect discovery or AIMD.
+`RecipeComplexGenerator` adapts the existing explicit substitution/vacancy
+recipes to the generator interface and produces `StructureData`, not training
+labels. It requires no DFT executable.
+
+`spinham_ml.inference.active_learning.ActiveLearningOrchestrator` provides an
+offline-only SQLite job lifecycle. Callers explicitly supply simulated
+decisions and executors; the workflow neither calculates calibrated
+uncertainties nor authorizes real submissions. It validates synthetic
+high-fidelity target records before appending them to a `RecordStore` and
+allows fine-tuning only after a new append.
+
+Deduplication covers exact ordered geometries and target, including cell,
+defect center, charge, and spin, but not translated, rotated, permuted, or
+otherwise equivalent structures. The SQLite database and HDF5 store require a
+single writer. Simulated submission and fine-tuning providers must be
+idempotent for each job and attempt, including after a crash. See
+[tests/test_active_learning.py](tests/test_active_learning.py) for a complete
+mocked lifecycle. Parsed records must bind to the exact job ID and attempt
+through provenance before they can become labels.
+
+Spin-dynamics adapters are not implemented. Active-learning calibration plumbing
+is implemented, but it is intentionally isolated from job submission.
+Existing ensemble variance is uncalibrated and must not be used as an
+acquisition threshold. The remaining offline steps and separate live-DFT
+prerequisites are documented in
+[AI_AGENT_IMPLEMENTATION_PLAN.md](AI_AGENT_IMPLEMENTATION_PLAN.md#t10-execution-path-without-dft-software).
+
+`NormConformalCalibration` provides isolated calibration plumbing for the
+reviewed Frobenius-norm approach. It requires explicit coverage, spread floor,
+minimum-sample, model-fingerprint, mode, unit, and reduction inputs rather than
+choosing defaults. It can return calibrated accept/trigger decisions or
+`human_review` for unsupported strata, but it is intentionally not connected
+to the job orchestrator or production DFT submission.
+
+The editable
+[calibration policy questionnaire](configs/calibration_policy_questionnaire.yaml)
+contains a description beside every unanswered Tier-H value. Copy or edit it
+without code changes, then use `load_calibration_policy` for one target/mode or
+`unanswered_calibration_questions` to list every remaining answer. The default
+file deliberately stays at `review_status: awaiting_tier_h`; a usable policy
+cannot be loaded until that value is explicitly changed to `approved`.
+
+To inspect edit points from the command line:
+
+```bash
+spinham-ml calibration-policy --config configs/calibration_policy_questionnaire.yaml
+```
+
+It exits nonzero while questions remain and prints every YAML `value` path
+that still needs an answer.
 
 ## Installation
 
@@ -75,11 +148,18 @@ record = SpinHamRecord(
 - Cell vectors are stored row-wise: `cell[i]` is lattice vector `i`.
 - Periodic records require a finite, nonsingular 3 x 3 cell.
 - Non-periodic cluster records require `cell=None`.
+- Bulk pretraining records may use `defect_center=None`. Dataset examples mark
+  this explicitly with `available_defect_center`; graph defect offsets are zero
+  placeholders behind that mask.
 - ZFS and EFG targets must be symmetric and traceless.
 - Spin-strain tensors must be symmetric in each tensor pair and traceless over
   the first pair.
-- Labels marked available by a global mask must be present. Hyperfine and EFG
-  records additionally use per-atom masks for partial labels.
+- Labels marked available by a global mask must be present. Full hyperfine
+  tensors, hyperfine eigenvalues, and EFG records additionally use per-atom
+  masks for partial labels.
+- Hyperfine principal eigenvalues are a separate `(N, 3)` target and are never
+  zero-padded into synthetic full matrices. They use the same MHz unit as full
+  hyperfine tensors.
 
 Tier H reviewed and approved the schema-level tensor conventions and units.
 Source-specific numerical conversions remain gated on representative output
@@ -137,6 +217,157 @@ nearby dopants, charge/spin states, and all six engineering-shear Voigt modes.
 The retained VASP and ORCA outputs are representative conversion fixtures.
 Production parsing remains gated on complete retained outputs from multiple
 real VASP and ORCA releases with executable expected-tensor oracles.
+
+## HDF5 datasets
+
+`spinham_ml.data.RecordStore` stores canonical schema-v2 records in one
+versioned HDF5 file. Single-record and batch appends are copy-on-write: a
+temporary database is validated and flushed before an atomic replacement, so a
+failed append cannot partially overwrite the existing file.
+
+```python
+from spinham_ml.data import RecordStore, SpinHamDataset
+
+store = RecordStore("records.h5")
+store.extend(records, group_by="group_id")
+dataset = SpinHamDataset(
+    store,
+    cache_dir="processed-cache",
+    cache_version=1,
+)
+```
+
+Split manifests assign complete groups exactly once. The default
+`structure_id` grouping prevents low/high-fidelity, strain, and other sibling
+records with the same structure identifier from leaking across sets; use
+`group_id` or a `provenance.<key>` selector when a broader calculation-family
+definition is required. Dataset examples retain explicit global and per-atom
+availability masks, use dense zero placeholders behind those masks, and convert
+to the configured tensor dtype only at the model boundary. The cache always
+remains canonical schema-v2 HDF5 with float64 arrays.
+
+## Graphs and atom embeddings
+
+`SpinHamDataset(graph_config=GraphConfig(...))` adds graph fields directly to
+the T4 dataset contract, and both custom mapping collation and PyG collation
+offset edge indices across variable-atom batches. The graph convention is:
+
+- `edge_index = [source, target]`.
+- `positions[source] + edge_shift @ cell - positions[target]` is the edge
+  displacement into the target atom's frame.
+- Cell vectors remain row-wise, and image enumeration works for skew cells.
+- Self-image periodic edges are disabled by default.
+- `max_neighbors` is a soft cap: all neighbors tied at the boundary distance
+  are retained so truncation cannot discard one species by atom index.
+- Defect-center information is represented only by invariant node-local
+  nearest-image offsets and distances, not raw global coordinates.
+
+`AtomicEmbedding` combines a learned atomic-number embedding with normalized
+period, group, valence, covalent-radius, electronegativity, and optional
+low-fidelity magnetic-moment features. A separate descriptor-validity channel
+distinguishes tabulated chemical values from periodic-trend estimates for
+elements outside the initial Phase-1 table.
+
+## Equivariant model
+
+`SpinHamPredictor` consumes graph examples from
+`SpinHamDataset(graph_config=GraphConfig(...))`. It uses three configurable
+tensor-product interactions by default, radial Bessel functions, scalar
+attention over defect-local node features, and one record-level modality-dropout
+decision for low-fidelity tensors and magnetic moments. Passing
+`geometry_only=True` suppresses every prior in a batch.
+
+Cartesian priors are decomposed into O(3) irreps before projection into the
+hidden feature space and are also available as residual corrections at the
+heads. ZFS and EFG are symmetric-traceless `2e` outputs; hyperfine uses
+`0e + 1e + 2e`. The schema spin-strain constraint is not major-symmetric:
+first-pair tracelessness and pair symmetries leave 30 Cartesian components.
+The head therefore uses the exact `2e x (0e + 2e)` product decomposition,
+including the even `1e` and `3e` sectors, rather than the 21-dimensional
+major-symmetric expression in the research PDF.
+
+The bundled Phase-1 model defaults are in
+[configs/phase1_default.yaml](configs/phase1_default.yaml).
+
+## Training
+
+`spinham_ml.training` keeps target scales separate from model weights. Call
+`TargetScales.fit` (or `SpinHamTrainer.fit_scales`) with training batches only;
+scales are stored with checkpoints and are re-applied to low-fidelity priors
+before their hidden-space projection. Losses use masked Huber errors normalized
+by task scale and reduce node-local labels per atom, per record, and then across
+records so an atom-rich task cannot dominate a record-global task.
+
+Stage 1A uses geometry-only batches. Stage 1B retains paired low/high records
+with configured record-level modality dropout, and Stage 1C trains independent
+checkpoint seeds. When a low-fidelity prior is retained, residual tasks compare
+the explicit delta; otherwise they fall back to full absolute-target
+supervision, so Stage 1A and dropout records are never silently untrained.
+Checkpoints are atomically written and include strict schema, model, optimizer,
+loss, scaler, curriculum, RNG, and target-scale state.
+
+Validation reports unnormalized physical-unit MAE/RMSE, Frobenius error, and
+ZFS `D`/`E`, grouped by source, host, and fidelity. EFG `Q_scalar` metrics are
+reported when per-node `quadrupole_moment_mb` metadata is attached to the
+batch; otherwise the output explicitly marks `Q_scalar` unavailable rather
+than fabricating isotope data. Ensemble evaluation reports ensemble mean,
+variance, MAE/RMSE, Gaussian negative log likelihood, interval coverage, and
+calibration error.
+
+QPOD principal hyperfine values remain a separate auxiliary target. They are
+not compared with the model's nuclear-decoupled full hyperfine head unless a
+caller explicitly supplies a convention-matched prediction and
+`hyperfine_convention` metadata. Current QPOD fixtures use physical values, so
+they remain unsupervised for this head until isotope/mass-number identity is
+available.
+
+## Inference and export
+
+`spinham_ml.inference.InferencePredictor` validates checkpoint version,
+schema, model configuration, training loss contract, and target scales before
+loading one or more ensemble members. Stage 1A defaults to geometry-only
+inference; callers can explicitly request geometry-only mode or retain
+available low-fidelity priors. Results include canonical tensors and units,
+member predictions, ensemble variance, and isotope-resolved physical
+hyperfine/quadrupole values. Ensemble spread remains explicitly marked as
+uncalibrated.
+
+```bash
+spinham-ml predict \
+  --config configs/phase1_default.yaml \
+  --checkpoint checkpoints/final.pt \
+  --record-store records.h5 \
+  --record-id shmr_... \
+  --isotope-mass-numbers isotopes.json \
+  --artifact prediction.json \
+  --molspin molspin-values.msd
+```
+
+`--checkpoint` can be repeated for an ensemble. JSON and HDF5 artifacts and the
+MolSpin-compatible value output are written atomically. Isotope entries are
+kept in atom order; unknown or missing mass numbers remain explicitly
+unavailable and are never zero-filled as if physically known. The MolSpin value
+contract follows the upstream `big_merge-1` examples and quadratic-spin test at
+commit `c287e6ae2af8950f9ead6d197e9c9d087a7c8c94`; the output is not required
+to be a complete runnable `.msd` simulation.
+
+## Open-database ingestion
+
+`spinham_ml.data` provides `ingest_qpod`, `ingest_adaq`, and
+`ingest_jarvis_efg`. The base implementation is offline-first and consumes
+cached fixtures rather than contacting external services. QPOD uses the ASE
+SQLite `systems` table without importing ASE; ADAQ access is isolated behind
+the `ADAQAdapter` protocol; JARVIS-EFG JSON records must carry explicit,
+supported EFG unit metadata. Labeled hyperfine inputs must also declare
+whether they are physical/source values or already nuclear-decoupled.
+
+Each ingestor records source-record identity, method, fidelity basis, raw
+location, and source-label limitations in canonical provenance. Per-atom
+targets preserve unavailable labels behind explicit masks. QPOD hyperfine
+principal eigenvalues remain an independent masked task because source records
+do not provide full tensors or eigenvector orientation. Materials Project
+ingestion is deliberately unsupported until an offline fixture and reviewed
+EFG/elasticity-to-target mapping are available.
 
 ## Tests
 

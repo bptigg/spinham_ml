@@ -1,4 +1,4 @@
-schema_version: 1
+schema_version: 2
 phase: 1
 hosts:
   - diamond
@@ -6,8 +6,36 @@ hosts:
   - hbn
   - mgo
 backend_defaults: {}
-model: {}
-training: {}
+model:
+  hidden_channels: 16
+  num_layers: 3
+  l_max: 4
+  radial_basis_count: 16
+  cutoff: 5.5
+  embedding_dim: 64
+  modality_dropout: 0.25
+  magnetic_moment_scale: 5.0
+training:
+  stage: 1A
+  seed: 0
+  learning_rate: 0.0003
+  weight_decay: 0.0
+  max_epochs: 1
+  gradient_clip_norm: 1.0
+  device: auto
+  amp: auto
+  checkpoint_every: 1
+  modality_dropout: null
+  ensemble_seeds: [0, 1, 2, 3]
+  tasks:
+    - zfs_D_matrix
+    - hyperfine_elec
+    - efg_V_matrix
+    - spin_strain_M
+  residual_tasks:
+    - zfs_D_matrix
+    - hyperfine_elec
+    - efg_V_matrix
 inference: {}
 execution:
   external_dft: false

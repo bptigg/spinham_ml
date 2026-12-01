@@ -16,7 +16,7 @@ import h5py
 import numpy as np
 import numpy.typing as npt
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class Source(str, Enum):
@@ -51,6 +51,7 @@ ARRAY_UNITS: Mapping[str, str] = {
     "zfs_D_matrix": "MHz",
     "zfs_D_matrix_low": "MHz",
     "hyperfine_elec": "MHz",
+    "hyperfine_eigenvalues": "MHz",
     "hyperfine_elec_low": "MHz",
     "efg_V_matrix": "V / m^2",
     "efg_V_matrix_low": "V / m^2",
@@ -58,13 +59,11 @@ ARRAY_UNITS: Mapping[str, str] = {
 }
 
 _FLOAT_FIELDS = frozenset(ARRAY_UNITS)
-_TARGET_FIELDS = {
-    "zfs_D_matrix",
-    "hyperfine_elec",
-    "efg_V_matrix",
-    "spin_strain_M",
+_ATOM_MASK_FIELDS = {
+    "mask_hyperfine_atoms",
+    "mask_hyperfine_eigenvalues_atoms",
+    "mask_efg_atoms",
 }
-_ATOM_MASK_FIELDS = {"mask_hyperfine_atoms", "mask_efg_atoms"}
 
 
 def make_record_id(
@@ -109,10 +108,11 @@ class SpinHamRecord:
     cell: npt.NDArray[np.float64] | None
     charge: int
     spin_multiplicity: int
-    defect_center: npt.NDArray[np.float64]
+    defect_center: npt.NDArray[np.float64] | None
     magmoms_low: npt.NDArray[np.float64] | None = None
     zfs_D_matrix: npt.NDArray[np.float64] | None = None
     hyperfine_elec: npt.NDArray[np.float64] | None = None
+    hyperfine_eigenvalues: npt.NDArray[np.float64] | None = None
     efg_V_matrix: npt.NDArray[np.float64] | None = None
     spin_strain_M: npt.NDArray[np.float64] | None = None
     zfs_D_matrix_low: npt.NDArray[np.float64] | None = None
@@ -120,9 +120,11 @@ class SpinHamRecord:
     efg_V_matrix_low: npt.NDArray[np.float64] | None = None
     mask_zfs: bool = False
     mask_hyperfine: bool = False
+    mask_hyperfine_eigenvalues: bool = False
     mask_efg: bool = False
     mask_strain: bool = False
     mask_hyperfine_atoms: npt.NDArray[np.bool_] | None = None
+    mask_hyperfine_eigenvalues_atoms: npt.NDArray[np.bool_] | None = None
     mask_efg_atoms: npt.NDArray[np.bool_] | None = None
     provenance: Mapping[str, str] = field(default_factory=dict)
     units: Mapping[str, str] = field(default_factory=lambda: dict(ARRAY_UNITS))
@@ -206,7 +208,10 @@ class SpinHamRecord:
         if np.any(self.atomic_numbers < 1) or np.any(self.atomic_numbers > 118):
             raise SchemaValidationError("atomic_numbers must be valid 1..118 values")
         self._require_shape_and_finite("positions", self.positions, (atom_count, 3))
-        self._require_shape_and_finite("defect_center", self.defect_center, (3,))
+        if self.defect_center is not None:
+            self._require_shape_and_finite(
+                "defect_center", self.defect_center, (3,)
+            )
         if self.magmoms_low is not None:
             self._require_shape_and_finite(
                 "magmoms_low", self.magmoms_low, (atom_count,)
@@ -227,6 +232,7 @@ class SpinHamRecord:
             "zfs_D_matrix": (3, 3),
             "zfs_D_matrix_low": (3, 3),
             "hyperfine_elec": (atom_count, 3, 3),
+            "hyperfine_eigenvalues": (atom_count, 3),
             "hyperfine_elec_low": (atom_count, 3, 3),
             "efg_V_matrix": (atom_count, 3, 3),
             "efg_V_matrix_low": (atom_count, 3, 3),
@@ -254,6 +260,10 @@ class SpinHamRecord:
         mask_target_pairs = (
             ("mask_zfs", "zfs_D_matrix"),
             ("mask_hyperfine", "hyperfine_elec"),
+            (
+                "mask_hyperfine_eigenvalues",
+                "hyperfine_eigenvalues",
+            ),
             ("mask_efg", "efg_V_matrix"),
             ("mask_strain", "spin_strain_M"),
         )
@@ -270,6 +280,10 @@ class SpinHamRecord:
         atom_count = self.atomic_numbers.size
         for target_name, mask_name in (
             ("hyperfine_elec", "mask_hyperfine_atoms"),
+            (
+                "hyperfine_eigenvalues",
+                "mask_hyperfine_eigenvalues_atoms",
+            ),
             ("efg_V_matrix", "mask_efg_atoms"),
         ):
             target = getattr(self, target_name)
@@ -299,7 +313,8 @@ class SpinHamRecord:
         units = dict(self.units)
         if units != dict(ARRAY_UNITS):
             raise SchemaValidationError(
-                "units must exactly match ARRAY_UNITS in schema version 1"
+                f"units must exactly match ARRAY_UNITS in schema version "
+                f"{SCHEMA_VERSION}"
             )
         self.units = units
 
@@ -451,6 +466,7 @@ class SpinHamRecord:
                 for mask_name in (
                     "mask_zfs",
                     "mask_hyperfine",
+                    "mask_hyperfine_eigenvalues",
                     "mask_efg",
                     "mask_strain",
                 ):
@@ -487,6 +503,7 @@ class SpinHamRecord:
                 "units",
                 "mask_zfs",
                 "mask_hyperfine",
+                "mask_hyperfine_eigenvalues",
                 "mask_efg",
                 "mask_strain",
             }
@@ -512,6 +529,7 @@ class SpinHamRecord:
             for mask_name in (
                 "mask_zfs",
                 "mask_hyperfine",
+                "mask_hyperfine_eigenvalues",
                 "mask_efg",
                 "mask_strain",
             ):

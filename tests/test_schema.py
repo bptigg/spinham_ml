@@ -116,6 +116,21 @@ def test_optional_high_fidelity_labels_and_partial_atom_masks() -> None:
 
 
 @pytest.mark.unit
+def test_hyperfine_eigenvalues_are_distinct_partial_atom_targets() -> None:
+    record = _base_record(
+        hyperfine_eigenvalues=np.array(
+            [[1.0, 2.0, 3.0], [0.0, 0.0, 0.0]]
+        ),
+        mask_hyperfine_eigenvalues=True,
+        mask_hyperfine_eigenvalues_atoms=np.array([True, False]),
+    )
+
+    assert record.hyperfine_elec is None
+    assert record.mask_hyperfine is False
+    assert record.mask_hyperfine_eigenvalues_atoms.tolist() == [True, False]
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize(
     "overrides",
     [

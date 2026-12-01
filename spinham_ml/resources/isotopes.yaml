@@ -1,0 +1,31 @@
+schema_version: 1
+status: validated
+sources:
+  quadrupole: >-
+    N. J. Stone, "Table of Nuclear Magnetic Dipole and Electric Quadrupole
+    Moments", IAEA Report INDC(NDS)-0658 (2014)
+  magnetic_dipole: >-
+    N. J. Stone, "Table of Recommended Nuclear Magnetic Dipole Moments",
+    IAEA Report INDC(NDS)-0794 (2019)
+  quadrupole_2017_update: >-
+    IAEA recommended electric quadrupole moments, including the 67Zn
+    +0.122(10) barn value from INDC(NDS)-0833
+isotopes:
+  - {Z: 1, symbol: H, mass_number: 1, spin: 0.5, mu_N: 2.7928473446, g_n: 5.5856946893, Q_mb: 0.0, reference: stone_2014,2019}
+  - {Z: 1, symbol: H, mass_number: 2, spin: 1.0, mu_N: 0.8574382338, g_n: 0.8574382338, Q_mb: 2.860, reference: stone_2014,2019}
+  - {Z: 5, symbol: B, mass_number: 10, spin: 3.0, mu_N: 1.80064478, g_n: 0.60021493, Q_mb: 84.59, reference: stone_2014,2019}
+  - {Z: 5, symbol: B, mass_number: 11, spin: 1.5, mu_N: 2.6886489, g_n: 1.7924326, Q_mb: 40.59, reference: stone_2014,2019}
+  - {Z: 6, symbol: C, mass_number: 13, spin: 0.5, mu_N: 0.7024118, g_n: 1.4048236, Q_mb: 0.0, reference: stone_2014,2019}
+  - {Z: 7, symbol: N, mass_number: 14, spin: 1.0, mu_N: 0.40376100, g_n: 0.40376100, Q_mb: 20.44, reference: stone_2014,2019}
+  - {Z: 7, symbol: N, mass_number: 15, spin: 0.5, mu_N: -0.28318884, g_n: -0.56637768, Q_mb: 0.0, reference: stone_2014,2019}
+  - {Z: 8, symbol: O, mass_number: 17, spin: 2.5, mu_N: -1.89379, g_n: -0.757516, Q_mb: -25.58, reference: stone_2014,2019}
+  - {Z: 9, symbol: F, mass_number: 19, spin: 0.5, mu_N: 2.628868, g_n: 5.257736, Q_mb: 0.0, reference: stone_2014,2019}
+  - {Z: 12, symbol: Mg, mass_number: 25, spin: 2.5, mu_N: -0.85545, g_n: -0.34218, Q_mb: 199.4, reference: stone_2014,2019}
+  - {Z: 13, symbol: Al, mass_number: 27, spin: 2.5, mu_N: 3.6415069, g_n: 1.4566028, Q_mb: 146.6, reference: stone_2014,2019}
+  - {Z: 14, symbol: Si, mass_number: 29, spin: 0.5, mu_N: -0.55529, g_n: -1.11058, Q_mb: 0.0, reference: stone_2014,2019}
+  - {Z: 15, symbol: P, mass_number: 31, spin: 0.5, mu_N: 1.13160, g_n: 2.26320, Q_mb: 0.0, reference: stone_2014,2019}
+  - {Z: 30, symbol: Zn, mass_number: 67, spin: 2.5, mu_N: 0.8752049, g_n: 0.3500820, Q_mb: 122.0, reference: stone_2019;indc-nds-0833}
+  - {Z: 32, symbol: Ge, mass_number: 73, spin: 4.5, mu_N: -0.8794677, g_n: -0.1954373, Q_mb: -196.0, reference: stone_2014,2019}
+  - {Z: 50, symbol: Sn, mass_number: 117, spin: 0.5, mu_N: -1.00104, g_n: -2.00208, Q_mb: 0.0, reference: stone_2014,2019}
+  - {Z: 50, symbol: Sn, mass_number: 119, spin: 0.5, mu_N: -1.04728, g_n: -2.09456, Q_mb: 0.0, reference: stone_2014,2019}
+  - {Z: 82, symbol: Pb, mass_number: 207, spin: 0.5, mu_N: 0.592583, g_n: 1.185166, Q_mb: 0.0, reference: stone_2014,2019}

@@ -1,0 +1,19 @@
+VASP representative hyperfine/EFG fixture
+--------------------------------------------------
+LHYPERFINE
+ion  1  atom C  NGYROMAG = 10.705 MHz/T
+Fermi contact table
+ ion  A_pw       A_1PS      A_1AE      A_1c       A_tot
+ 1    0.000000   0.000000   0.000000   0.500000   2.000000
+
+Hyperfine dipolar table
+ ion  Axx        Ayy        Azz        Axy        Axz        Ayz
+ 1    1.000000  -0.250000  -0.750000   0.000000   0.000000   0.000000
+
+LEFG
+EFG tensor table (V/Angstrom^2)
+ ion  Vxx          Vyy          Vzz          Vxy          Vxz          Vyz
+ 1    1.000000e-01 2.000000e-01 -3.000000e-01 0.000000e+00 0.000000e+00 0.000000e+00
+
+LDMATRIX
+ spin density matrix fixture marker

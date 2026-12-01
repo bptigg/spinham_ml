@@ -50,8 +50,8 @@ ARRAY_UNITS: Mapping[str, str] = {
     "magmoms_low": "bohr_magneton",
     "zfs_D_matrix": "MHz",
     "zfs_D_matrix_low": "MHz",
-    "hyperfine_elec": "MHz T / uN",
-    "hyperfine_elec_low": "MHz T / uN",
+    "hyperfine_elec": "MHz",
+    "hyperfine_elec_low": "MHz",
     "efg_V_matrix": "V / m^2",
     "efg_V_matrix_low": "V / m^2",
     "spin_strain_M": "MHz / strain",
@@ -153,9 +153,7 @@ class SpinHamRecord:
         try:
             self.fidelity = Fidelity(self.fidelity)
         except (TypeError, ValueError) as exc:
-            raise SchemaValidationError(
-                f"invalid fidelity {self.fidelity!r}"
-            ) from exc
+            raise SchemaValidationError(f"invalid fidelity {self.fidelity!r}") from exc
         if not isinstance(self.is_periodic, bool):
             raise SchemaValidationError("is_periodic must be a bool")
         if not isinstance(self.charge, int) or isinstance(self.charge, bool):
@@ -165,9 +163,7 @@ class SpinHamRecord:
             or isinstance(self.spin_multiplicity, bool)
             or self.spin_multiplicity < 1
         ):
-            raise SchemaValidationError(
-                "spin_multiplicity must be a positive integer"
-            )
+            raise SchemaValidationError("spin_multiplicity must be a positive integer")
         if not isinstance(self.provenance, Mapping):
             raise SchemaValidationError("provenance must be a mapping of strings")
         normalized_provenance = {}
@@ -210,9 +206,7 @@ class SpinHamRecord:
         if np.any(self.atomic_numbers < 1) or np.any(self.atomic_numbers > 118):
             raise SchemaValidationError("atomic_numbers must be valid 1..118 values")
         self._require_shape_and_finite("positions", self.positions, (atom_count, 3))
-        self._require_shape_and_finite(
-            "defect_center", self.defect_center, (3,)
-        )
+        self._require_shape_and_finite("defect_center", self.defect_center, (3,))
         if self.magmoms_low is not None:
             self._require_shape_and_finite(
                 "magmoms_low", self.magmoms_low, (atom_count,)
@@ -332,7 +326,9 @@ class SpinHamRecord:
         if not np.allclose(value, transposed, rtol=rtol, atol=atol):
             raise SchemaValidationError(f"{name} must be symmetric")
         traces = np.trace(value, axis1=-2, axis2=-1)
-        if not np.allclose(traces, 0.0, rtol=rtol, atol=atol):
+        scales = np.max(np.abs(value), axis=(-2, -1))
+        tolerances = atol + rtol * np.maximum(scales, 1.0)
+        if not np.all(np.abs(traces) <= tolerances):
             raise SchemaValidationError(f"{name} must be traceless")
 
     @staticmethod
@@ -351,7 +347,8 @@ class SpinHamRecord:
                 "spin_strain_M must be symmetric in the second pair"
             )
         trace = np.einsum("iikl->kl", value)
-        if not np.allclose(trace, 0.0, rtol=rtol, atol=atol):
+        tolerance = atol + rtol * max(float(np.max(np.abs(value))), 1.0)
+        if not np.all(np.abs(trace) <= tolerance):
             raise SchemaValidationError(
                 "spin_strain_M must be traceless over the first pair"
             )
@@ -436,9 +433,7 @@ class SpinHamRecord:
                 handle.attrs["is_periodic"] = self.is_periodic
                 handle.attrs["charge"] = self.charge
                 handle.attrs["spin_multiplicity"] = self.spin_multiplicity
-                handle.attrs["provenance"] = json.dumps(
-                    self.provenance, sort_keys=True
-                )
+                handle.attrs["provenance"] = json.dumps(self.provenance, sort_keys=True)
                 handle.attrs["units"] = json.dumps(self.units, sort_keys=True)
 
                 arrays = handle.create_group("arrays")

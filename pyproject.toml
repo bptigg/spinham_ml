@@ -13,6 +13,7 @@ authors = [{ name = "spinham_ml contributors" }]
 dependencies = [
     "h5py>=3.10",
     "numpy>=1.24",
+    "PyYAML>=6.0",
 ]
 
 [project.optional-dependencies]

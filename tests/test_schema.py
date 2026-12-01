@@ -162,6 +162,23 @@ def test_symmetric_traceless_targets_are_validated() -> None:
 
 
 @pytest.mark.unit
+def test_large_rotated_traceless_target_accepts_roundoff() -> None:
+    tensor = np.diag([1.0e21, 2.0e21, -3.0e21])
+    rotation, _ = np.linalg.qr(
+        np.array([[1.0, 2.0, -1.0], [-3.0, 1.0, 2.0], [2.0, -1.0, 1.0]])
+    )
+    rotated = rotation @ tensor @ rotation.T
+
+    record = _base_record(
+        efg_V_matrix=np.stack([rotated, rotated]),
+        mask_efg=True,
+        mask_efg_atoms=np.array([True, True]),
+    )
+
+    np.testing.assert_allclose(record.efg_V_matrix, [rotated, rotated])
+
+
+@pytest.mark.unit
 def test_spin_strain_pair_symmetry_and_trace_are_validated() -> None:
     tensor = np.zeros((3, 3, 3, 3))
     tensor[0, 0, 0, 0] = 1.0
@@ -207,7 +224,7 @@ def test_hdf5_round_trip_preserves_units_masks_and_metadata(tmp_path: Path) -> N
     assert restored.equivalent(record)
     with h5py.File(path) as handle:
         assert handle.attrs["schema_version"] == SCHEMA_VERSION
-        assert handle["arrays/hyperfine_elec"].attrs["unit"] == "MHz T / uN"
+        assert handle["arrays/hyperfine_elec"].attrs["unit"] == "MHz"
 
 
 @pytest.mark.unit

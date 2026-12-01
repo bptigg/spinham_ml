@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+spinham_ml/__init__.py
+spinham_ml/schema.py
+spinham_ml.egg-info/PKG-INFO
+spinham_ml.egg-info/SOURCES.txt
+spinham_ml.egg-info/dependency_links.txt
+spinham_ml.egg-info/requires.txt
+spinham_ml.egg-info/top_level.txt
+tests/test_schema.py

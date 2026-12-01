@@ -1,0 +1,14 @@
+schema_version: 1
+phase: 1
+hosts:
+  - diamond
+  - 4h-sic
+  - hbn
+  - mgo
+backend_defaults: {}
+model: {}
+training: {}
+inference: {}
+execution:
+  external_dft: false
+  network: false

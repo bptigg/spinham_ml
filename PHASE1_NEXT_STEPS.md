@@ -190,6 +190,9 @@ Choose one reviewed option for each backend/target combination:
 | ORCA ZFS | Supported by `%eprnmr`; implementations include spin-spin and spin-orbit contributions with method-specific choices. | Not implemented |
 | ORCA hyperfine | Supported by `%eprnmr` `Nuclei = ... { aiso, adip, ... }`. | Not implemented |
 | ORCA EFG | Supported by `%eprnmr`/`fgrad`. | Supported by a representative fixture |
+| QE ZFS (DSS) | Supported through reviewed PyZFS workflows from QE wavefunctions. Standard PyZFS is a spin-spin route, not a complete DSO implementation. | Not implemented |
+| QE hyperfine | Supported by a compatible QE-GIPAW build and reviewed GIPAW/PAW pseudopotentials. | Not implemented |
+| QE EFG | Supported by a compatible QE-GIPAW build and reviewed GIPAW/PAW pseudopotentials. | Not implemented |
 
 The Tier H decision must also approve routing rather than merely per-target
 support:
@@ -238,7 +241,14 @@ scope decision; unsupported operations must continue to fail clearly.
    model/data compatibility table, and release notes.
 6. Add a typed routing contract and a common parser boundary. QE-GIPAW and GPAW
    may remain unavailable hooks, but their absence and fallback behavior must
-   be explicit rather than implicit.
+   be explicit rather than implicit. If QE is selected for implementation,
+   inventory and pin the complete task toolchain: `pw.x`, a compatible
+   `gipaw.x`, the exact PyZFS version and wavefunction conversion/interface
+   requirements, reviewed pseudopotentials, MPI and runtime/build
+   dependencies, scheduler integration, plus ASE/pymatgen workflow support.
+   Add parsers, input generators, guards, and retained real-output fixtures for
+   relaxation/SCF, GIPAW hyperfine and EFG, and PyZFS DSS; do not imply support
+   for DSO or unvalidated core corrections.
 7. Encode the VASP and ORCA pre-submission guards in
    `docs/pipeline_spec.md`; a conflicting tag combination, missing target block,
    SCF failure, or spin collapse must fail before a record is appended.

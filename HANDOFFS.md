@@ -1809,3 +1809,161 @@ substitute a Tier L model for a Tier H task.
 - **Required next-agent tier:** Tier R for WP0 acceptance; Tier M for WP1/WP4.
 - **Escalation questions for Tier H:** None for WP0. Scientific assumptions
   remain review-gated as recorded in the offline-safe plan.
+
+## 2026-12-02: Quantum ESPRESSO backend planning note
+
+- **Task:** Record the future QE backend and its end-to-end tool dependencies
+  across the implementation and Phase-1 planning documents.
+- **Agent tier:** Tier M documentation; Tier H required before scientific
+  capability or routing claims are enabled.
+- **Completed:**
+  - Added `spinham_ml/dft_backends/qe.py` to the planned backend work package.
+  - Recorded the intended QE task split: `pw.x` for relaxation/SCF, `gipaw.x`
+    for hyperfine and EFG, and PyZFS for spin-spin ZFS from QE wavefunctions.
+  - Recorded required supporting tools and evidence: compatible
+    QE-GIPAW/PyZFS versions, reviewed PAW/GIPAW pseudopotentials, MPI/build and
+    scheduler/runtime integration, ASE/pymatgen handling, real retained
+    outputs, independent expected tensors, unit checks, and parser fixtures.
+  - Explicitly limited the standard QE/PyZFS claim to implemented and
+    validated targets; spin-orbit ZFS and unvalidated orbital/core corrections
+    must remain unsupported or route to an approved backend.
+- **Files changed:** `AI_AGENT_IMPLEMENTATION_PLAN.md`,
+  `PHASE1_NEXT_STEPS.md`, and `HANDOFFS.md`.
+- **Scientific assumptions and references:** QE-GIPAW is treated as a
+  hyperfine/EFG route and PyZFS as a DSS-only ZFS route. These are planning
+  assumptions from the existing DFT comparison, not validation that a
+  particular QE, GIPAW, pseudopotential, or PyZFS version supports all
+  spin-defect cases in this project.
+- **Tests run and results:** Documentation-only change; no runtime validation
+  required.
+- **Blocked by:** Tier-H approval of QE target coverage, exact executable and
+  pseudopotential compatibility matrix, DSO routing, units, and
+  core-polarization conventions; Tier M implementation of inputs, parsers,
+  provider/scheduler integration, and tests.
+- **Recommended next task:** In Phase-1 Step 2, perform the reviewed QE
+  capability matrix and toolchain/version inventory before any QE calculation
+  integration is attempted.
+- **Required next-agent tier:** Tier H for scientific capability decisions;
+  Tier M for the subsequently approved implementation package; Tier R for
+  independent parser and live-fixture verification.
+- **Escalation questions for Tier H:** Which QE/QE-GIPAW/PyZFS versions and
+  pseudopotential families are approved; which hyperfine core and orbital
+  contributions are in scope; and whether any DSO-capable QE research extension
+  should be supported or explicitly excluded.
+
+## 2026-12-02: QE offline-safe work boundary
+
+- **Task:** Determine which Quantum ESPRESSO work can proceed without live DFT
+  execution or calibration and add it to the offline-safe plan.
+- **Agent tier:** Tier M documentation.
+- **Completed:**
+  - Added an offline QE workstream to WP5 covering the backend contract,
+    static `pw.x`/`gipaw.x`/PyZFS validation, dry-run command generation,
+    mocked executable/pseudopotential/MPI/scheduler checks, provenance,
+    rejection tests, and synthetic parser-control fixtures.
+  - Added explicit gates requiring Tier-H tool/version/target review and
+    retained real outputs before production parser acceptance.
+  - Kept live QE execution, pseudopotential convergence, calibration, and
+    real-output scientific validation in the explicit exclusions.
+- **Files changed:** `OFFLINE_SAFE_WORK_PLAN.md`, `HANDOFFS.md`.
+- **Scientific assumptions and references:** No new QE capability is
+  scientifically accepted. Synthetic offline fixtures test software behavior
+  only and do not validate QE formats, units, pseudopotentials, or tensor
+  conventions for a real release.
+- **Tests run and results:** Documentation-only change; `git diff --check`
+  passed.
+- **Blocked by:** Tier H capability, version, pseudopotential, unit, and
+  contribution decisions; real retained QE/GIPAW/PyZFS outputs for Tier R
+  parser acceptance.
+- **Recommended next task:** Implement the offline QE preparation as a WP5
+  subpackage after the requested baseline review.
+- **Required next-agent tier:** Tier M for offline scaffolding; Tier H for
+  scientific gates; Tier R for independent real-fixture verification.
+- **Escalation questions for Tier H:** Same QE matrix questions recorded in the
+  preceding handoff; offline scaffolding does not require them if unsupported
+  paths remain fail-closed.
+
+## 2026-12-02: WP0 Tier R acceptance review
+
+- **Task:** Independent Tier R review of the WP0 baseline (commit `9a7b48a`
+  and the uncommitted offline-plan documentation) against the WP0 acceptance
+  criteria in `OFFLINE_SAFE_WORK_PLAN.md`.
+- **Agent tier:** Tier R independent review.
+- **Agent model:** Copilot SDK model; exact model ID not exposed. The
+  implementer's model is also not recorded, so independence from the WP0
+  implementer could not be confirmed and must be checked by the reviewer of
+  record.
+- **Verdict:** Conditional PASS. The technical baseline is reproducible and
+  meets the WP0 acceptance criteria. WP0 must not be closed until the blocking
+  items below are resolved and re-reviewed.
+- **Completed (verified by the reviewer):**
+  - `git diff --check` passed on the working tree.
+  - A fresh clone of HEAD (`9a7b48a`) with no dirty files was used for all
+    build and test checks.
+  - Full suite in a fresh `.[dev,ml]` environment: 162 passed, 3 warnings
+    (GPU capability/Torch kernel-range warnings only).
+  - `ruff check .`: passed. Python compilation: passed.
+  - Wheel and sdist built. The wheel contains `spinham_ml/resources/isotopes.yaml`.
+    The sdist contains `configs/`, `tests/fixtures/`, and `MANIFEST.in`.
+  - Base-only wheel install in a clean venv (no torch, e3nn, ase, or pymatgen):
+    imports succeed, the packaged isotope resource loads, and `spinham-ml --help`
+    runs. Sdist install in a clean venv imports and loads the resource.
+  - Tracked-file audit: no `.venv`, `.vscode`, bytecode, `egg-info`, or
+    databases beyond `tests/fixtures/minimal_qpod.db`. Credential-pattern and
+    personal-path scans found nothing sensitive.
+  - `minimal_qpod.db` contents are obviously synthetic (IDs such as
+    `qpod-hbn-vb-001`, `hbn/vb/001`).
+  - Every fixture listed in `tests/fixtures/README.md` is tracked, and every
+    fixture path referenced by the tests exists.
+- **Files changed by this review:** `HANDOFFS.md` only. No source, test, packaging,
+  or documentation content was changed.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** None changed. Retained fixtures
+  remain synthetic and are not parser or DFT validation evidence.
+- **Tests run and results:** See Completed above. Build outputs and the temporary
+  clone were created under `/tmp` and removed afterwards.
+- **Tests not run / why:**
+  - Full suite from the rebuilt sdist was not re-run by this review; the
+    implementer reports it passing, and the sdist contents were checked instead.
+  - `ruff format --check` reports 30 files would be reformatted. The project
+    configures only lint rules, so this is informational and not a WP0 gate.
+  - Python 3.10 floor and upper-bound matrix remain WP6, as recorded.
+- **Blocking findings (must be resolved before WP0 closure):**
+  1. **No license file.** The repository has no LICENSE or license-file.
+     `tests/fixtures/README.md` says fixtures are covered by "this repository's
+     BSD-3-Clause licensing metadata", but `pyproject.toml` only declares
+     `license = { text = "BSD-3-Clause" }`. That table form is deprecated, as
+     the build warnings show. Add a LICENSE file and reference it in packaging,
+     or reword the fixture claim.
+  2. **Baseline commit not recorded.** WP0 step 7 requires recording the
+     reviewed commit in the release/audit notes. The WP0 handoff above does not
+     cite `9a7b48a`. Record it there.
+  3. **Uncommitted scope mixing.** The worktree has uncommitted QE planning
+     edits in `AI_AGENT_IMPLEMENTATION_PLAN.md`, `PHASE1_NEXT_STEPS.md`, and
+     `OFFLINE_SAFE_WORK_PLAN.md`, plus this log. WP0 step 6 requires a focused
+     baseline without unrelated edits. Either commit these as a separate
+     documentation commit or split them out before the baseline is accepted.
+- **Non-blocking findings:**
+  - `minimal_qpod.db` is a tracked binary with no generator script or digest.
+    WP1 requires a generation command and digest for committed binaries; add
+    them now or when the fixture is regenerated.
+  - Tracked reference PDFs (for example `DFT Software Comparison & Scientific
+    Reference for Solid-State Spin Defects.pdf`) are not in the fixture
+    provenance note. Inventory them under WP7 provenance.
+  - The QE hyperfine and EFG rows added to `PHASE1_NEXT_STEPS.md` describe what
+    external tools support. Their "Not implemented" column is accurate, but the
+    external-support column should be marked as literature/tool capability, not
+    repository evidence.
+- **Blocked by:** Resolution of blocking findings 1–3 and re-review.
+- **Recommended next task:** Tier M resolves findings 1–3 with a focused
+  commit; Tier R re-verifies the license/packaging change and closes WP0.
+  WP1 and WP4 may begin in parallel once WP0 is closed.
+- **Required next-agent tier:** Tier M for the fixes above; Tier R for the
+  re-review. Use a different model from the implementer for the re-review.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex for Tier M; an
+  independent heavy model for Tier R.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5 for integration;
+  GPT-6.1 Sol or Claude Sonnet 5.5 for review.
+- **Escalation questions for Tier H:** None for WP0. The license choice
+  (BSD-3-Clause, as the metadata states) should be confirmed by the repository
+  owner before the LICENSE file is added.

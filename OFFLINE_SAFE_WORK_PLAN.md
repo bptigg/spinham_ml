@@ -260,6 +260,23 @@ scientific/backend interpretation.
    the later real parser corpus.
 7. Improve guards that can be validated from static request configuration or
    existing fixtures, without inventing missing scientific settings.
+8. Prepare the Quantum ESPRESSO backend offline, behind explicit capabilities:
+   - add `qe.py` using the common backend contract;
+   - model and validate static `pw.x`, `gipaw.x`, and PyZFS request
+     requirements without executing any external binary;
+   - generate versioned calculation layouts and dry-run commands with mocked
+     executable, pseudopotential, MPI, and scheduler checks;
+   - test target-level rejection, missing-tool errors, incompatible
+     pseudopotential metadata, atom-order mapping, cleanup/retry behavior, and
+     provenance;
+   - define manifest and fixture contracts for retained `pw.x`, GIPAW, and
+     PyZFS outputs and independently checked reference tensors;
+   - use synthetic format fixtures only to exercise parser control flow and
+     normalization, without claiming that those fixtures validate a real QE
+     version or scientific interpretation.
+   The actual `pw.x`/`gipaw.x`/PyZFS process execution, live scheduler provider,
+   real-output parser acceptance, and pseudopotential convergence validation are
+   not part of this offline package.
 
 ### Acceptance
 
@@ -270,6 +287,12 @@ scientific/backend interpretation.
   solely because synthetic snippets pass.
 - The code and roadmap agree on which combinations are implemented, prepared,
   and blocked.
+- The QE package can prepare and reject requests offline, and never starts an
+  external DFT executable in the default test path.
+- QE tool availability is represented through explicit, testable checks rather
+  than silently degraded behavior. DSS-only PyZFS and GIPAW hyperfine/EFG
+  remain prepared but blocked until their Tier-H decisions and retained
+  real-output corpus are accepted.
 
 ## WP6 — Complete the offline CI, packaging, and compatibility gate
 
@@ -379,6 +402,7 @@ scientific implementation is not safe to finalize without the stated approval:
 | Structure equivalence — [Step 7](PHASE1_NEXT_STEPS.md#step-7--approve-canonical-structure-equivalence-and-atom-mapping) | Decision table, tolerance proposal, canonicalization test matrix, synthetic adversarial fixtures | Tier H definition of physical equivalence and atom mapping |
 | Isotope metadata — [Step 9](PHASE1_NEXT_STEPS.md#step-9--complete-schema-and-metadata-decisions) | Schema-v3 migration design, compatibility tests, unknown-isotope representation proposal | Tier H decision on canonical isotope identity and physical routing |
 | Backend routing — [Step 2](PHASE1_NEXT_STEPS.md#step-2--decide-and-document-the-phase-1-dft-backend-scope) | Typed capability model and failure tests around the current scope | Tier H target/method/routing matrix |
+| Quantum ESPRESSO backend — [Step 2](PHASE1_NEXT_STEPS.md#step-2--decide-and-document-the-phase-1-dft-backend-scope) | Offline backend skeleton, static `pw.x`/`gipaw.x`/PyZFS validation, dry-run workflow, mocked tool/scheduler checks, synthetic control-flow fixtures | Tier H capability and version/pseudopotential matrix; retained real outputs for parser acceptance |
 | Calibration OOD inputs — [Step 4](PHASE1_NEXT_STEPS.md#step-4--complete-and-approve-the-calibration-policy) | Structured schema, grammar parser, and fail-closed fixture tests | Tier H values/grammar, frozen corpus, and Tier R adjudication |
 | Host loader — [Step 11](PHASE1_NEXT_STEPS.md#step-11--replace-placeholder-host-inputs) | Config schema, provenance/checksum validation, small synthetic host fixture | Reviewed host structure and source |
 
@@ -393,6 +417,8 @@ Completing every package in this plan does **not** include or authorize:
 - real-data Stage 1A/1B/1C training;
 - calibrated active-learning submission;
 - live scheduler integration;
+- QE `pw.x`, `gipaw.x`, or PyZFS execution, including pseudopotential
+  convergence and real-output scientific validation;
 - AIMD, autonomous defect discovery, or production fine-tuning.
 
 Those remain gated by the scientific/data steps in

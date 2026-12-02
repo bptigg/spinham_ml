@@ -330,6 +330,7 @@ Create:
 spinham_ml/dft_backends/base.py
 spinham_ml/dft_backends/vasp.py
 spinham_ml/dft_backends/orca.py
+spinham_ml/dft_backends/qe.py
 spinham_ml/dft_backends/registry.py
 spinham_ml/data/supercell_doper.py
 spinham_ml/data/strain_generator.py
@@ -381,11 +382,28 @@ Requirements:
 - `parsers.py` is the common normalization boundary for VASP, ORCA, and any
   later QE-GIPAW/GPAW hooks. Source-specific parsing must remain isolated from
   canonical schema conversion.
+- Add a Quantum ESPRESSO backend work package rather than treating QE as a
+  parser-only or input-writer-only hook. The planned capability covers
+  supercell relaxation and self-consistent calculations with `pw.x`, hyperfine
+  and EFG calculations with a compatible QE-GIPAW `gipaw.x`, and spin-spin ZFS
+  through PyZFS from retained QE wavefunction outputs. End-to-end execution
+  also requires version-compatible MPI/build/runtime support, reviewed
+  GIPAW/PAW pseudopotentials for every species, ASE/pymatgen structure and
+  unit handling, optional scheduler/provider integration, and representative
+  retained outputs with independently checked tensors and units.
+- The QE backend must expose target-level capabilities. Standard QE-GIPAW and
+  PyZFS routes must not be represented as providing the spin-orbit contribution
+  to ZFS or every near-nuclear core correction; requests requiring a reviewed
+  DSO, orbital-hyperfine, or other unsupported route must fail clearly or route
+  to an approved backend. Any additional QE tools or research forks must be
+  separately versioned, installed, scientifically reviewed, and covered by
+  retained fixtures before enabling that capability.
 - `dft_orchestrator.py` must route by target and physics regime rather than by
   backend availability alone. Light-element periodic properties can use VASP;
   strong-SOC, orbital-hyperfine, excited-state, or multireference cases may
   require ORCA or another reviewed SO-capable backend. QE-GIPAW and GPAW remain
-  typed extension hooks until their preparation/parser paths are implemented.
+  typed extension hooks until their preparation/parser paths and required
+  toolchain are implemented and validated.
 - A backend must reject conflicting input tags before submission. VASP
   `LDMATRIX` requires spin-polarized, symmetry-preserving input and excludes
   `LNONCOLLINEAR`/`LSORBIT`; VASP hyperfine requires `LHYPERFINE` with reviewed

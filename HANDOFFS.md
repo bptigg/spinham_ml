@@ -1756,6 +1756,7 @@ substitute a Tier L model for a Tier H task.
 
 - **Task:** Freeze and audit the current offline baseline before WP1
   implementation.
+- **Reviewed baseline commit:** `9a7b48a` (`Establish offline-safe baseline`).
 - **Agent tier:** Tier M implementation and validation; Tier R acceptance still
   required.
 - **Agent model:** Copilot SDK model; exact model ID not exposed.
@@ -1967,3 +1968,46 @@ substitute a Tier L model for a Tier H task.
 - **Escalation questions for Tier H:** None for WP0. The license choice
   (BSD-3-Clause, as the metadata states) should be confirmed by the repository
   owner before the LICENSE file is added.
+
+## 2026-12-02: WP0 blocking-findings remediation
+
+- **Task:** Resolve the three blocking findings from the WP0 Tier R acceptance
+  review and prepare the baseline for re-review.
+- **Agent tier:** Tier M implementation and validation; Tier R review still
+  required.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Committed the unrelated QE planning work separately as `4ff14a7`
+    (`Document QE offline preparation`), leaving the WP0 remediation focused
+    on baseline acceptance.
+  - Added the BSD-3-Clause `LICENSE` file and updated package metadata to use
+    the SPDX license expression plus an explicit `license-files` entry.
+  - Raised the isolated build requirement to `setuptools>=77`, the version
+    family that supports the updated license metadata without the prior
+    TOML-table deprecation warning.
+  - Recorded reviewed baseline commit `9a7b48a` in the WP0 baseline handoff.
+- **Files changed:** `LICENSE`, `pyproject.toml`, and `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** None changed.
+- **Tests run and results:**
+  - `git diff --check`: passed.
+  - Ruff: passed.
+  - Python compilation: passed.
+  - Full suite: 162 passed, with two unrelated Torch/Python 3.14 deprecation
+    warnings.
+  - Wheel and source-distribution builds: passed without the prior
+    TOML-table license deprecation warning.
+  - Archive inspection confirmed `LICENSE` is included in both wheel and
+    source distribution.
+- **Tests not run / why:** No clean Python 3.10 or upper-bound matrix was run;
+  that remains WP6. No clean base-only installation was repeated for this
+  metadata-only change.
+- **Blocked by:** Independent Tier R re-review of the remediation and closure
+  of WP0.
+- **Recommended next task:** Tier R re-verifies the focused commits and
+  license/package metadata, closes WP0, and releases WP1/WP4 for parallel
+  implementation.
+- **Required next-agent tier:** Tier R for re-review; Tier M for WP1/WP4 after
+  closure.
+- **Escalation questions for Tier H:** None. BSD-3-Clause matches the
+  repository's existing declared license metadata.

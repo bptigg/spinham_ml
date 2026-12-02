@@ -17,6 +17,7 @@ except ImportError as exc:  # pragma: no cover - exercised in base-only installs
         "training.trainer requires the optional 'ml' dependencies"
     ) from exc
 
+from spinham_ml.compatibility import require_exact_version
 from spinham_ml.schema import SCHEMA_VERSION
 from spinham_ml.training.losses import MultiTaskLoss, TargetScales
 from spinham_ml.training.metrics import compute_physical_metrics
@@ -294,10 +295,22 @@ class SpinHamTrainer:
         payload = torch.load(
             path, map_location=self.device, weights_only=False
         )
-        if payload.get("checkpoint_version") != CHECKPOINT_VERSION:
-            raise TrainingError("incompatible checkpoint_version")
-        if payload.get("schema_version") != SCHEMA_VERSION:
-            raise TrainingError("checkpoint schema_version is incompatible")
+        try:
+            require_exact_version(
+                "checkpoint",
+                payload.get("checkpoint_version"),
+                CHECKPOINT_VERSION,
+                "Re-export the checkpoint from a compatible training run.",
+            )
+            require_exact_version(
+                "checkpoint schema",
+                payload.get("schema_version"),
+                SCHEMA_VERSION,
+                "Migrate the training data and retrain or re-export "
+                "the checkpoint.",
+            )
+        except ValueError as exc:
+            raise TrainingError(str(exc)) from exc
         saved_config = payload.get("config", {})
         expected = self.config.to_dict()
         if saved_config != expected:

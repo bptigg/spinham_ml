@@ -120,6 +120,28 @@ def test_checkpoint_round_trip_and_mismatch_detection(tmp_path: Path) -> None:
 
 
 @pytest.mark.model
+@pytest.mark.parametrize(
+    ("field", "value"),
+    (
+        ("checkpoint_version", 1.0),
+        ("checkpoint_version", True),
+        ("schema_version", "2"),
+    ),
+)
+def test_checkpoint_resume_rejects_coerced_versions(
+    tmp_path: Path, field: str, value: object
+) -> None:
+    trainer = _trainer()
+    path = trainer.save_checkpoint(tmp_path / "checkpoint.pt")
+    payload = torch.load(path, weights_only=False)
+    payload[field] = value
+    torch.save(payload, path)
+
+    with pytest.raises(TrainingError, match="expected"):
+        trainer.resume(path)
+
+
+@pytest.mark.model
 def test_stage_1a_forces_geometry_only() -> None:
     trainer = _trainer()
 

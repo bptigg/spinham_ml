@@ -71,6 +71,21 @@ def test_scale_fit_and_round_trip_are_train_only() -> None:
 
 
 @pytest.mark.model
+@pytest.mark.parametrize("schema_version", (2.0, "2", True, None))
+def test_scale_restore_requires_exact_present_version(
+    schema_version: object,
+) -> None:
+    scales = TargetScales({"zfs_D_matrix": 1.0}).to_dict()
+    if schema_version is None:
+        del scales["schema_version"]
+    else:
+        scales["schema_version"] = schema_version
+
+    with pytest.raises(TrainingDataError, match="expected 2"):
+        TargetScales.from_dict(scales)
+
+
+@pytest.mark.model
 def test_masked_huber_balances_records_not_atom_count() -> None:
     batch = _batch()
     scales = TargetScales({"hyperfine_elec": 1.0})

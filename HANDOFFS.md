@@ -2416,3 +2416,186 @@ substitute a Tier L model for a Tier H task.
 - **Escalation questions for Tier H:** A deterministic structured OOD rule
   grammar/evaluation decision and any real QE parser-capability claim still
   require owner/Tier H approval.
+
+## 2026-12-02: WP6 offline CI, packaging, and compatibility gate
+
+- **Task:** Add the WP6 offline CI selections, clean wheel/sdist acceptance,
+  package-data verification, persisted-version rejection coverage, and
+  release compatibility/resource documentation.
+- **Agent tier:** Tier M implementation; Tier R packaging/compatibility
+  acceptance remains required.
+- **Agent model:** Copilot SDK model; exact model ID not exposed by this
+  runtime.
+- **Completed:**
+  - Added default-offline pytest guards for sockets and known DFT/scheduler
+    executables, with automatic `unit` classification for unclassified tests
+    and explicit `unit`, `model`, `integration`, and opt-in `live` CI lanes.
+  - Added Python 3.10/3.14 CI matrices, separate base/dev and ML test jobs,
+    wheel/source builds, clean-environment installs, and packaged isotope
+    resource checks.
+  - Added strict, actionable persisted-version rejection for records, stores,
+    split manifests, caches, target scales, checkpoints, calibration,
+    inference artifacts, MolSpin prediction input, and job stores.
+  - Added a release compatibility table and measured synthetic
+    training/inference/export resource expectation.
+- **Files changed for WP6:** `.github/workflows/ci.yml`, `pyproject.toml`,
+  `spinham_ml/compatibility.py`, schema/storage/model/inference lifecycle
+  readers, `tests/conftest.py`, `tests/test_compatibility.py`,
+  `tests/__init__.py`, `docs/compatibility.md`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `validate_prediction_artifact` is exported by
+  `spinham_ml.inference`; persisted readers now reject unsupported or
+  coerced version values with explicit supported-version and migration text.
+- **Scientific assumptions and references:** None changed. No production
+  parser, calibration, OOD evaluation, DFT capability, or physical-data claim
+  was added.
+- **Tests run and results:**
+  - Full suite: 212 passed after adding two inference-version cases; existing
+    Torch/Python and local GPU-compatibility warnings remain.
+  - Required selections: 145 unit, 48 model, 13 integration, and 12 synthetic
+    plumbing tests passed; marker overlap is intentional.
+  - `ruff check .`, Python compilation, and `git diff --check`: passed.
+  - Wheel and source distributions built, installed in separate clean
+    environments outside the checkout, and loaded the packaged isotope table.
+  - Synthetic end-to-end smoke: 10.68 s wall time, 1,079,664 KiB peak RSS.
+- **Tests not run / why:** The configured Python 3.10/3.14 GitHub Actions
+  matrix has not executed in this local session. No live DFT, scheduler,
+  network, production calibration corpus, or external MolSpin process was
+  used. Base-only clean install was local Python 3.13, while the floor/upper
+  matrix is delegated to CI.
+- **Known risks:** Clean-package network installation remains dependent on
+  upstream package availability for the selected Python versions, especially
+  the ML extras. The resource test verifies package presence and loading but
+  does not independently establish scientific isotope validity. The offline
+  subprocess guard names known DFT/scheduler executables rather than proving
+  process isolation for arbitrary tools.
+- **Blocked by:** Nothing blocks Tier R review of WP6. CI execution and
+  cross-version dependency resolution require the hosted workflow.
+- **Recommended next task:** Perform Tier R acceptance of workflow/package
+  output, then begin WP7 optional interfaces/provenance/limitations without
+  activating production integrations.
+- **Required next-agent tier:** Tier R for WP6 package/compatibility
+  acceptance; Tier M for WP7.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex for release review.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** No WP6 scientific decision. Existing
+  structured OOD grammar and real QE parser-capability decisions remain.
+
+## 2026-12-02: WP6 Tier R acceptance review
+
+- **Task:** Independently review the WP6 offline CI, packaging, compatibility,
+  persisted-version rejection, tests, and release documentation.
+- **Agent tier:** Tier R independent review.
+- **Agent model:** Copilot SDK code-review model; exact model ID was not
+  exposed by this runtime.
+- **Result:** **PASS WITH CONDITIONS.** WP6 is implementation-complete and the
+  required local validation passes, but the strict persisted-version and
+  default-offline acceptance claims are not yet consistently enforced.
+- **Blocking review findings:**
+  - Persisted version readers still coerce or default unsupported inputs.
+    JSON records accept `2.0`, HDF5 record/store/cache paths use `int(...)`
+    coercion, training checkpoint resume accepts equal-but-non-integer values,
+    and target-scale restore defaults a missing persisted version to 2.
+    This contradicts the documented fail-closed/no-coercion contract.
+  - MolSpin export validates the prediction schema version but neither requires
+    nor validates `artifact_version`, allowing an unsupported inference
+    artifact format to be exported.
+  - The pytest subprocess guard ignores string, bytes, and `PathLike`
+    commands and checks only the first token of sequence commands. Blocked
+    tools can therefore be launched through normal shell/path forms.
+- **Files requiring remediation:** `spinham_ml/schema.py`,
+  `spinham_ml/data/storage.py`, `spinham_ml/data/dataset.py`,
+  `spinham_ml/training/trainer.py`, `spinham_ml/training/losses.py`,
+  `spinham_ml/export/molspin_adapter.py`, `tests/conftest.py`, and focused
+  compatibility/guard regression tests.
+- **Scientific assumptions and references:** None changed by this review. No
+  scientific capability, calibration, isotope, OOD, parser, or DFT claim was
+  approved.
+- **Validation performed:**
+  - `pytest -m unit`: 145 passed.
+  - `pytest -m model`: 48 passed.
+  - `pytest -m integration`: 13 passed.
+  - `pytest -m synthetic_plumbing`: 12 passed.
+  - Combined required selections: 212 passed.
+  - `ruff check .`, Python compilation, and `git diff --check`: passed.
+  - Wheel and source distribution builds included the packaged isotope table.
+  - A direct probe confirmed `SpinHamRecord.from_numpy_dict` accepts
+    `schema_version=2.0`.
+- **Tests not run / why:** Hosted Python 3.10/3.14 matrix execution, dependency
+  resolution on those hosted runners, live DFT/scheduler behavior, production
+  calibration evidence, and external MolSpin execution remain outside local
+  WP6 verification.
+- **Known risks:** Existing upstream dependency availability for Python 3.14,
+  ML-extra installation, and GPU/CUDA combinations remains delegated to CI.
+- **Blocked by:** The listed WP6 acceptance findings must be remediated and
+  covered by regression tests before WP6 is marked accepted.
+- **Recommended next task:** Tier M should implement strict exact-version
+  validation, require persisted version fields, validate MolSpin inference
+  artifact versions, harden the offline subprocess guard, and add focused
+  regressions. Tier R must then re-review the remediated package before WP7.
+- **Required next-agent tier:** Tier M for remediation; Tier R for final WP6
+  acceptance.
+- **Escalation questions for Tier H:** None added by this review. Existing
+  structured OOD grammar and real QE parser-capability questions remain.
+
+## 2026-12-02: WP6 remediation and final Tier R acceptance
+
+- **Task:** Remediate every blocking WP6 Tier R finding, add focused
+  regressions, and independently re-review the package for final closure.
+- **Agent tier:** Tier M remediation followed by Tier R independent review.
+- **Agent model:** Copilot SDK implementation and code-review models; exact
+  model IDs were not exposed by this runtime.
+- **Result:** **PASS.** WP6 is accepted for offline CI, packaging,
+  compatibility, persisted-version, and default-offline release work.
+- **Completed:**
+  - Added one exact persisted-version contract that accepts Python and NumPy
+    integer scalars while rejecting floats, strings, booleans, and custom
+    coercible values.
+  - Applied exact, required version validation to NumPy/HDF5 records, record
+    stores, split manifests, caches, checkpoints, and restored target scales.
+    Missing versions now fail closed with supported-version and remediation
+    text.
+  - Required and validated `artifact_version` before MolSpin export in addition
+    to the record `schema_version`.
+  - Hardened the default-offline subprocess guard for string, bytes,
+    `PathLike`, shell-command, and non-leading sequence command forms.
+  - Added focused regressions for all remediated coercion, omission, export,
+    and subprocess-command paths.
+- **Files changed for remediation:** `spinham_ml/compatibility.py`,
+  `spinham_ml/schema.py`, `spinham_ml/data/storage.py`,
+  `spinham_ml/data/dataset.py`, `spinham_ml/training/losses.py`,
+  `spinham_ml/training/trainer.py`, `spinham_ml/inference/predictor.py`,
+  `spinham_ml/export/molspin_adapter.py`, `tests/conftest.py`,
+  `tests/test_compatibility.py`, `tests/test_losses.py`,
+  `tests/test_training_smoke.py`, `tests/test_molspin_adapter.py`,
+  `tests/test_dry_run.py`, and `HANDOFFS.md`.
+- **Public API added/changed:** No additional public API beyond the WP6
+  additions. Persisted readers are intentionally stricter; MolSpin export now
+  requires prediction artifacts containing the supported `artifact_version`.
+- **Scientific assumptions and references:** None changed. No isotope,
+  calibration, OOD, parser, DFT, scheduler, or external MolSpin scientific
+  claim was approved.
+- **Validation performed:**
+  - Full suite: 242 passed.
+  - Required marker lanes: 163 unit, 55 model, 18 integration, and 12
+    synthetic-plumbing selections passed; overlap is intentional.
+  - Focused WP6 final pass after the last validator adjustment: 39 passed.
+  - `ruff check .`, Python compilation, and `git diff --check`: passed.
+  - Fresh wheel and source distribution builds completed and both contained
+    the packaged isotope resource.
+  - Independent Tier R code review of the remediation reported no significant
+    issues.
+- **Tests not run / why:** Hosted Python 3.10/3.14 matrix execution and hosted
+  dependency resolution still require GitHub Actions. No live DFT, scheduler,
+  network service, production calibration corpus, real parser corpus, or
+  external MolSpin process was used.
+- **Known risks:** Upstream Python 3.14 and ML-extra dependency availability,
+  GPU/CUDA compatibility, and hosted workflow execution remain release gates
+  delegated to CI. The offline subprocess guard intentionally targets known
+  DFT/scheduler executable names rather than arbitrary process isolation.
+- **Blocked by:** Nothing blocks WP6 closure or beginning WP7.
+- **Recommended next task:** Begin WP7 optional interfaces, provenance, and
+  limitations without activating production integrations.
+- **Required next-agent tier:** Tier M for WP7 implementation, with Tier R
+  acceptance before production-facing claims.
+- **Escalation questions for Tier H:** Existing structured OOD grammar and real
+  QE parser-capability decisions remain unresolved and are not WP6 blockers.

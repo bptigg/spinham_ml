@@ -15,6 +15,7 @@ from typing import Any
 
 import h5py
 
+from spinham_ml.compatibility import require_exact_version
 from spinham_ml.schema import SCHEMA_VERSION, SpinHamRecord
 
 STORAGE_VERSION = 1
@@ -308,20 +309,24 @@ class RecordStore:
     @staticmethod
     def _validate_store(handle: h5py.File) -> None:
         try:
-            storage_version = int(handle.attrs["storage_version"])
-            schema_version = int(handle.attrs["schema_version"])
-        except (KeyError, TypeError, ValueError) as exc:
-            raise StorageError("file is not a spinham_ml record store") from exc
-        if storage_version != STORAGE_VERSION:
-            raise StorageError(
-                f"unsupported storage_version {storage_version}; "
-                f"expected {STORAGE_VERSION}"
+            require_exact_version(
+                "storage_version",
+                handle.attrs["storage_version"],
+                STORAGE_VERSION,
+                "Re-export the store with this spinham_ml release.",
             )
-        if schema_version != SCHEMA_VERSION:
-            raise StorageError(
-                f"unsupported schema_version {schema_version}; "
-                f"expected {SCHEMA_VERSION}"
+            require_exact_version(
+                "storage schema_version",
+                handle.attrs["schema_version"],
+                SCHEMA_VERSION,
+                "Migrate the contained records and re-export the store.",
             )
+        except (KeyError, ValueError) as exc:
+            raise StorageError(
+                str(exc) if isinstance(exc, ValueError) else (
+                    "record store is missing required version metadata"
+                )
+            ) from exc
         records = handle.get("records")
         if not isinstance(records, h5py.Group):
             raise StorageError("record store is missing the records group")
@@ -396,14 +401,21 @@ class SplitManifest:
     storage_version: int = STORAGE_VERSION
 
     def __post_init__(self) -> None:
-        if self.schema_version != SCHEMA_VERSION:
-            raise StorageError(
-                f"unsupported schema_version {self.schema_version}"
+        try:
+            require_exact_version(
+                "split manifest schema_version",
+                self.schema_version,
+                SCHEMA_VERSION,
+                "Regenerate the split manifest from a compatible store.",
             )
-        if self.storage_version != STORAGE_VERSION:
-            raise StorageError(
-                f"unsupported storage_version {self.storage_version}"
+            require_exact_version(
+                "split manifest storage_version",
+                self.storage_version,
+                STORAGE_VERSION,
+                "Regenerate the split manifest from a compatible store.",
             )
+        except ValueError as exc:
+            raise StorageError(str(exc)) from exc
         if not self.splits:
             raise StorageError("split manifest must contain at least one split")
         seen: dict[str, str] = {}
@@ -454,6 +466,8 @@ class SplitManifest:
     def from_dict(cls, value: Mapping[str, Any]) -> SplitManifest:
         """Validate a manifest decoded from JSON."""
         try:
+            schema_version = value["schema_version"]
+            storage_version = value["storage_version"]
             splits = {
                 str(split): tuple(record_ids)
                 for split, record_ids in value["splits"].items()
@@ -462,8 +476,8 @@ class SplitManifest:
                 splits=splits,
                 record_groups=dict(value["record_groups"]),
                 group_by=str(value["group_by"]),
-                schema_version=int(value["schema_version"]),
-                storage_version=int(value["storage_version"]),
+                schema_version=schema_version,
+                storage_version=storage_version,
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise StorageError(f"invalid split manifest: {exc}") from exc

@@ -669,7 +669,10 @@ class ActiveLearningOrchestrator:
             version = int(db.execute("PRAGMA user_version").fetchone()[0])
             if version not in (0, 1, _JOB_STORE_VERSION):
                 raise ActiveLearningError(
-                    f"unsupported job store version {version}"
+                    f"unsupported job store version {version}; expected "
+                    f"{_JOB_STORE_VERSION} or migratable version 1. "
+                    "Restore a compatible job-store backup or export jobs "
+                    "through a supported migration."
                 )
             existing = db.execute(
                 "SELECT 1 FROM sqlite_master "

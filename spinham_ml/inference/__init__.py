@@ -30,6 +30,7 @@ if TYPE_CHECKING:
         SpinHamInference,
         load_inference_predictor,
         save_prediction_artifact,
+        validate_prediction_artifact,
     )
     from .synthetic_calibration import (
         SYNTHETIC_CALIBRATION_VERSION,
@@ -62,6 +63,7 @@ __all__ = [
     "run_dry_run",
     "save_prediction_artifact",
     "unanswered_calibration_questions",
+    "validate_prediction_artifact",
     "validate_family_partitions",
 ]
 

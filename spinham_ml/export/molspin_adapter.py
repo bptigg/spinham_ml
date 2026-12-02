@@ -10,6 +10,10 @@ from typing import Any
 
 import numpy as np
 
+from spinham_ml.compatibility import (
+    PREDICTION_ARTIFACT_VERSION,
+    require_exact_version,
+)
 from spinham_ml.schema import SCHEMA_VERSION
 
 MOLSPIN_SOURCE_BRANCH = "big_merge-1"
@@ -216,6 +220,7 @@ def write_molspin_input(
 
 def _validate_prediction(prediction: Mapping[str, Any]) -> None:
     required = {
+        "artifact_version",
         "schema_version",
         "record_ids",
         "atoms",
@@ -233,8 +238,21 @@ def _validate_prediction(prediction: Mapping[str, Any]) -> None:
         raise MolSpinExportError(
             f"prediction is missing export fields: {sorted(missing)}"
         )
-    if int(prediction["schema_version"]) != SCHEMA_VERSION:
-        raise MolSpinExportError("prediction schema_version is incompatible")
+    try:
+        require_exact_version(
+            "inference artifact",
+            prediction["artifact_version"],
+            PREDICTION_ARTIFACT_VERSION,
+            "Re-run inference and export a new prediction artifact.",
+        )
+        require_exact_version(
+            "prediction schema_version",
+            prediction["schema_version"],
+            SCHEMA_VERSION,
+            "Migrate the record and re-run inference.",
+        )
+    except ValueError as exc:
+        raise MolSpinExportError(str(exc)) from exc
 
 
 def _single_record_id(prediction: Mapping[str, Any]) -> str:

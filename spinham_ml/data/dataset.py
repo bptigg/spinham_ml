@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 
+from spinham_ml.compatibility import require_exact_version
 from spinham_ml.data.graph_builder import GraphConfig, build_graph
 from spinham_ml.data.storage import RecordStore, SplitManifest
 from spinham_ml.schema import SpinHamRecord
@@ -373,11 +374,18 @@ class SpinHamDataset:
     ) -> bool:
         with self._open_hdf5(path, "r") as handle:
             cache_version = handle.attrs.get("cache_version")
-            if cache_version is None:
-                return False
+            try:
+                require_exact_version(
+                    "cache",
+                    cache_version,
+                    self.cache_version,
+                    "Delete this incompatible cache and regenerate it "
+                    "with this release.",
+                )
+            except ValueError as exc:
+                raise DatasetError(f"cache metadata is incompatible: {exc}") from exc
             return (
-                int(cache_version) == self.cache_version
-                and str(handle.attrs.get("record_id")) == record_id
+                str(handle.attrs.get("record_id")) == record_id
                 and str(handle.attrs.get("source_digest")) == source_digest
             )
 

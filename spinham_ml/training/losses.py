@@ -13,6 +13,8 @@ except ImportError as exc:  # pragma: no cover - exercised in base-only installs
         "training.losses requires the optional 'ml' dependencies"
     ) from exc
 
+from spinham_ml.compatibility import require_exact_version
+
 
 class TrainingDataError(ValueError):
     """Raised when target scaling or loss data violate the training contract."""
@@ -63,6 +65,11 @@ class TargetScales:
     schema_version: int = 2
 
     def __post_init__(self) -> None:
+        if type(self.schema_version) is not int or self.schema_version != 2:
+            raise TrainingDataError(
+                f"unsupported target-scale version {self.schema_version!r}; "
+                "expected 2. Refit target scales and re-export the checkpoint."
+            )
         normalized: dict[str, float] = {}
         for name, value in self.values.items():
             scale = float(value)
@@ -136,11 +143,19 @@ class TargetScales:
         """Restore scales from a checkpoint payload."""
         if value.get("source") != "training":
             raise TrainingDataError("checkpoint target scales are not train-only")
-        if int(value.get("schema_version", 2)) != 2:
-            raise TrainingDataError("checkpoint target scales have wrong schema")
+        schema_version = value.get("schema_version")
+        try:
+            require_exact_version(
+                "target-scale",
+                schema_version,
+                2,
+                "Refit target scales and re-export the checkpoint.",
+            )
+        except ValueError as exc:
+            raise TrainingDataError(str(exc)) from exc
         return cls(
             values=dict(value["values"]),
-            schema_version=2,
+            schema_version=schema_version,
         )
 
 

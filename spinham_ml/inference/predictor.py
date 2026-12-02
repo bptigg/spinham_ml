@@ -12,6 +12,11 @@ from typing import Any
 import numpy as np
 import yaml
 
+from spinham_ml.compatibility import (
+    PREDICTION_ARTIFACT_VERSION,
+    version_error,
+)
+
 try:
     import torch
 except ImportError as exc:  # pragma: no cover - exercised in base-only installs
@@ -38,7 +43,6 @@ from spinham_ml.schema import ARRAY_UNITS, SCHEMA_VERSION, SpinHamRecord
 from spinham_ml.training.losses import TargetScales
 from spinham_ml.training.trainer import CHECKPOINT_VERSION, CurriculumStage
 
-PREDICTION_ARTIFACT_VERSION = 1
 _PREDICTION_TASKS = (
     "zfs_D_matrix",
     "hyperfine_elec",
@@ -92,10 +96,12 @@ class InferencePredictor:
         paths = _checkpoint_paths(checkpoints)
         bundle_config = _load_config(config)
         expected_schema = (
-            int(bundle_config["schema_version"])
+            bundle_config["schema_version"]
             if bundle_config is not None
             else SCHEMA_VERSION
         )
+        if type(expected_schema) is not int:
+            raise InferenceError("configuration schema_version must be an integer")
         if expected_schema != SCHEMA_VERSION:
             raise InferenceError(
                 f"configuration schema_version {expected_schema} is incompatible"
@@ -285,6 +291,7 @@ def save_prediction_artifact(
     path: str | os.PathLike[str],
 ) -> Path:
     """Atomically persist a prediction as JSON or HDF5."""
+    validate_prediction_artifact(prediction)
     output = Path(path)
     output.parent.mkdir(parents=True, exist_ok=True)
     suffix = output.suffix.lower()
@@ -304,6 +311,33 @@ def save_prediction_artifact(
         temporary.unlink(missing_ok=True)
         raise
     return output
+
+
+def validate_prediction_artifact(prediction: Mapping[str, Any]) -> None:
+    """Reject an incompatible inference artifact with remediation guidance."""
+    artifact_version = prediction.get("artifact_version")
+    if (
+        type(artifact_version) is not int
+        or artifact_version != PREDICTION_ARTIFACT_VERSION
+    ):
+        raise InferenceError(
+            version_error(
+                "inference artifact",
+                artifact_version,
+                PREDICTION_ARTIFACT_VERSION,
+                "Re-run inference and export a new prediction artifact.",
+            )
+        )
+    schema_version = prediction.get("schema_version")
+    if type(schema_version) is not int or schema_version != SCHEMA_VERSION:
+        raise InferenceError(
+            version_error(
+                "inference artifact schema",
+                schema_version,
+                SCHEMA_VERSION,
+                "Migrate the record and re-run inference.",
+            )
+        )
 
 
 def _checkpoint_paths(
@@ -363,13 +397,29 @@ def _validate_checkpoint(
     missing = required - set(payload)
     if missing:
         raise InferenceError(f"checkpoint {path} is missing fields: {sorted(missing)}")
-    if int(payload["checkpoint_version"]) != CHECKPOINT_VERSION:
+    if (
+        type(payload["checkpoint_version"]) is not int
+        or payload["checkpoint_version"] != CHECKPOINT_VERSION
+    ):
         raise InferenceError(
-            f"checkpoint version {payload['checkpoint_version']} is incompatible"
+            version_error(
+                "checkpoint",
+                payload["checkpoint_version"],
+                CHECKPOINT_VERSION,
+                "Re-export the checkpoint from a compatible training run.",
+            )
         )
-    if int(payload["schema_version"]) != expected_schema:
+    if (
+        type(payload["schema_version"]) is not int
+        or payload["schema_version"] != expected_schema
+    ):
         raise InferenceError(
-            f"checkpoint schema_version {payload['schema_version']} is incompatible"
+            version_error(
+                "checkpoint schema_version",
+                payload["schema_version"],
+                expected_schema,
+                "Migrate the training data and retrain or re-export.",
+            )
         )
     if dict(payload["model_config"]) != dict(expected_model_config):
         raise InferenceError(f"checkpoint model configuration is incompatible: {path}")

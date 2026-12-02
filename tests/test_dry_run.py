@@ -58,6 +58,7 @@ class _FakePredictor:
                 }
             )
         return {
+            "artifact_version": 1,
             "zfs_D_matrix": np.stack(
                 [member["zfs_D_matrix"] for member in members]
             ).mean(axis=0),

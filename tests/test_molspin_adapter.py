@@ -26,6 +26,7 @@ def _prediction() -> dict[str, object]:
         "status": "resolved",
     }
     return {
+        "artifact_version": 1,
         "schema_version": 2,
         "record_ids": ["record-a"],
         "atoms": [atom],
@@ -99,3 +100,17 @@ def test_export_write_is_atomic_and_rejects_incompatible_schema(
     incompatible["schema_version"] = 999
     with pytest.raises(MolSpinExportError, match="schema_version"):
         build_molspin_input(incompatible)
+
+
+@pytest.mark.parametrize("artifact_version", (None, 1.0, "1", True, 2))
+def test_export_rejects_missing_or_incompatible_artifact_version(
+    artifact_version: object,
+) -> None:
+    prediction = _prediction()
+    if artifact_version is None:
+        del prediction["artifact_version"]
+    else:
+        prediction["artifact_version"] = artifact_version
+
+    with pytest.raises(MolSpinExportError, match="artifact_version|expected 1"):
+        build_molspin_input(prediction)

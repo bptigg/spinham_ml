@@ -499,8 +499,14 @@ EFG/elasticity-to-target mapping are available.
 ## Tests
 
 ```bash
-pytest
+pytest -m "unit"
+pytest -m "model"
+pytest -m "integration"
+pytest -m "synthetic_plumbing"
 ```
 
 Standard tests are CPU-only, do not contact a network, and never launch VASP or
-ORCA.
+ORCA. `live` tests are opt-in and excluded from the required offline CI gate.
+Persisted-format versions, supported Python/dependency combinations, clean
+package installation, and resource expectations are documented in
+[the compatibility matrix](docs/compatibility.md).

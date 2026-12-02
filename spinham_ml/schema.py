@@ -16,6 +16,8 @@ import h5py
 import numpy as np
 import numpy.typing as npt
 
+from spinham_ml.compatibility import require_exact_version
+
 SCHEMA_VERSION = 2
 
 
@@ -140,11 +142,15 @@ class SpinHamRecord:
         self._validate_units()
 
     def _validate_scalar_metadata(self) -> None:
-        if self.schema_version != SCHEMA_VERSION:
-            raise SchemaValidationError(
-                f"unsupported schema_version {self.schema_version}; "
-                f"expected {SCHEMA_VERSION}"
+        try:
+            require_exact_version(
+                "record schema",
+                self.schema_version,
+                SCHEMA_VERSION,
+                "Re-export the record with this spinham_ml release.",
             )
+        except ValueError as exc:
+            raise SchemaValidationError(str(exc)) from exc
         if not isinstance(self.record_id, str) or not self.record_id.strip():
             raise SchemaValidationError("record_id must be a non-empty string")
         if not isinstance(self.structure_id, str) or not self.structure_id.strip():
@@ -393,10 +399,15 @@ class SpinHamRecord:
             raise SchemaValidationError(
                 f"unexpected record fields: {sorted(unexpected)}"
             )
-        if "schema_version" in value and value["schema_version"] != SCHEMA_VERSION:
-            raise SchemaValidationError(
-                f"unsupported schema_version {value['schema_version']!r}"
+        try:
+            require_exact_version(
+                "record schema",
+                value.get("schema_version"),
+                SCHEMA_VERSION,
+                "Run an explicit schema migration, then re-export the record.",
             )
+        except ValueError as exc:
+            raise SchemaValidationError(str(exc)) from exc
         try:
             return cls(**{key: item for key, item in value.items() if key in expected})
         except TypeError as exc:
@@ -482,15 +493,20 @@ class SpinHamRecord:
         """Read and validate a complete record from HDF5."""
         with h5py.File(path, "r") as handle:
             try:
-                stored_version = int(handle.attrs["schema_version"])
+                stored_version = handle.attrs["schema_version"]
             except KeyError as exc:
                 raise SchemaValidationError(
                     "HDF5 file is missing schema_version"
                 ) from exc
-            if stored_version != SCHEMA_VERSION:
-                raise SchemaValidationError(
-                    f"unsupported HDF5 schema_version {stored_version}"
+            try:
+                require_exact_version(
+                    "HDF5 record schema",
+                    stored_version,
+                    SCHEMA_VERSION,
+                    "Run an explicit schema migration, then re-export the file.",
                 )
+            except ValueError as exc:
+                raise SchemaValidationError(str(exc)) from exc
 
             required_attrs = {
                 "record_id",
@@ -517,6 +533,7 @@ class SpinHamRecord:
                 raise SchemaValidationError("HDF5 file is missing arrays group")
 
             data: dict[str, Any] = {
+                "schema_version": stored_version,
                 "record_id": str(handle.attrs["record_id"]),
                 "structure_id": str(handle.attrs["structure_id"]),
                 "source": str(handle.attrs["source"]),

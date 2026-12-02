@@ -1,0 +1,51 @@
+# Release compatibility and offline acceptance
+
+## Supported execution
+
+The Phase-1 package supports Python 3.10 through the CI-tested Python 3.14
+upper bound. Dependency groups are intentionally separate:
+
+- base: canonical records, physics, storage, DFT preparation/parsing, and
+  offline lifecycle tools;
+- `ml`: CPU PyTorch/e3nn/PyG model, training, and inference tools;
+- `dev`: lint, build, and test tooling.
+
+## Persisted-format matrix
+
+| Surface | Supported version | Unsupported-data action |
+| --- | ---: | --- |
+| Canonical JSON/HDF5 record schema | 2 | Migrate explicitly, then re-export. |
+| Record store and split manifest storage | 1 | Re-export from a compatible record corpus. |
+| Dataset cache | 1 | Delete only the incompatible cache and regenerate it. |
+| Training checkpoint and target scales | 1 / 2 | Retrain or refit and re-export. |
+| Calibration artifact | 2 | Recompute approved calibration and re-export. |
+| Prediction/inference artifact | 1 (record schema 2) | Re-run inference and export again. |
+| Offline job store | 2 (version 1 migrates) | Restore a supported backup or use a reviewed migration. |
+| Dry-run artifact | 1 | Re-run the immutable offline workflow. |
+| Isotope configuration | 1 | Use a reviewed isotope table of the supported schema. |
+
+All readers fail closed. They do not silently coerce, downgrade, or reinterpret
+an unsupported persisted version. An accepted version still requires the
+artifact's unit, configuration, fingerprint, and provenance checks.
+
+## Offline CI gate
+
+Default `unit`, `model`, `integration`, and `synthetic_plumbing` selections are
+guarded against socket connections and known DFT/scheduler subprocesses.
+`live` tests are opt-in and are not required CI checks.
+
+The synthetic end-to-end path is CPU-only and expected to remain small-memory.
+On the WP6 validation host, the single-process training/inference/export smoke
+test completed in 10.68 seconds wall time with 1,079,664 KiB peak RSS. CI should
+treat 30 seconds and 1.5 GiB peak RSS as review thresholds for the equivalent
+CPU-only workload, not as scientific performance requirements. Correctness
+tests do not substitute for those resource measurements. No DFT executable,
+scheduler, network endpoint, or GPU is required.
+
+## Package acceptance
+
+CI builds a wheel and source distribution, installs each into a clean
+environment outside the checkout, and verifies import plus the packaged isotope
+resource. Unit tests use base plus development dependencies; model tests use
+the `ml` group; integration tests exercise retained parser/storage fixtures and
+the deterministic synthetic path.

@@ -17,6 +17,7 @@ from typing import Any, Literal
 import numpy as np
 import numpy.typing as npt
 
+from spinham_ml.compatibility import version_error
 from spinham_ml.schema import SCHEMA_VERSION
 
 CALIBRATION_ARTIFACT_VERSION = 2
@@ -493,7 +494,14 @@ class NormConformalCalibration:
         except (KeyError, TypeError, ValueError) as exc:
             raise CalibrationError(f"invalid calibration artifact: {exc}") from exc
         if version != CALIBRATION_ARTIFACT_VERSION:
-            raise CalibrationError(f"unsupported artifact version {version}")
+            raise CalibrationError(
+                version_error(
+                    "calibration artifact",
+                    version,
+                    CALIBRATION_ARTIFACT_VERSION,
+                    "Recompute and re-export calibration with this release.",
+                )
+            )
         _validate_artifact(artifact)
         return artifact
 

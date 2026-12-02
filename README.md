@@ -7,6 +7,12 @@ optional low-fidelity DFT priors.
 For the reconciled project status and the sequenced exit plan for Phase 1, see
 [PHASE1_NEXT_STEPS.md](PHASE1_NEXT_STEPS.md).
 
+Scientific and production references:
+
+- [DFT Software Comparison & Scientific Reference](docs/dft_comparison.md)
+- [Production Pipeline, Backend Rules, & Active-Learning
+  Specification](docs/pipeline_spec.md)
+
 This implementation covers T0/T1, T2 physics, the T3 integration scaffold, and
 T4-T9 data, graph, model, training, inference, and open-database ingestion
 plumbing from
@@ -208,6 +214,20 @@ normalization. VASP accepts implemented `hyperfine` and `efg` targets; ORCA
 currently accepts EFG. Requested targets must produce at least one eligible
 source atom, parser failures identify the file/block, and invalid charged VASP
 requests require an explicit `NELECT` setting.
+
+These are limitations of the current backend implementation, not of VASP or
+ORCA. VASP provides hyperfine (`LHYPERFINE`), EFG (`LEFG`), and a spin-spin ZFS
+tensor (`LDMATRIX`); ORCA provides hyperfine, EFG, and ZFS through `%eprnmr`.
+VASP `LDMATRIX` is specifically the collinear spin-spin contribution and has
+documented incompatibility with noncollinear magnetic calculations. The missing
+VASP-ZFS and ORCA-ZFS/hyperfine combinations still require input generation,
+output parsing, convention review, and real-output validation here.
+
+Official references: [VASP
+`LDMATRIX`](https://vasp.at/wiki/index.php/LDMATRIX), [VASP
+`LHYPERFINE`](https://vasp.at/wiki/index.php/LHYPERFINE), [VASP
+`LEFG`](https://vasp.at/wiki/index.php/LEFG), and [ORCA EPR
+parameters](https://www.faccts.de/docs/orca/6.1/manual/contents/spectroscopyproperties/epr.html).
 
 Periodic ORCA cluster carving uses a minimum-image search for skewed cells,
 records output-to-source mappings, and caps detected severed bonds.

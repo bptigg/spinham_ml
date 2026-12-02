@@ -388,6 +388,50 @@ substitute a Tier L model for a Tier H task.
   outputs should become the golden parser corpus, and are repeated/principal
   component output variants equivalent for each target?
 
+## 2026-12-01: Backend capability documentation correction
+
+- **Task:** Clarify that missing VASP/ORCA tensor combinations are gaps in
+  `spinham_ml`'s backend implementation rather than software limitations, and
+  cite official capability documentation.
+- **Agent tier:** Tier M documentation update with scientific scope caveat
+- **Agent model:** Not recorded by runtime
+- **Completed:**
+  - Distinguished current backend coverage from VASP and ORCA capabilities in
+    the Phase-1 next steps, README, and implementation plan.
+  - Recorded VASP `LHYPERFINE`, `LEFG`, and `LDMATRIX` capabilities and ORCA
+    `%eprnmr` hyperfine/ZFS capabilities with official links.
+  - Clarified that VASP `LDMATRIX` computes the spin-spin ZFS contribution for
+    documented collinear, high-spin conditions, not a general complete
+    spin-orbit-plus-spin-spin ZFS path.
+- **Files changed:** `PHASE1_NEXT_STEPS.md`, `README.md`,
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:**
+  - [VASP `LDMATRIX`](https://vasp.at/wiki/index.php/LDMATRIX)
+  - [VASP `LHYPERFINE`](https://vasp.at/wiki/index.php/LHYPERFINE)
+  - [VASP `LEFG`](https://vasp.at/wiki/index.php/LEFG)
+  - [ORCA EPR parameters](https://www.faccts.de/docs/orca/6.1/manual/contents/spectroscopyproperties/epr.html)
+  - [ORCA EPRNMR magnetic-property keywords](https://www.faccts.de/docs/orca/6.1/manual/contents/spectroscopyproperties/nmr.html#eprnmr-keywords-for-magnetic-properties)
+- **Tests run and results:** Not applicable; documentation-only change.
+- **Tests not run / why:** No source code or behavior changed.
+- **Known risks:** Official documentation confirms software capability but does
+  not validate the repository's absent parser/output semantics. VASP and ORCA
+  properties still require project-specific convention and retained-output
+  validation before backend support can be claimed.
+- **Blocked by:** None for the documentation clarification.
+- **Recommended next task:** Tier H should select the Phase-1 VASP/ORCA target
+  matrix; then Tier M can implement and validate each selected missing backend
+  combination.
+- **Required next-agent tier:** Tier H for target/protocol scope, then Tier M
+  with Tier H review for parser implementation.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5 for scientific
+  scope; MAI Code 2 or GPT-5.3-Codex for integration.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5 for Tier H; GPT-6.1
+  Terra or Claude Sonnet 5.5 for Tier M.
+- **Escalation questions for Tier H:** Should Phase 1 implement all
+  documented VASP/ORCA target combinations, and which ZFS contributions and
+  ORCA method/settings define the approved scientific label?
+
 ## 2026-12-01: T4 HDF5 storage, indexing, and dataset
 
 - **Task:** T4 versioned HDF5 collection storage, leakage-safe split
@@ -1284,3 +1328,112 @@ substitute a Tier L model for a Tier H task.
 - **Escalation questions for Tier H:** Approve the VASP/ORCA target matrix,
   complete all 57 calibration-policy values, and define the canonical
   structure-equivalence and atom-mapping rules before production integration.
+
+## 2026-12-01: Clarified Phase-1 DFT boundary
+
+- **Task:** Correct the Phase-1 completion boundary to match the original
+  PDF-derived plan's real coarse-DFT and paired high-fidelity supercell
+  training requirement.
+- **Agent tier:** Tier M documentation and scope integration.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Recorded that DFT software enters after the calculation/target matrix is
+    reviewed, for controlled parser pilots and real Phase-1 data generation.
+  - Added a distinct software/offline gate and scientific real-data model gate.
+  - Reframed the Phase-1 corpus as reviewed coarse PBE/BP86 priors paired with
+    HSE06/B3LYP labels on established host/defect supercells, plus the planned
+    relaxed-strain subset.
+  - Updated the final training package to require real Stage 1A/1B/1C
+    checkpoints, a four-member ensemble, held-out physical metrics, and a
+    calibration artifact rather than accepting synthetic smoke tests alone.
+  - Kept autonomous active learning, de novo discovery, and AIMD in the later
+    separately authorized scope.
+- **Files changed:** `PHASE1_NEXT_STEPS.md`,
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** The original Markdown conversion
+  specifies Phase-1 paired PBE/BP86 and HSE06/B3LYP calculations for doped
+  defect supercells, approximately 400-800 structures, and about 60 relaxed
+  Voigt-strain core defects. No reduced campaign was approved.
+- **Tests run and results:** Not applicable; documentation-only scope correction.
+- **Tests not run / why:** No executable code changed and no DFT installation or
+  calculation was requested.
+- **Known risks:**
+  - Actual Phase-1 DFT software, scheduler access, licenses, pseudopotentials,
+    host structures, calculation settings, and compute budget remain external
+    prerequisites.
+  - The prior T11 wording could be read as allowing a synthetic-only model to
+    satisfy Phase 1; this handoff explicitly supersedes that interpretation.
+- **Blocked by:** Tier H approval of the backend/target matrix and calculation
+  protocol before the first live pilot; then licensed software/access and
+  controlled compute resources.
+- **Recommended next task:** Approve Step 2's VASP/ORCA target and method matrix,
+  then install/access the required DFT executable for Step 3 pilot
+  calculations. In parallel, continue synthetic CI work.
+- **Required next-agent tier:** Tier H for calculation scope and Tier M for
+  backend/workflow integration.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H;
+  MAI Code 2 or GPT-6.1 Terra for integration.
+- **Fallback next model:** GPT-6.1 Terra for integration; another heavy
+  scientific model for scientific sign-off.
+- **Escalation questions for Tier H:** Which DFT target/backend combinations are
+  required in the Phase-1 capability matrix, and which reviewed settings,
+  host/defect list, and campaign-size commitment define the real-data gate?
+
+## 2026-12-02: DFT reference conversion and roadmap reconciliation
+
+- **Task:** Convert both supplied DFT/pipeline PDFs to Markdown and reconcile
+  the implementation plan and Phase-1 next steps with their requirements.
+- **Agent tier:** Tier M documentation and integration.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Added complete Markdown conversions as `docs/dft_comparison.md` and
+    `docs/pipeline_spec.md`.
+  - Linked both references from the agent plan, Phase-1 plan, and README.
+  - Added the specified rough-DFT, equivariant residual, and proper-DFT
+    fallback stages to the roadmap.
+  - Expanded T3 requirements for a common parser boundary, DFT orchestrator,
+    target/physics-regime routing, VASP/ORCA silent-failure guards, and future
+    QE-GIPAW/GPAW hooks.
+  - Expanded Phase-1 backend, parser-fixture, and fallback-decision work
+    packages while keeping every unimplemented capability explicitly gated.
+- **Files changed:** `docs/dft_comparison.md`, `docs/pipeline_spec.md`,
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`, `PHASE1_NEXT_STEPS.md`, `README.md`, and
+  `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** The new documents are direct
+  Markdown conversions/reconstructions of the two user-supplied PDFs. They do
+  not independently validate the cited benchmark values, software limitations,
+  or proposed thresholds. The roadmap continues to require Tier H/R review of
+  backend routing, parser semantics, VASP/ORCA conversions, and production
+  calibration before those claims become accepted implementation scope.
+- **Tests run and results:**
+  - `git diff --check`: passed.
+  - Verified both Markdown files exist and the added repository links resolve
+    to those paths.
+- **Tests not run / why:** Documentation-only task; no source code changed and
+  no DFT binaries, licenses, or calculation fixtures were requested.
+- **Known risks:**
+  - The source PDFs specify capabilities and numerical conventions that still
+    require retained-output fixtures and scientific sign-off before coding.
+  - QE-GIPAW, GPAW, and the proposed common orchestrator/parser modules remain
+    specification targets, not implemented backends.
+  - Existing uncommitted implementation work remains in the repository.
+- **Blocked by:** Tier H approval of the backend/target/routing matrix and VASP/
+  ORCA guard details before implementing the new T3 orchestration scope.
+- **Recommended next task:** Execute Phase-1 Step 2: approve the target, method,
+  and routing matrix; then implement the guarded parser/orchestrator contract
+  and collect full real-output fixtures.
+- **Required next-agent tier:** Tier H for route and calculation-policy
+  approval; Tier M for the resulting backend/orchestrator integration.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H;
+  MAI Code 2 or GPT-6.1 Terra for integration.
+- **Fallback next model:** GPT-6.1 Terra for integration; another capable Tier
+  H scientific model for review.
+- **Escalation questions for Tier H:**
+  1. Which VASP, ORCA, QE-GIPAW, and GPAW target combinations are required for
+     Phase 1, and which are references only?
+  2. Are the proposed VASP tag guards, ORCA method/basis rules, spin-collapse
+     criterion, strain amplitudes, and DSO routing values approved as written?
+  3. Which properties require benchmark cross-validation with WIEN2k, Elk,
+     CASTEP, or another all-electron/GIPAW backend?

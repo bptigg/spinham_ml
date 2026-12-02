@@ -12,6 +12,12 @@ This document is the execution plan for subsequent AI coding agents. Agents
 must follow its task order, model-tier assignments, dependency gates, handoff
 requirements, and verification criteria.
 
+Authoritative companion specifications:
+
+- [DFT Software Comparison & Scientific Reference](docs/dft_comparison.md)
+- [Production Pipeline, Backend Rules, & Active-Learning
+  Specification](docs/pipeline_spec.md)
+
 ## 2. Non-Negotiable Scientific Targets
 
 The model and data pipeline must represent:
@@ -29,6 +35,13 @@ The model and data pipeline must represent:
 Engineering mandates:
 
 - Phase 1 supports periodic VASP and carved-cluster ORCA workflows.
+- The production route is Stage 1 rough DFT, Stage 2 equivariant residual
+  inference, and Stage 3 guarded proper-DFT fallback. Geometry-only inference
+  and prior-assisted inference remain separate modes.
+- Coarse DFT and the reviewed paired high-fidelity VASP/ORCA campaign are part
+  of Phase 1 for the defined host/defect supercell population. DFT software is
+  excluded from ordinary unit/model tests, but live controlled calculations are
+  required for the scientific Phase-1 model gate.
 - Input generation, file submission metadata, and output parsing are hidden
   behind a common backend interface.
 - All public data is normalized into one canonical schema before training.
@@ -320,6 +333,8 @@ spinham_ml/dft_backends/orca.py
 spinham_ml/dft_backends/registry.py
 spinham_ml/data/supercell_doper.py
 spinham_ml/data/strain_generator.py
+spinham_ml/data/parsers.py
+spinham_ml/data/dft_orchestrator.py
 tests/test_dft_backends.py
 ```
 
@@ -348,9 +363,39 @@ Requirements:
   lengths.
 - ORCA parsing must support enough real-version variants to be testable with
   representative fixtures.
+- Do not describe unimplemented target combinations as software limitations.
+  VASP supports hyperfine through `LHYPERFINE`, EFG through `LEFG`, and the
+  spin-spin contribution to ZFS through `LDMATRIX`; ORCA supports hyperfine,
+  EFG, and ZFS through `%eprnmr`. A backend target is "unsupported" until this
+  project implements and validates its input and parser path. VASP
+  `LDMATRIX` ZFS is restricted to its documented collinear spin-spin treatment
+  and must not be represented as a complete SOC-plus-spin-spin calculation.
+  Sources: [VASP
+  `LDMATRIX`](https://vasp.at/wiki/index.php/LDMATRIX), [VASP
+  `LHYPERFINE`](https://vasp.at/wiki/index.php/LHYPERFINE), [VASP
+  `LEFG`](https://vasp.at/wiki/index.php/LEFG), and [ORCA EPR
+  parameters](https://www.faccts.de/docs/orca/6.1/manual/contents/spectroscopyproperties/epr.html).
 - Backend parser failures must identify the missing or malformed block and file.
 - Never use broad exception handling that returns empty or success-shaped
   records.
+- `parsers.py` is the common normalization boundary for VASP, ORCA, and any
+  later QE-GIPAW/GPAW hooks. Source-specific parsing must remain isolated from
+  canonical schema conversion.
+- `dft_orchestrator.py` must route by target and physics regime rather than by
+  backend availability alone. Light-element periodic properties can use VASP;
+  strong-SOC, orbital-hyperfine, excited-state, or multireference cases may
+  require ORCA or another reviewed SO-capable backend. QE-GIPAW and GPAW remain
+  typed extension hooks until their preparation/parser paths are implemented.
+- A backend must reject conflicting input tags before submission. VASP
+  `LDMATRIX` requires spin-polarized, symmetry-preserving input and excludes
+  `LNONCOLLINEAR`/`LSORBIT`; VASP hyperfine requires `LHYPERFINE` with reviewed
+  `NGYROMAG` ordering and explicitly combined core polarization; VASP EFG
+  requires the raw matrix and reviewed convergence/PAW settings rather than
+  trusting a printed scalar convention.
+- ORCA magnetic-property inputs must request the target's exact `%eprnmr`
+  properties, use a reviewed core-property basis, and preserve cap/source atom
+  mapping. A completed SCF is not sufficient: requested blocks must exist and
+  be complete.
 
 Structure generation:
 
@@ -634,6 +679,10 @@ Requirements:
 
 - Active learning consumes calibrated per-target uncertainty, not raw
   uncalibrated ensemble standard deviation.
+- A fallback provider must distinguish three trigger classes from the pipeline
+  specification: calibrated epistemic uncertainty, rough-DFT/SCF or spin
+  collapse failure, and a target/backend physics-regime mismatch. Each reason
+  and every skipped or blocked route must be persisted.
 - Thresholds are task/target-specific and configured from validation data.
 - A dry-run planner must be testable without scheduler or DFT credentials.
 - DFT job launch, completion parsing, record append, and retraining are separate
@@ -689,7 +738,8 @@ calculations; do not install or run VASP/ORCA merely to develop or test it.
 4. **Optional downstream adapters:** Develop PyCCE/QuTiP adapters independently
    of DFT only against reviewed, versioned interfaces and fixtures. Keep them
    optional and do not claim runnable simulations without validation.
-5. **Production gate requiring external resources:** Before real calculations,
+5. **Live calculation gate requiring external resources:** Before real Phase-1
+   campaign calculations,
    obtain licensed/access-controlled VASP or ORCA and scheduler access,
    reviewed calculation settings and atom mapping, and at least two complete
    retained outputs from distinct releases of each backend used. Resolve the
@@ -697,7 +747,10 @@ calculations; do not install or run VASP/ORCA merely to develop or test it.
    monitoring, recovery, provenance, parsing and append on explicitly
    authorized calculations, then validate calibration on independent held-out
    labels before enabling acquisition or retraining. Real DFT is not needed
-   for steps 1-4; it is required to claim this live calculation workflow works.
+   for offline development of steps 1-4; it is required during Phase 1 for the
+   pilot/parser corpus, paired training labels, and a completed real-data
+   Stage 1A/1B/1C model. T10 production active-learning submission remains a
+   later, separately authorized capability.
 
 Until Tier H approves the calibration/acquisition contract and the offline gate
 passes, there is no production active-learning trigger. A real DFT output is
@@ -846,6 +899,9 @@ Final acceptance:
    the standard test suite.
 9. All unresolved scientific assumptions are in release notes, not hidden as
    untracked TODOs.
+10. The delivered Phase-1 model has been trained and evaluated on the reviewed
+    real coarse-DFT/prior and paired high-fidelity supercell corpus. Passing
+    only synthetic CPU smoke tests is necessary but insufficient.
 
 ## 7. Scientific Claims That Require Validation Before Coding
 

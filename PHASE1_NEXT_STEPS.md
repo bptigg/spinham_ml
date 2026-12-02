@@ -8,13 +8,24 @@ finishing Phase 1. It reconciles:
 - `HANDOFFS.md`;
 - `AI_AGENT_IMPLEMENTATION_PLAN.md`;
 - `Spin Defect Parameter Predictor Implementation Plan (1).md`; and
+- `docs/dft_comparison.md`; and
+- `docs/pipeline_spec.md`; and
 - the executable repository state on 2026-12-01.
 
-Phase 1 is complete when the software can be installed in a clean CPU
-environment and can demonstrate the complete offline path
+Phase 1 has two completion gates:
+
+1. **Software/integration gate:** the package installs in a clean CPU
+   environment and the complete path is testable offline.
+2. **Scientific Phase-1 model gate:** the package has generated or imported
+   reviewed low/high-fidelity labels for well-defined defect supercells and has
+   produced a trained, checkpointed model/ensemble suitable for geometry-only
+   and paired-prior inference.
+
+The full Phase-1 path is therefore
 
 ```text
-synthetic structure
+reviewed host and defect recipe
+  -> Stage 1 rough DFT and Stage 3 guarded proper-DFT fallback
   -> canonical record
   -> graph and optional priors
   -> model
@@ -23,15 +34,17 @@ synthetic structure
   -> MolSpin-compatible value export
 ```
 
-without network access or a DFT executable. The plan also requires the retained
-VASP and ORCA parser corpus to cover real output variants; a synthetic or
-fixture-shaped parser cannot close T3.
+The synthetic CPU pipeline remains mandatory for development and CI, but it is
+not a substitute for this real-data scientific gate. Real DFT is deliberately
+excluded from ordinary unit tests; it is required in the separately controlled
+`live`/campaign phase.
 
-Production DFT submission, a scheduler, licensed VASP/ORCA execution, real
-active-learning acquisition, de novo structure discovery, and AIMD sampling are
-separate post-Phase-1 operations. They must be supported by explicit providers,
-but should not be represented as exercised or production-ready merely because
-the offline state machine exists.
+Under the PDF-derived plan, **coarse PBE/BP86 DFT and the specified paired
+HSE06/B3LYP calibration workflow belong to Phase 1** for established hosts:
+diamond, 4H-SiC, monolayer hBN, and MgO. Production active-learning acquisition,
+autonomous de novo structure discovery, and AIMD sampling remain Phase 2. A
+software scaffold without real Stage 1B data and a trained model is therefore
+not complete Phase 1.
 
 ## 2. Current position
 
@@ -70,9 +83,13 @@ On 2026-12-01 in the configured Python 3.14 environment:
 2. No real high-fidelity held-out calibration labels are established.
 3. The T3 parser corpus contains representative fixtures, not complete
    retained outputs from multiple real VASP/ORCA releases.
-4. VASP currently supports hyperfine and EFG only; ORCA currently supports EFG
-   only. ZFS and ORCA hyperfine must either be implemented and validated or be
-   removed from the Phase-1 backend claim by an explicit reviewed scope change.
+4. The current `spinham_ml` VASP backend supports hyperfine and EFG only, and
+   the current ORCA backend supports EFG only. These are implementation-scope
+   limitations, not software limitations: VASP provides a spin-spin ZFS
+   calculation through `LDMATRIX`, while ORCA provides hyperfine and ZFS through
+   its `%eprnmr` functionality. VASP ZFS and ORCA ZFS/hyperfine must either be
+   implemented and validated in this backend or be removed from the Phase-1
+   backend claim by an explicit reviewed scope change.
 5. Structure equivalence is exact and atom-order-sensitive. `defect_center` is
    included in the deduplication key, retries are unbounded, and the
    orchestrator only accepts synthetic high-fidelity records.
@@ -84,6 +101,12 @@ On 2026-12-01 in the configured Python 3.14 environment:
 9. Isotope/mass-number identity is not stored in `SpinHamRecord`; it is supplied
    separately during inference. This blocks isotope-aware conversion of QPOD
    physical hyperfine eigenvalues.
+10. No reviewed production DFT calculation protocol, completed Phase-1 paired
+    supercell corpus, or trained real-data Stage 1A/1B ensemble exists yet.
+11. The common `data/dft_orchestrator.py` and `data/parsers.py` described by the
+    production specification do not exist. QE-GIPAW and GPAW are not registered
+    backends, and the VASP/ORCA guards are narrower than the full specified
+    target matrix.
 
 ## 3. Dependency and execution order
 
@@ -93,10 +116,12 @@ The critical path is:
 1. Freeze and audit current state
    |
    +--> 2. Resolve backend/parser scope
-   |       -> 3. Collect real parser corpus and validate parsers
+   |       -> 3. Install/access DFT, validate parsers, and run pilot
+   |             calculations on named host/defect supercells
+   |       -> 5. Generate the real Phase-1 paired DFT corpus and split it
    |
    +--> 4. Approve calibration and OOD policy
-           -> 5. Produce/freeze held-out calibration data
+           -> 5. Freeze held-out calibration labels from the real corpus
            -> 6. Integrate calibration with offline orchestration
    |
    +--> 7. Approve structure identity and atom mapping
@@ -104,14 +129,17 @@ The critical path is:
    |
    +--> 9. Add synthetic end-to-end fixture and generator
            -> 10. Add dry-run CLI pipeline
-           -> 11. Add reproducible training/checkpoint/export example
+           -> 11. Train the actual Stage 1A/1B/1C Phase-1 model and ensemble
    |
    +--> 12. Complete release documentation, CI, clean install, and audit
            -> 13. Independent final review and Phase-1 acceptance
 ```
 
-Work in steps 2-4 and 7 can proceed in parallel. The T11 integration work should
-start only after the public record/model/checkpoint contracts are stable.
+Work in steps 2-4 and 7 can proceed in parallel. DFT installation/access begins
+after Step 2 fixes the supported target matrix and calculation protocol; it is
+not acceptable to launch arbitrary default calculations before that review.
+T11 integration should retain a synthetic fast path, but final acceptance also
+requires the real-data model campaign described in Step 14.
 
 ## 4. Detailed next steps
 
@@ -154,10 +182,43 @@ the implementation intentionally rejects several combinations.
 
 Choose one reviewed option for each backend/target combination:
 
-| Backend | ZFS | Hyperfine | EFG |
-| --- | --- | --- | --- |
-| VASP | currently unsupported | supported by representative fixture | supported by representative fixture |
-| ORCA | currently unsupported | currently unsupported | supported by representative fixture |
+| Backend | Software capability | Current `spinham_ml` status |
+| --- | --- | --- |
+| VASP ZFS | Supported by `LDMATRIX` for the spin-spin contribution in collinear, high-spin calculations. | Not implemented |
+| VASP hyperfine | Supported by `LHYPERFINE`. | Supported by a representative fixture |
+| VASP EFG | Supported by `LEFG`. | Supported by a representative fixture |
+| ORCA ZFS | Supported by `%eprnmr`; implementations include spin-spin and spin-orbit contributions with method-specific choices. | Not implemented |
+| ORCA hyperfine | Supported by `%eprnmr` `Nuclei = ... { aiso, adip, ... }`. | Not implemented |
+| ORCA EFG | Supported by `%eprnmr`/`fgrad`. | Supported by a representative fixture |
+
+The Tier H decision must also approve routing rather than merely per-target
+support:
+
+| Regime | Preferred rough route | Preferred proper route |
+| --- | --- | --- |
+| Light-element periodic ZFS/hyperfine/EFG | VASP PBE or a reviewed QE/GPAW hook | VASP HSE06 with target-specific silent-failure guards |
+| Spin-strain/spin-stress | Relaxed VASP PBE Voigt cells | Relaxed VASP HSE06 strained cells plus stiffness |
+| Heavy-atom/strong-SOC ZFS or orbital hyperfine | PBE prior where valid | ORCA SO/multireference or an approved SO-capable periodic route |
+| Excited-state/multireference case | Symmetry-broken PBE prior | ORCA CASSCF/NEVPT2 on a reviewed cluster/QMMM model |
+| Core-property benchmark | VASP PBE | WIEN2k/Elk, CASTEP, or reviewed ORCA core-property calculation |
+
+Official capability references:
+
+- [VASP `LDMATRIX` (zero-field splitting)](https://vasp.at/wiki/index.php/LDMATRIX):
+  computes the spin-spin ZFS matrix and writes it in MHz to `OUTCAR`; it is
+  documented for collinear `ISPIN = 2` calculations and cannot be combined
+  with noncollinear magnetic calculations. This is not, by itself, a complete
+  spin-orbit-plus-spin-spin ZFS implementation.
+- [VASP `LHYPERFINE`](https://vasp.at/wiki/index.php/LHYPERFINE): hyperfine
+  tensors are computed in spin-polarized calculations and printed in MHz.
+- [VASP `LEFG`](https://vasp.at/wiki/index.php/LEFG): full EFG tensors and
+  principal values are printed in V/Angstrom².
+- [ORCA EPR parameters](https://www.faccts.de/docs/orca/6.1/manual/contents/spectroscopyproperties/epr.html):
+  documents the `%eprnmr` spin Hamiltonian, hyperfine coupling, and
+  zero-field-splitting calculations, including method-specific limitations.
+- [ORCA NMR/EPR magnetic-property keywords](https://www.faccts.de/docs/orca/6.1/manual/contents/spectroscopyproperties/nmr.html#eprnmr-keywords-for-magnetic-properties):
+  documents the `%eprnmr` nucleus/property selection used for hyperfine and
+  electric-field-gradient requests.
 
 Option A is to implement every claimed combination and validate it. Option B is
 to narrow the published Phase-1 claim and document alternative sources for
@@ -175,6 +236,12 @@ scope decision; unsupported operations must continue to fail clearly.
    convention against official or retained calculation evidence.
 5. Update backend capability declarations, configuration validation, README,
    model/data compatibility table, and release notes.
+6. Add a typed routing contract and a common parser boundary. QE-GIPAW and GPAW
+   may remain unavailable hooks, but their absence and fallback behavior must
+   be explicit rather than implicit.
+7. Encode the VASP and ORCA pre-submission guards in
+   `docs/pipeline_spec.md`; a conflicting tag combination, missing target block,
+   SCF failure, or spin collapse must fail before a record is appended.
 
 **Acceptance criteria:**
 
@@ -194,6 +261,9 @@ ordering, or principal-value semantics.
 
 **Required inputs:**
 
+- Access to the approved VASP and/or ORCA installation(s), licenses, and
+  scheduler resources, or a retained-output handoff from an authorized
+  installation.
 - At least two complete retained VASP `OUTCAR` files from distinct software
   versions or materially different output variants.
 - At least two complete retained ORCA `orca.out` files from distinct software
@@ -207,16 +277,25 @@ ordering, or principal-value semantics.
 
 1. Store fixtures in versioned, source-labelled test directories rather than as
    ad hoc root files.
-2. Add a manifest recording software version, functional, basis, target,
+2. Install/access DFT only after Step 2 approves the backend/target matrix,
+   calculation settings, and authorization boundary. Record executable
+   version, pseudopotential/basis set, functional, and scheduler environment.
+3. Run a named pilot calculation for each required host/backend/target
+   combination and inspect it manually before scaling to a campaign.
+4. Add a manifest recording software version, functional, basis, target,
    structure mapping, source atom count, expected unit, and expected tensor.
-3. Test full-file parsing, malformed variants, repeated blocks, absent targets,
+5. Test full-file parsing, malformed variants, repeated blocks, absent targets,
    nonfinite values, atom-index errors, and duplicate records.
-4. Test VASP species reordering and `NGYROMAG` lookup on complete files.
-5. Test ORCA cluster/source mapping, hydrogen caps, repeated nucleus sections,
+6. Test VASP species reordering and `NGYROMAG` lookup on complete files.
+7. Test ORCA cluster/source mapping, hydrogen caps, repeated nucleus sections,
    and physical-vs-nuclear-decoupled hyperfine convention where applicable.
-6. Remove any parser assumptions that are valid only for the synthetic
+8. Add guard tests for VASP `LDMATRIX`/noncollinear and SOC conflicts, explicit
+   HSE06 `HFSCREEN`/`AEXX`, hyperfine core-polarization assembly, raw EFG matrix
+   axis sorting, ORCA `ssandso`/core-basis requirements, and requested property
+   blocks that are absent despite successful SCF completion.
+9. Remove any parser assumptions that are valid only for the synthetic
    snippets.
-7. Mark live/external calculations separately; the standard fixture corpus must
+10. Mark live/external calculations separately; the standard fixture corpus must
    remain network-free.
 
 **Acceptance criteria:**
@@ -225,6 +304,8 @@ ordering, or principal-value semantics.
   tolerance.
 - The corpus covers at least the two output variants required for each backend.
 - Tier H and a different Tier R reviewer sign off on the format interpretations.
+- At least one controlled pilot for each required Phase-1 calculation class
+  has been prepared, completed, parsed, and independently checked.
 - The parser gate is recorded as closed in `HANDOFFS.md`.
 
 ### Step 4 — Complete and approve the calibration policy
@@ -269,29 +350,46 @@ production decisions until all scientific inputs are supplied.
   fingerprint requirements, and inference modes.
 - No unresolved value is represented as a code default.
 
-### Step 5 — Establish the frozen held-out calibration dataset
+### Step 5 — Generate the real Phase-1 corpus and freeze held-out calibration data
 
 **Owner/tier:** Tier H for population and split design; Tier M for data
 engineering.
 
-**Why:** A calibrator and an approved policy do not create evidence. Calibration
-requires an independent high-fidelity population with group-safe splits.
+**Why:** Phase 1 is not merely a software scaffold. The source plan requires
+real doped/defective supercells with low- and high-fidelity paired labels and a
+separately sampled calibration/test population.
 
 **Actions:**
 
-1. Define which VASP/ORCA labels are exchangeable with the intended acquisition
+1. Replace the four pending host placeholders with reviewed pristine structures.
+2. Approve the explicit defect recipe matrix: substitutions, vacancies,
+   complexes, charge states, spin multiplicities, and nearby nuclei.
+3. Generate the Phase-1 structures across the four established hosts using
+   deterministic recipes and persistent structure-group IDs.
+4. Run reviewed coarse PBE/BP86 calculations to provide low-fidelity priors.
+5. Run the selected HSE06/B3LYP paired calculations for the approved
+   high-fidelity subset, including all four target classes where supported.
+6. Run the reviewed relaxed-ion Voigt-strain subset required for spin-strain
+   labels. Do not substitute clamped-ion or elasticity-only labels without a
+   separately approved mapping.
+7. Size the campaign from the approved source-plan range—approximately
+   400-800 doped supercells plus about 60 core relaxed-strain defects—or record
+   a Tier-H-approved reduced pilot scope and its statistical limitations.
+8. Append only successfully parsed and validated records; retain failed
+   calculations as operational provenance, never as training labels.
+9. Define which VASP/ORCA labels are exchangeable with the intended calibration
    population.
-2. Exclude acquired active-learning labels from calibration, policy-selection,
+10. Exclude active-learning-acquired labels from calibration, policy-selection,
    early-stopping, and final-test splits.
-3. Group by calculation family so low/high pairs, strain siblings, AIMD
+11. Group by calculation family so low/high pairs, strain siblings, AIMD
    snapshots, and related structures cannot cross split boundaries.
-4. Keep geometry-only and prior-assisted predictions separate.
-5. Fit each policy stratum only when its approved sample minimum is satisfied.
-6. Retain the full prediction members, target, masks, metadata, member count,
+12. Keep geometry-only and prior-assisted predictions separate.
+13. Fit each policy stratum only when its approved sample minimum is satisfied.
+14. Retain the full prediction members, target, masks, metadata, member count,
    model fingerprint, schema version, and code/config hashes.
-7. Add a reproducible report for achieved finite-sample quantiles, empirical
+15. Add a reproducible report for achieved finite-sample quantiles, empirical
    coverage, unsupported strata, and per-stratum sample counts.
-8. Define invalidation rules for a model update, schema update, target-unit
+16. Define invalidation rules for a model update, schema update, target-unit
    change, isotope-table change, or fine-tune.
 
 **Phase-1 substitute:**
@@ -303,8 +401,10 @@ decision logic, but it must never be labelled as scientific calibration.
 **Acceptance criteria:**
 
 - Synthetic end-to-end calibration tests pass without external data.
-- Production calibration cannot be fitted until a reviewed dataset and approved
-  policy are supplied.
+- Real high-fidelity labels and the intended coarse-DFT priors are retained with
+  complete job/config/parser provenance.
+- Production calibration cannot be fitted until the reviewed real dataset and
+  approved policy are supplied.
 - A production artifact identifies every split, source label, target/mode, and
   model fingerprint it depends on.
 
@@ -330,6 +430,12 @@ accepts only a Boolean `SimulatedDecision`.
 7. Persist invalidated or stale artifacts as review outcomes.
 8. Add a dry-run path that performs inference, policy selection, and planning
    without submitting anything.
+9. Preserve separate persisted trigger reasons for calibrated uncertainty,
+   rough-DFT/SCF or spin-collapse failure, and physics-regime/backend
+   incompatibility. The latter two are operational/scientific routing triggers,
+   not substitutes for calibration.
+10. Route through the reviewed backend capability matrix; `human_review` is
+    required when no approved target/backend/provider combination exists.
 
 **Acceptance criteria:**
 
@@ -565,32 +671,45 @@ and network data.
 - No network, scheduler, VASP, ORCA, or live spin-dynamics call is made.
 - Outputs contain hashes/versions sufficient to reproduce the exact run.
 
-### Step 14 — Add the reproducible training example
+### Step 14 — Train the Phase-1 model and ensemble on the real corpus
 
 **Owner/tier:** Tier M, Tier H/R review of reported metrics.
 
-**Why:** Unit and smoke tests exist, but T11 requires a short user-facing
-training/checkpoint/export example.
+**Why:** Unit and synthetic smoke tests prove software behavior but do not
+produce the completed ML model required by the original Phase-1 plan.
 
 **Actions:**
 
-1. Train a tiny model from the synthetic dataset for a bounded CPU runtime.
-2. Save, resume, and continue training from the checkpoint.
-3. Train or instantiate the required four independent-seed ensemble in the
-   example, using a small configuration for demonstration.
-4. Fit synthetic calibration only for tests and label it demonstrative.
-5. Run inference in geometry-only and prior-assisted modes.
-6. Export a prediction artifact and MolSpin-compatible values.
-7. Record model/config/schema/loss/target-scale/checkpoint versions and hashes.
-8. Assert deterministic expected tensors or tolerances for a fixed environment.
+1. Retain a tiny synthetic model-training example for deterministic CI.
+2. Train Stage 1A on the approved open-database pretraining corpus, using
+   geometry-only supervision and leakage-safe grouped splits.
+3. Fine-tune Stage 1B on the paired coarse/high-fidelity VASP/ORCA corpus with
+   residual learning and record-level modality dropout.
+4. Evaluate every target on the frozen real held-out set in physical units and
+   separately by source, host, fidelity, atom-count stratum, and inference mode.
+5. Train Stage 1C's four independent seeds and package the ensemble.
+6. Refit the approved calibration policy on the frozen held-out calibration
+   population after the final model/ensemble state is selected.
+7. Save, resume, and continue training from checkpoints; verify checkpoint
+   reconstruction and strict compatibility.
+8. Run inference in geometry-only and prior-assisted modes.
+9. Export prediction artifacts and MolSpin-compatible values for held-out
+   examples.
+10. Record model/config/schema/loss/target-scale/checkpoint/calibration versions
+    and hashes, together with dataset and split manifests.
+11. Publish model cards with training scope, hosts, defect classes, target
+    coverage, metrics, known failure regimes, and unsupported extrapolations.
 
 **Acceptance criteria:**
 
-- The example completes on CPU within a documented time/memory budget.
+- The synthetic example completes on CPU within a documented time/memory budget.
+- The real Stage 1A/1B/1C training campaign is reproducible from recorded
+  manifests and approved compute infrastructure.
+- Held-out physical-unit metrics and calibration results are reported rather
+  than represented only by synthetic smoke-test success.
 - Resume produces a compatible continuation and does not silently reset state.
 - Repeat inference is reproducible under the documented determinism policy.
-- The result is clearly labelled synthetic and is not presented as predictive
-  scientific accuracy.
+- Synthetic and real-trained artifacts are explicitly distinguished.
 
 ### Step 15 — Add CI, clean-environment, and compatibility acceptance
 
@@ -706,32 +825,45 @@ Phase 1 may be marked complete only when all of the following are true:
 
 1. T0-T9 have no undocumented blocker.
 2. T3 parser scope is explicit and every claimed parser target passes retained
-   real-output fixtures.
-3. T10's offline plan/execute/parse/append/retrain workflow uses calibrated
+   real-output fixtures and controlled pilot calculations. VASP/ORCA tag
+   guards, units, atom mapping, and requested-block checks match the production
+   specification.
+3. Reviewed host supercells and defect recipes have produced a canonical
+   Phase-1 corpus containing real coarse-DFT priors and paired high-fidelity
+   labels for the supported targets.
+4. Stage 1A, 1B, and 1C have produced real-data checkpoints, a four-member
+   ensemble, held-out physical metrics, and an approved calibration artifact.
+5. T10's offline plan/execute/parse/append/retrain workflow uses calibrated
    three-outcome decisions in the approved policy path, while real provider
-   execution remains opt-in and separately gated.
-4. The 57 calibration questionnaire values are approved, versioned, and
-   testable, even if scientific production calibration is still awaiting real
-   high-fidelity labels.
-5. Structure identity and atom mapping have a reviewed implementation or are
+   execution remains opt-in and separately authorized.
+6. The calibration questionnaire values are approved, versioned, and fitted
+   to the frozen real high-fidelity calibration population.
+7. Structure identity and atom mapping have a reviewed implementation or are
    explicitly limited to exact ordered geometry.
-6. T11's synthetic dataset, dry-run CLI, training example, clean install,
+8. T11's synthetic dataset, dry-run CLI, training example, clean install,
    compatibility table, provenance notes, and release limitations exist.
-7. A clean checkout passes the required CPU matrix and produces the documented
+9. A clean checkout passes the required CPU matrix and produces the documented
    synthetic prediction/export artifacts.
-8. Independent Tier H and Tier R reviews are complete.
-9. The final handoff distinguishes:
+10. Independent Tier H and Tier R reviews are complete.
+11. The final handoff distinguishes:
    - **Phase-1 complete**;
    - **production parser/data complete**; and
    - **live active learning enabled**.
 
 Those are deliberately separate claims. Completion of Phase 1 must not imply
-that VASP/ORCA jobs, production calibration, AIMD sampling, or live active
-learning are authorized or validated.
+that arbitrary autonomous VASP/ORCA jobs, AIMD sampling, or live active learning
+are authorized. It does imply that reviewed, manually authorized coarse and
+paired high-fidelity DFT calculations on the defined Phase-1 host/defect corpus
+have been completed and used to train/evaluate the delivered model. It also
+does not imply support for every backend named in
+`docs/dft_comparison.md`; QE-GIPAW, GPAW, WIEN2k, Elk, CP2K, FHI-aims, ABINIT,
+and CASTEP remain routing/validation references unless a registered
+implementation closes the same parser, unit, provenance, and guard gates.
 
 ## 6. Recommended next package of work
 
-The highest-value next package is **Step 2 plus Step 4**:
+The highest-value next package is **Step 2 plus Step 4**, with Step 3's first
+real DFT pilot scheduled immediately after Step 2 is approved:
 
 1. Resolve the backend capability matrix and collect the real-output fixture
    corpus requirements.
@@ -740,4 +872,5 @@ The highest-value next package is **Step 2 plus Step 4**:
 In parallel, a Tier-M agent can begin Step 12 by adding the deterministic
 synthetic end-to-end dataset, because it does not require DFT access or policy
 approval. Do not connect the calibrator to job submission until Step 4 is
-approved and Step 6 is independently reviewed.
+approved and Step 6 is independently reviewed. Do not describe Phase 1 as
+complete until the real-data Stage 1A/1B/1C model gate in Step 14 is met.

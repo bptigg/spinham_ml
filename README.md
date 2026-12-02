@@ -48,6 +48,8 @@ plumbing from
   scaling, reproducible JSON/HDF5 artifacts, and MolSpin-compatible value export
 - preliminary Phase 2 geometry-provider contracts and an offline adapter for
   existing defect recipes
+- a seeded synthetic corpus and manifest for the offline end-to-end software
+  path; its values are never scientific calibration data
 
 ## Phase 2 status
 
@@ -73,6 +75,36 @@ idempotent for each job and attempt, including after a crash. See
 mocked lifecycle. Parsed records must bind to the exact job ID and attempt
 through provenance before they can become labels.
 
+Lifecycle stores expose bounded local operator commands:
+
+```bash
+spinham-ml job-store-inspect --job-store jobs.sqlite \
+  --record-store records.h5 --limit 100
+spinham-ml job-store-recover --job-store jobs.sqlite \
+  --record-store records.h5 --limit 100
+```
+
+Retries are finite and cooldown-gated. The store records transition reasons,
+component fingerprints, and visibly synthetic provider provenance. Concurrent
+writers are rejected rather than silently coordinated; recovery verifies local
+side effects and reports unknown external state without submitting another job.
+Opening a migration target with a version-2 marker fails closed if either the
+`jobs` or `job_transitions` table is missing, rather than replacing persisted
+state with an empty table.
+
+Version-1 job stores are migrated without attempting to reconstruct fingerprints
+that the old schema did not preserve. Every unavailable component receives the
+`migrated-v1-unavailable` sentinel, so normal planning, submission, parsing, and
+fine-tuning reject fingerprint mismatches rather than resume a job under an
+unverified configuration. This is intentional: operators must inspect the
+migrated jobs and keep an external record of which provider/configuration is
+authoritative. Use `job-store-recover` only to reconcile local HDF5 append
+side effects. To continue the same calculation, preserve the migrated database
+and HDF5 file as an audit archive, then explicitly create a new job store with
+new record-store and current-configuration paths. Do not edit sentinel
+fingerprints in SQLite or point normal lifecycle operations at the migrated
+store.
+
 Spin-dynamics adapters are not implemented. Active-learning calibration plumbing
 is implemented, but it is intentionally isolated from job submission.
 Existing ensemble variance is uncalibrated and must not be used as an
@@ -89,8 +121,14 @@ families are rejected, and calibration artifacts retain both raw sample and
 independent-family counts. Multi-target marginal decisions can be combined
 with a fail-closed Bonferroni bound through `combine_calibration_decisions`.
 It can return calibrated accept/trigger decisions or `human_review` for
-unsupported strata, but it is intentionally not connected to the job
-orchestrator or production DFT submission.
+unsupported strata. Calibrated dry-run adapters also return `human_review`
+with explicit failure context for stale, unknown-version, incomplete,
+unapproved, mismatched, or missing-stratum artifacts. Artifact JSON is
+validated without coercing booleans, strings, or malformed collections into
+apparently valid scientific metadata. The supplied
+`generate_synthetic_calibration_populations` helper creates reproducible,
+disjoint independent-family fixtures for software-plumbing tests only. None of
+these paths is connected to the job orchestrator or production DFT submission.
 
 The editable
 [calibration policy questionnaire](configs/calibration_policy_questionnaire.yaml)
@@ -166,6 +204,22 @@ record = SpinHamRecord(
     defect_center=np.zeros(3),
 )
 ```
+
+To generate the compact reproducible corpus used by the offline path:
+
+```python
+from spinham_ml.data import (
+    generate_synthetic_corpus,
+    write_synthetic_manifest,
+)
+
+corpus = generate_synthetic_corpus()
+write_synthetic_manifest(corpus, "synthetic-manifest.json")
+```
+
+The default seed is fixed. The manifest records the corpus and per-record
+fingerprints, and every record and artifact explicitly identifies itself as
+synthetic software-validation data.
 
 ## Schema conventions
 
@@ -389,6 +443,40 @@ unavailable and are never zero-filled as if physically known. The MolSpin value
 contract follows the upstream `big_merge-1` examples and quadratic-spin test at
 commit `c287e6ae2af8950f9ead6d197e9c9d087a7c8c94`; the output is not required
 to be a complete runnable `.msd` simulation.
+
+For an offline, side-effect-free end-to-end check, `dry-run` can select a record
+from the deterministic WP1 synthetic corpus and write immutable prediction,
+decision, and input/output-hash artifacts:
+
+```bash
+spinham-ml dry-run \
+  --config configs/phase1_default.yaml \
+  --checkpoint checkpoints/member-1.pt \
+  --checkpoint checkpoints/member-2.pt \
+  --synthetic \
+  --synthetic-index 0 \
+  --geometry-only \
+  --isotope-mass-numbers isotopes.json \
+  --molspin \
+  --output-dir artifacts/wp2-run-001
+sha256sum artifacts/wp2-run-001/prediction.json \
+  artifacts/wp2-run-001/prediction.msd \
+  artifacts/wp2-run-001/decision.json
+```
+
+The command never reads a network, starts DFT or a scheduler, writes a job
+store, fine-tunes, or overwrites an existing output directory artifact. Without
+calibration arguments its decision status is always `uncalibrated`. A
+calibrated decision additionally requires every repeated
+`--calibration-artifact`, an explicitly approved `--calibration-policy`,
+matching corpus identity/fingerprint, a stratum, and exact model, mode, task,
+and unit compatibility. Unsupported or mismatched calibration is rejected
+as `human_review` with structured failure context rather than converted into a
+production plan. The output `manifest.json`
+records SHA-256 fingerprints for the model inputs, record, prediction,
+decision, and optional MolSpin values; use a new output directory for each
+repeat run. `dry_run_model_fingerprint(checkpoints, config)` exposes the exact
+model/config identity that an offline calibration artifact must bind.
 
 ## Open-database ingestion
 

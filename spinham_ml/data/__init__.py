@@ -40,10 +40,19 @@ from .supercell_doper import (
     enumerate_defect_structures,
     nearby_dopant_recipe,
 )
+from .synthetic_corpus import (
+    DEFAULT_SYNTHETIC_SEED,
+    SYNTHETIC_CORPUS_VERSION,
+    SyntheticCorpus,
+    generate_synthetic_corpus,
+    write_synthetic_manifest,
+)
 
 __all__ = [
     "CACHE_VERSION",
+    "DEFAULT_SYNTHETIC_SEED",
     "STORAGE_VERSION",
+    "SYNTHETIC_CORPUS_VERSION",
     "AtomicGraph",
     "AIMDRattler",
     "ADAQAdapter",
@@ -63,10 +72,12 @@ __all__ = [
     "SplitManifest",
     "StorageError",
     "StrainedStructure",
+    "SyntheticCorpus",
     "collate_records",
     "build_graph",
     "enumerate_defect_structures",
     "generate_voigt_strains",
+    "generate_synthetic_corpus",
     "ingest_adaq",
     "ingest_jarvis_efg",
     "ingest_materials_project",
@@ -75,4 +86,5 @@ __all__ = [
     "normalize_open_db_record",
     "normalize_open_db_records",
     "record_to_tensors",
+    "write_synthetic_manifest",
 ]

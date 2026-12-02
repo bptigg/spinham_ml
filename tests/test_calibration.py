@@ -216,6 +216,26 @@ def test_artifact_round_trip_and_bundle_mismatch_rejection(tmp_path: Path) -> No
         )
 
 
+@pytest.mark.synthetic_plumbing
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("artifact_version", True),
+        ("schema_version", True),
+        ("minimum_samples", "3"),
+        ("model_fingerprint", None),
+    ],
+)
+def test_calibration_artifact_rejects_coerced_json_types(
+    field: str, value: object
+) -> None:
+    payload = _artifact().to_dict()
+    payload[field] = value
+
+    with pytest.raises(CalibrationError, match="invalid calibration artifact"):
+        NormConformalCalibration.from_dict(payload)
+
+
 @pytest.mark.parametrize(
     ("alpha", "minimum_samples", "message"),
     [

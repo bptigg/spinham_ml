@@ -2042,3 +2042,377 @@ substitute a Tier L model for a Tier H task.
 - **Final verification:** The focused follow-up review of `97b8427` returned
   **PASS**; the temporary-archive evidence clarification resolves the sole
   remaining finding, and WP0 may be closed.
+
+## 2026-12-02: WP1 and WP4 offline work packages
+
+- **Task:** Add the deterministic synthetic end-to-end corpus (WP1) and harden
+  the mocked offline job lifecycle (WP4) in parallel after WP0 closure.
+- **Agent tier:** Tier M implementation and validation; Tier R independent
+  review remains required for WP4 and for the completed offline integration.
+- **Agent model:** Parent implementation and delegated WP4 implementation used
+  Copilot SDK agents; exact model IDs were not exposed.
+- **Completed:**
+  - Added a fixed-seed, eight-record synthetic corpus covering periodic and
+    cluster geometries, high/low fidelity, all canonical targets, partial atom
+    masks, fully masked records, both inference modes, and multiple calculation
+    families.
+  - Added deterministic corpus and per-record fingerprints plus a JSON manifest
+    writer. Every generated record and artifact is explicitly labelled
+    `synthetic-software-validation-only`.
+  - Added an end-to-end CPU test path through schema validation, HDF5 storage,
+    leakage-safe split assignment, graphing, collation, training, checkpoint
+    resume, two-member inference, prediction artifact, synthetic calibration
+    plumbing, and MolSpin export.
+  - Added finite retry limits, cooldown/backoff, terminal failure, transition
+    reasons, persisted decision/executor/parser/target/config/policy
+    fingerprints, and visibly synthetic provider provenance.
+  - Made submit, parse, append, and fine-tune calls restart-safe and repeatable
+    by persisted job/attempt state, added explicit concurrent-writer rejection,
+    bounded inspection/recovery CLI commands, corruption handling, and job-store
+    v1-to-v2 migration.
+  - Documented synthetic corpus generation and local job-store operator
+    inspection/recovery commands in `README.md`.
+- **Files changed:** `spinham_ml/data/synthetic_corpus.py`,
+  `spinham_ml/data/__init__.py`, `tests/test_synthetic_corpus.py`,
+  `spinham_ml/inference/active_learning.py`, `spinham_ml/cli.py`,
+  `tests/test_active_learning.py`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:**
+  - `spinham_ml.data.generate_synthetic_corpus`,
+    `write_synthetic_manifest`, `SyntheticCorpus`,
+    `SYNTHETIC_CORPUS_VERSION`, and `DEFAULT_SYNTHETIC_SEED`.
+  - `spinham-ml job-store-inspect` and `spinham-ml job-store-recover`.
+  - The active-learning job store is version 2 and rejects unsupported or
+    corrupted schemas while migrating version 1 stores.
+- **Scientific assumptions and references:** No physical tensor convention or
+  source-specific conversion changed. Synthetic tensors satisfy the existing
+  schema constraints but are software-validation fixtures only and are not DFT
+  evidence or scientific calibration data. Production result classes and
+  calibrated acquisition/submission remain disabled.
+- **Tests run and results:**
+  - Full suite: 178 passed, with three existing Torch deprecation/GPU
+    capability warnings.
+  - Combined WP1/WP4/calibration suite: 53 passed.
+  - WP4 lifecycle suite: 28 passed; delegated lifecycle and CLI regression:
+    48 passed.
+  - `ruff check .`: passed.
+  - Python compilation: passed.
+  - `git diff --check`: passed.
+- **Tests not run / why:** No live DFT, scheduler, network, or production
+  calibration test was run; those are intentionally outside WP1/WP4. No clean
+  Python-version or package-install matrix was run; it remains WP6.
+- **Known risks:** Fake-provider submit, parse, and fine-tune operations must
+  remain idempotent by job and attempt. Migrated v1 fingerprints are recorded
+  as unavailable rather than reconstructed. Concurrent lifecycle writers are
+  rejected explicitly, and all SQLite/HDF5 crash-recovery guarantees depend on
+  the tested local two-store sequence.
+- **Blocked by:** Independent Tier R review of WP4 crash recovery, conflict
+  handling, concurrency, migration, and the combined WP1 manifest/test evidence.
+- **Recommended next task:** Tier R reviews the WP1/WP4 diff, then begin WP2
+  (side-effect-free dry-run pipeline) using the synthetic corpus.
+- **Required next-agent tier:** Tier R for review; Tier M for WP2 after review.
+- **Escalation questions for Tier H:** None. WP1/WP4 intentionally make no new
+  scientific-policy decisions and leave calibration values, parser evidence,
+  provider routing, and real DFT approval unchanged.
+
+## 2026-12-02: WP1/WP4 Tier R independent review
+
+- **Task:** Tier R independent review of the WP1 synthetic corpus and WP4
+  offline job lifecycle diff (crash recovery, conflict handling, concurrency,
+  v1-to-v2 migration, and WP1 manifest/test evidence). Review only; no code
+  changed.
+- **Agent tier:** Tier R (independent review).
+- **Agent model:** not recorded by prior agent; exact model ID not exposed to
+  this reviewer.
+- **Completed:**
+  - Read the full `active_learning.py` lifecycle (plan, submit, complete,
+    retry, parse, append, fine_tune, recover, connect, initialize, migrate).
+  - Re-ran checks: `tests/test_active_learning.py`, `tests/test_synthetic_corpus.py`,
+    `tests/test_calibration.py` (53 passed); `ruff check .` passed; full suite
+    178 passed; `git diff --check` and compile clean.
+  - Ran a throwaway probe (deleted afterwards) to verify four suspected edge
+    cases. Results listed below.
+- **Files changed:** `HANDOFFS.md` only.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** None reviewed or changed. Review
+  is limited to software lifecycle semantics; no physics conventions assessed.
+- **Tests run and results:** As listed under Completed. All passed.
+- **Tests not run / why:** No hard-kill (SIGKILL) crash injection was run; the
+  crash window was assessed by code reading only. No multi-process concurrency
+  test was run beyond a single-process held-lock probe. No real v1 store built
+  from the HEAD DDL was migrated through the full CLI path.
+- **Verified findings:**
+  1. **Medium, should fix before WP2:** A v2 store whose `jobs` table is
+     missing is silently recreated empty (`_initialize_store` runs
+     `CREATE TABLE IF NOT EXISTS jobs` for version 2). The v1 path rejects a
+     missing table, so the checks are inconsistent. Probe confirmed the
+     silent reopen. A data-loss-masking path should fail closed.
+  2. **Medium, documentation/correctness of claim:** `append()` describes the
+     `APPEND_PENDING` transition as a "durable append intent", but that
+     transition shares an uncommitted SQLite transaction with `records.append`.
+     It is committed only on a Python exception path (`db.commit()` in the
+     `except`). After a hard kill, the row reverts to `VALIDATED`. The code is
+     still recoverable: `append()` detects an equivalent existing record and
+     marks `DUPLICATE`. The docstring and the reason string overstate
+     durability and should be corrected. Crash-recovery tests should cover a
+     SIGKILL-style interruption, which is not currently tested.
+  3. **Low, accepted fail-closed limitation (document it):** Jobs migrated from
+     v1 carry `migrated-v1-unavailable` fingerprints. Probe confirmed that
+     `plan()` on such a job raises a deduplication conflict. `submit()` and
+     `fine_tune()` raise on the executor fingerprint similarly. This is safe
+     but means migrated jobs cannot be resumed by the normal API; operators need
+     an explicit path or a documented recovery procedure.
+  4. **Low, unverified:** Read-only `_connect()` uses `timeout=0.0`. A reader
+     may raise a raw `sqlite3.OperationalError` if it coincides with a writer
+     commit. The probe did not reproduce this (readers succeeded while a
+     reserved lock was held), so treat it as a risk to test, not a confirmed
+     bug.
+- **Review checks that passed:** Retry arithmetic matches the documented policy
+  (`max_retries` retries after the first attempt, terminal when
+  `attempt >= max_retries`). Retry requires FAILED and an elapsed cooldown.
+  Every transition is guarded by `state` and `attempt` in its `UPDATE` and
+  writes a `job_transitions` row. `complete()` rejects mismatched attempt or
+  external ID. `parse()` and `append()` check provenance job/attempt. `recover()`
+  handles `APPEND_PENDING` with and without a stored record. The v1 migration
+  runs inside the `BEGIN IMMEDIATE` transaction, and SQLite DDL is
+  transactional. Concurrent writers receive an explicit "job store is busy"
+  error.
+- **Blocked by:** Nothing blocks the offline synthetic scope. Findings 1 and 2
+  should be fixed or explicitly accepted before WP2 relies on the lifecycle.
+- **Recommended next task:** Tier M fixes findings 1 and 2 (fail closed on
+  missing v2 `jobs`; correct the `APPEND_PENDING` wording; add a
+  subprocess SIGKILL test around `records.append`). Document finding 3 in
+  `README.md`. Then Tier R re-reviews, and WP2 begins.
+- **Required next-agent tier:** Tier M for fixes; Tier R for re-review.
+- **Recommended next model:** MAI Code 2 for the Tier M fixes (per the routing
+  table, Tier M row). Use a different heavy model (for example, GPT-6.2 Sol or
+  Claude Opus 5.5) for the Tier R re-review.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5 for Tier M;
+  GPT-6.1 Sol or Claude Sonnet 5.5 for Tier R.
+- **Escalation questions for Tier H:** None. Findings are software-lifecycle
+  issues. The policy question of whether migrated v1 jobs should be resumable
+  is a product decision and can be raised with the Tier H owner if desired.
+
+## 2026-12-02: WP1/WP4 Tier R delegated re-review
+
+- **Task:** Re-review the prior WP1/WP4 Tier R findings against the current
+  worktree, with no code changes.
+- **Agent tier:** Tier R (independent delegated review).
+- **Agent model:** not exposed to the reviewer.
+- **Completed:**
+  - Inspected the current lifecycle, migration, recovery, and README paths.
+  - Re-ran 53 focused lifecycle, synthetic-corpus, and calibration tests;
+    all passed.
+  - Ran focused Ruff, Python compilation, and `git diff --check`; all passed.
+  - Confirmed that the prior remediation work has not been applied.
+- **Files changed:** `HANDOFFS.md` only.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** None reviewed or changed.
+- **Verified findings:**
+  1. **Medium:** A version-2 store missing its `jobs` table still reaches
+     `CREATE TABLE IF NOT EXISTS jobs` and silently recreates empty persisted
+     lifecycle state. The corresponding v2 fail-closed regression test is absent.
+  2. **Medium:** The `APPEND_PENDING` "durable append intent" wording remains
+     inaccurate. A normal exception commits it, but SIGKILL can roll it back.
+     If the HDF5 side effect completed first, recovery can mark the job
+     `DUPLICATE`; normal `fine_tune()` then rejects it because it requires
+     `APPENDED`. No subprocess/SIGKILL append interruption test is present.
+  3. **Medium:** `README.md` still omits the operational limitation that v1
+     migrations receive `migrated-v1-unavailable` fingerprints and generally
+     cannot resume through the normal lifecycle API, plus the required manual
+     recovery procedure.
+- **Review checks that passed:** Existing retry arithmetic and cooldowns,
+  state/attempt guards, provenance checks, transition logging, migration
+  transactionality, concurrent-writer rejection, and synthetic manifest tests.
+- **Tests not run / why:** The delegated reviewer could not complete a
+  full-suite rerun because collection was blocked by the unchanged
+  `tests.test_storage` import in `tests/test_dataset.py`.
+- **Blocked by:** The three unresolved findings above must be fixed or
+  explicitly accepted before the lifecycle is relied on for WP2.
+- **Recommended next task:** Tier M fixes all three findings, then Tier R
+  re-reviews before WP2 begins.
+- **Required next-agent tier:** Tier M for fixes; Tier R for re-review.
+- **Escalation questions for Tier H:** None. A product owner may separately
+  decide whether migrated v1 jobs should become resumable.
+
+## 2026-12-02: WP1/WP4 lifecycle remediation and final Tier R review
+
+- **Task:** Implement and independently re-review the three unresolved WP1/WP4
+  lifecycle findings, including the migrated-v1 side-effect bypass found during
+  the first implementation review.
+- **Agent tier:** Tier M implementation followed by Tier R independent review.
+- **Completed:**
+  - Version-2 stores now fail closed when `jobs` or `job_transitions` is missing.
+  - `APPEND_PENDING` is committed durably before the HDF5 append; the second
+    writer transaction protects the side effect and final transition.
+  - Added subprocess SIGKILL tests before and after the atomic HDF5 replacement.
+  - Migrated v1 jobs are blocked before submit, retry, parse, or fine-tune
+    side effects when any required fingerprint is unavailable.
+  - Documented migrated-store archival and fresh-store operator recovery.
+  - Final delegated Tier R review passed with no remaining high-confidence
+    findings.
+- **Files changed for this package:** `spinham_ml/inference/active_learning.py`,
+  `tests/test_active_learning.py`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** No new public API. Migrated-v1 jobs now fail
+  closed on continuation attempts instead of reaching provider operations.
+- **Scientific assumptions and references:** None changed. This package remains
+  limited to offline software lifecycle semantics.
+- **Tests run and results:**
+  - Active-learning lifecycle suite: 31 passed.
+  - Combined lifecycle/synthetic-corpus/calibration suite: 56 passed, with two
+    existing Torch/Python-3.14 deprecation warnings.
+  - `ruff check` on changed Python files: passed.
+  - Python compilation and `git diff --check`: passed.
+- **Tests not run / why:** No live DFT, scheduler, network, production
+  calibration, package-install matrix, or Python-version matrix was run; those
+  remain outside this offline lifecycle package.
+- **Known risks:** SQLite/HDF5 recovery still depends on the documented
+  single-writer policy and idempotent synthetic providers. Operators must use
+  the documented archive/new-store procedure for migrated v1 continuation.
+- **Blocked by:** Nothing blocks the reviewed offline lifecycle package or
+  beginning WP2.
+- **Recommended next task:** Begin WP2 (side-effect-free dry-run pipeline) using
+  the synthetic corpus, retaining the reviewed WP1/WP4 lifecycle semantics.
+- **Required next-agent tier:** Tier M for WP2 implementation.
+- **Escalation questions for Tier H:** None.
+
+## 2026-12-02: WP2 side-effect-free dry-run pipeline
+
+- **Task:** Implement the WP2 immutable, offline-only inference and decision
+  report pipeline over the WP1 synthetic corpus and canonical record inputs.
+- **Agent tier:** Tier M integration and validation.
+- **Agent model:** Copilot SDK model; exact model ID not exposed by this
+  runtime.
+- **Completed:**
+  - Added `spinham-ml dry-run` for canonical JSON, HDF5 record-store, and
+    fixed-seed WP1 synthetic inputs, with one-record selection and explicit
+    geometry-only or prior-assisted modes.
+  - Added immutable prediction, decision, manifest, and optional
+    MolSpin-compatible JSON/text outputs. Every output is SHA-256 linked to
+    its model/config, record, isotope, calibration, and other main inputs.
+  - Added the default `uncalibrated` decision state and fail-closed approved
+    calibration integration: policy approval, corpus identity, model
+    fingerprint, mode, task, unit, reduction, alpha, floor, sample minimum,
+    and supported-stratum values must match before a joint calibrated result.
+  - Added a public deterministic `dry_run_model_fingerprint` helper and lazy
+    inference exports so calibration artifacts can bind to the exact dry-run
+    checkpoint/config convention.
+  - Kept the production planner disconnected; dry runs record no network,
+    DFT, scheduler, training, or job-store side effects and never overwrite an
+    existing artifact.
+  - Documented a complete reproducible command, hashes, immutable-output
+    policy, and calibration requirements in `README.md`.
+  - Started WP5 in an isolated worktree as a parallel Tier M session; no WP5
+    branch output was integrated into this handoff.
+- **Files changed for WP2:** `spinham_ml/inference/dry_run.py`,
+  `spinham_ml/cli.py`, `spinham_ml/inference/__init__.py`,
+  `tests/test_dry_run.py`, `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `run_dry_run`, `DryRunError`,
+  `DRY_RUN_ARTIFACT_VERSION`, and `dry_run_model_fingerprint`;
+  `spinham-ml dry-run` and its `--geometry-only`/`--prior-assisted` modes.
+- **Scientific assumptions and references:** No physical tensor, unit,
+  source-backend, isotope, or calibration policy value changed. A supplied
+  stratum is matched against the approved policy's support list, but the
+  current questionnaire's structured OOD rule expressions are explicitly
+  reported as not evaluated by WP2. All acquisition and production planning
+  remain disabled.
+- **Tests run and results:**
+  - WP2/synthetic/calibration suite: 29 passed.
+  - Final focused WP2/calibration suite after manifest hardening: 24 passed.
+  - Full suite: 185 passed, with two existing Torch/Python-3.14 deprecation
+    warnings.
+  - `ruff check .`: passed.
+  - Python compilation: passed.
+  - `git diff --check`: passed.
+- **Tests not run / why:** No clean-install Python matrix, live DFT/scheduler,
+  network service, production calibration corpus, or external MolSpin run was
+  used. Clean packaging and compatibility remain WP6; structured OOD rule
+  evaluation remains separate calibration work.
+- **Known risks:** Calibration currently treats the caller-supplied stratum as
+  the support decision and does not interpret the policy's free-form structured
+  `ood_rule.checks[].rule` expressions. The dry-run report therefore marks
+  structured OOD evaluation as disabled and still prevents all production
+  planning. Immutable outputs rely on the local filesystem's hard-link
+  operation for atomic no-overwrite publication.
+- **Blocked by:** Nothing blocks WP2's offline synthetic scope. WP5 remains in
+  progress in its isolated worktree and requires review before integration.
+- **Recommended next task:** Review and integrate the isolated WP5 backend/
+  parser-contract work, then implement WP3 synthetic calibration/OOD fault
+  plumbing without activating production acquisition.
+- **Required next-agent tier:** Tier M for WP5 integration/WP3 implementation;
+  Tier R for backend/parser review.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex for integration.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** None for WP2. The deterministic
+  expression grammar and machine evaluation of approved OOD rules remain a
+  Tier H/owner decision, not a WP2 implementation choice.
+
+## 2026-12-02: WP5 integration and WP3 calibration fault plumbing
+
+- **Task:** Independently review and integrate the isolated WP5 backend/parser
+  package, then implement WP3 deterministic synthetic calibration fixtures and
+  fail-closed dry-run integration.
+- **Agent tier:** Tier M integration/implementation with a Tier R WP5
+  independent review.
+- **Agent model:** Copilot SDK model; exact model ID not exposed by this
+  runtime.
+- **Completed:**
+  - Integrated the isolated WP5 package after two Tier R findings were fixed
+    and re-reviewed: VASP output tables now require complete output-ion
+    coverage, and parser fixture manifests/artifacts reject coerced JSON types.
+  - Added explicit backend capability statuses, retained-parser evidence
+    contracts, hardened VASP/ORCA parsing, and an offline-only QE planning
+    backend whose execution and parser paths remain blocked.
+  - Added strict calibration-artifact deserialization and contextual typed
+    `human_review` results for stale, unknown-version, incomplete, unapproved,
+    mismatched, missing-stratum, and unsupported-stratum dry-run bundles.
+  - Added deterministic synthetic calibration populations with disjoint
+    independent-family manifests for calibration, threshold selection, and
+    independent-test plumbing checks. These fixtures are explicitly labeled as
+    software validation only.
+  - Kept all production planning, live DFT, scheduler, training, network, and
+    job-submission paths disconnected.
+  - Updated README calibration and dry-run behavior.
+- **Files changed for WP5/WP3:** `spinham_ml/dft_backends/`,
+  `spinham_ml/schema.py`, `spinham_ml/inference/calibration.py`,
+  `spinham_ml/inference/dry_run.py`,
+  `spinham_ml/inference/synthetic_calibration.py`,
+  `spinham_ml/inference/__init__.py`, `tests/test_dft_backend_contracts.py`,
+  `tests/test_calibration.py`, `tests/test_dry_run.py`,
+  `tests/test_synthetic_calibration.py`, `pyproject.toml`, `README.md`, and
+  `HANDOFFS.md`.
+- **Public API added/changed:** Backend capability/evidence types and
+  `QEBackend`; `SyntheticCalibrationPartition`,
+  `SyntheticCalibrationPopulations`, `SYNTHETIC_CALIBRATION_VERSION`, and
+  `generate_synthetic_calibration_populations`. `NormBound` and
+  `JointCalibrationDecision` now include decision context. Calibrated dry-run
+  bundle faults produce `human_review` artifacts rather than production
+  exceptions, except malformed dry-run invocation arguments.
+- **Scientific assumptions and references:** None changed. No real DFT output,
+  calibration value, OOD grammar evaluation, or scientific policy was
+  approved. QE remains prepared-only for DSS/PyZFS and GIPAW combinations, and
+  synthetic residual populations are not scientific calibration evidence.
+- **Tests run and results:**
+  - WP5 Tier R final validation: 171 passed.
+  - Combined WP3 calibration/dry-run/synthetic suite: 36 passed.
+  - Full integrated suite: 206 passed, with two existing Torch/Python-3.14
+    deprecation warnings.
+  - `ruff check .`: passed.
+  - Python compilation and `git diff --check`: passed.
+- **Tests not run / why:** No clean-install/package matrix, live DFT/scheduler,
+  network service, real retained-output parser corpus, production calibration
+  corpus, structured OOD expression evaluation, or external MolSpin run was
+  used. Packaging compatibility remains WP6; real QE/parser evidence and OOD
+  semantics remain separately gated.
+- **Known risks:** Structured `ood_rule.checks[].rule` expressions are still
+  validated structurally but not executed. Synthetic calibration populations
+  exercise software contracts only. Atomic dry-run publication still relies
+  on local-filesystem hard-link semantics.
+- **Blocked by:** Nothing blocks the reviewed offline WP3/WP5 packages or
+  beginning WP6.
+- **Recommended next task:** Begin WP6 offline CI, packaging, compatibility, and
+  explicit version-rejection work, followed by Tier R acceptance.
+- **Required next-agent tier:** Tier M for WP6 implementation; Tier R for
+  packaging/compatibility acceptance.
+- **Escalation questions for Tier H:** A deterministic structured OOD rule
+  grammar/evaluation decision and any real QE parser-capability claim still
+  require owner/Tier H approval.

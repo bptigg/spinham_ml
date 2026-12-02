@@ -48,6 +48,7 @@ markers = [
     "unit: no network, DFT, GPU, or external service required",
     "model: CPU or GPU model tests",
     "integration: local parser and storage integration tests",
+    "synthetic_plumbing: deterministic synthetic software-contract validation",
     "live: network or external DFT checks",
 ]
 

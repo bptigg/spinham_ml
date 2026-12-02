@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any, Literal
@@ -87,6 +87,7 @@ class NormBound:
     quantile: float | None
     spread: float | None
     reason: str
+    context: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -97,6 +98,7 @@ class JointCalibrationDecision:
     joint_alpha: float
     worst_case_coverage: float
     reason: str
+    context: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -285,6 +287,11 @@ class NormConformalCalibration:
                 quantile=None,
                 spread=None,
                 reason=f"unsupported calibration stratum {stratum!r}",
+                context={
+                    "failure": "unsupported_stratum",
+                    "stratum": stratum,
+                    "supported_strata": sorted(self.quantiles),
+                },
             )
         sample = _finite_array(members, "members")
         if sample.ndim < 2 or sample.shape[0] != self.member_count:
@@ -308,6 +315,11 @@ class NormConformalCalibration:
                 if trigger
                 else "calibrated bound is within tolerance"
             ),
+            context={
+                "stratum": stratum,
+                "tolerance": tolerance,
+                "comparison": "exceeds" if trigger else "within",
+            },
         )
 
     def validate_bundle(
@@ -375,38 +387,104 @@ class NormConformalCalibration:
     @classmethod
     def from_dict(cls, value: Mapping[str, Any]) -> NormConformalCalibration:
         try:
-            version = int(value["artifact_version"])
+            version = value["artifact_version"]
             reduction = value["reduction"]
+            schema_version = value["schema_version"]
+            alpha = value["alpha"]
+            spread_floor = value["spread_floor"]
+            minimum_samples = value["minimum_samples"]
+            member_count = value["member_count"]
+            string_fields = {
+                name: value[name]
+                for name in (
+                    "task",
+                    "mode",
+                    "unit",
+                    "corpus_id",
+                    "corpus_fingerprint",
+                    "policy_fingerprint",
+                    "model_fingerprint",
+                )
+            }
+            integer_fields = (version, schema_version, minimum_samples, member_count)
+            numeric_fields = (alpha, spread_floor)
+            if not isinstance(reduction, str) or not all(
+                isinstance(item, str) for item in string_fields.values()
+            ):
+                raise TypeError("string fields must contain strings")
+            if any(
+                not isinstance(item, int) or isinstance(item, bool)
+                for item in integer_fields
+            ):
+                raise TypeError("integer fields must contain integers")
+            if any(
+                not isinstance(item, (int, float)) or isinstance(item, bool)
+                for item in numeric_fields
+            ):
+                raise TypeError("numeric fields must contain numbers")
+            if not isinstance(value["sample_counts"], Mapping) or not isinstance(
+                value["family_counts"], Mapping
+            ):
+                raise TypeError("sample and family counts must be mappings")
+            if not isinstance(value["family_ids"], Mapping) or not isinstance(
+                value["quantiles"], Mapping
+            ):
+                raise TypeError("family ids and quantiles must be mappings")
             sample_counts = {
-                str(key): int(count)
-                for key, count in dict(value["sample_counts"]).items()
+                key: count
+                for key, count in value["sample_counts"].items()
+                if isinstance(key, str)
+                and isinstance(count, int)
+                and not isinstance(count, bool)
             }
+            if len(sample_counts) != len(value["sample_counts"]):
+                raise TypeError("sample counts must map strings to integers")
             family_counts = {
-                str(key): int(count)
-                for key, count in dict(value["family_counts"]).items()
+                key: count
+                for key, count in value["family_counts"].items()
+                if isinstance(key, str)
+                and isinstance(count, int)
+                and not isinstance(count, bool)
             }
+            if len(family_counts) != len(value["family_counts"]):
+                raise TypeError("family counts must map strings to integers")
+            if any(
+                not isinstance(key, str)
+                or isinstance(families, str)
+                or not isinstance(families, Sequence)
+                or not all(isinstance(family_id, str) for family_id in families)
+                for key, families in value["family_ids"].items()
+            ):
+                raise TypeError("family ids must map strings to string sequences")
             family_ids = {
-                str(key): tuple(str(family_id) for family_id in families)
-                for key, families in dict(value["family_ids"]).items()
+                key: tuple(families)
+                for key, families in value["family_ids"].items()
             }
+            if any(
+                not isinstance(key, str)
+                or not isinstance(quantile, (int, float))
+                or isinstance(quantile, bool)
+                for key, quantile in value["quantiles"].items()
+            ):
+                raise TypeError("quantiles must map strings to numbers")
             quantiles = {
-                str(key): float(quantile)
-                for key, quantile in dict(value["quantiles"]).items()
+                key: float(quantile)
+                for key, quantile in value["quantiles"].items()
             }
             artifact = cls(
-                task=str(value["task"]),
-                mode=str(value["mode"]),
-                unit=str(value["unit"]),
+                task=string_fields["task"],
+                mode=string_fields["mode"],
+                unit=string_fields["unit"],
                 reduction=reduction,
-                corpus_id=str(value["corpus_id"]),
-                corpus_fingerprint=str(value["corpus_fingerprint"]),
-                policy_fingerprint=str(value["policy_fingerprint"]),
-                model_fingerprint=str(value["model_fingerprint"]),
-                schema_version=int(value["schema_version"]),
-                alpha=float(value["alpha"]),
-                spread_floor=float(value["spread_floor"]),
-                minimum_samples=int(value["minimum_samples"]),
-                member_count=int(value["member_count"]),
+                corpus_id=string_fields["corpus_id"],
+                corpus_fingerprint=string_fields["corpus_fingerprint"],
+                policy_fingerprint=string_fields["policy_fingerprint"],
+                model_fingerprint=string_fields["model_fingerprint"],
+                schema_version=schema_version,
+                alpha=float(alpha),
+                spread_floor=float(spread_floor),
+                minimum_samples=minimum_samples,
+                member_count=member_count,
                 sample_counts=sample_counts,
                 family_counts=family_counts,
                 family_ids=family_ids,
@@ -506,6 +584,13 @@ def combine_calibration_decisions(
             joint_alpha=joint_alpha,
             worst_case_coverage=1.0 - joint_alpha,
             reason="at least one marginal target requires human review",
+            context={
+                "marginal_reviews": [
+                    {"reason": value.reason, **dict(value.context)}
+                    for value in outcomes
+                    if value.decision is CalibrationDecision.HUMAN_REVIEW
+                ]
+            },
         )
     if any(
         value.decision is CalibrationDecision.CALIBRATED_TRIGGER
@@ -516,12 +601,20 @@ def combine_calibration_decisions(
             joint_alpha=joint_alpha,
             worst_case_coverage=1.0 - joint_alpha,
             reason="at least one marginal target exceeds its calibrated tolerance",
+            context={
+                "marginal_triggers": [
+                    {"reason": value.reason, **dict(value.context)}
+                    for value in outcomes
+                    if value.decision is CalibrationDecision.CALIBRATED_TRIGGER
+                ]
+            },
         )
     return JointCalibrationDecision(
         decision=CalibrationDecision.CALIBRATED_ACCEPT,
         joint_alpha=joint_alpha,
         worst_case_coverage=1.0 - joint_alpha,
         reason="all marginal targets are within their calibrated tolerances",
+        context={"marginal_decision_count": len(outcomes)},
     )
 
 

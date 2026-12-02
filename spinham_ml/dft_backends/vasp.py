@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -11,11 +10,16 @@ import numpy as np
 from numpy.typing import NDArray
 
 from spinham_ml.dft_backends.base import (
+    BackendCapability,
+    BackendCapabilityStatus,
     BaseDFTBackend,
     DFTConfigError,
     DFTParseError,
     StructureData,
     make_output_record,
+    read_backend_metadata,
+    validate_atom_order,
+    validate_backend_metadata,
     validate_fidelity,
     write_json_atomic,
 )
@@ -50,12 +54,57 @@ _NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?"
 _NGYROMAG_PATTERN = re.compile(
     rf"ion\s+(\d+).*?NGYROMAG\s*=\s*({_NUMBER})", re.IGNORECASE
 )
+_TARGET_CONTRACTS = {
+    "hyperfine": "canonical-cartesian-MHz-per-gn",
+    "efg": "canonical-cartesian-V-per-m2",
+}
 
 
 class VASPBackend(BaseDFTBackend):
     """Write VASP geometry/settings and parse approved tensor fixture blocks."""
 
     source = Source.VASP
+    capabilities = (
+        BackendCapability(
+            target="hyperfine",
+            status=BackendCapabilityStatus.IMPLEMENTED,
+            preparation_scope="fixture-tested LHYPERFINE request",
+            parser_scope="fixture-tested contact and dipolar table normalization",
+            reason="Current VASP parser scope is implemented for the retained snippet.",
+            retained_output_requirements=(
+                "complete version-labelled OUTCAR with LHYPERFINE and NGYROMAG",
+            ),
+            independent_reference_requirements=(
+                "independently checked electronic hyperfine tensors",
+            ),
+        ),
+        BackendCapability(
+            target="efg",
+            status=BackendCapabilityStatus.IMPLEMENTED,
+            preparation_scope="fixture-tested LEFG request",
+            parser_scope="fixture-tested six-component table normalization",
+            reason="Current VASP parser scope is implemented for the retained snippet.",
+            retained_output_requirements=(
+                "complete version-labelled OUTCAR with LEFG",
+            ),
+            independent_reference_requirements=(
+                "independently checked EFG tensors",
+            ),
+        ),
+        BackendCapability(
+            target="zfs",
+            status=BackendCapabilityStatus.PREPARED_UNSUPPORTED,
+            preparation_scope="planning only; no LDMATRIX request is written",
+            parser_scope="no accepted real-output parser",
+            reason="VASP ZFS contribution and parser scope require Tier-H approval.",
+            retained_output_requirements=(
+                "complete approved OUTCAR with the DSS output block",
+            ),
+            independent_reference_requirements=(
+                "independently checked DSS-only ZFS tensor",
+            ),
+        ),
+    )
 
     def __init__(
         self,
@@ -90,7 +139,9 @@ class VASPBackend(BaseDFTBackend):
             raise DFTConfigError(
                 "requested charge and spin must match the StructureData contract"
             )
-        targets = _validate_tensor_targets(compute_tensors)
+        targets = self.require_implemented_targets(
+            compute_tensors, operation="calculation preparation"
+        )
         settings = dict(self._settings[fidelity_value])
         if charge != 0 and "NELECT" not in settings:
             raise DFTConfigError(
@@ -147,9 +198,18 @@ class VASPBackend(BaseDFTBackend):
             output / "spinham_ml_calculation.json",
             {
                 "charge": charge,
+                "backend": "vasp",
                 "fidelity": fidelity_value.value,
+                "manifest_version": 1,
+                "output_atomic_numbers": [
+                    int(structure.atomic_numbers[index])
+                    for index in source_indices
+                ],
                 "source_indices": source_indices,
                 "spin_multiplicity": spin_multiplicity,
+                "target_contracts": {
+                    target: _TARGET_CONTRACTS[target] for target in targets
+                },
                 "targets": sorted(targets),
             },
         )
@@ -172,10 +232,16 @@ class VASPBackend(BaseDFTBackend):
         hyperfine_atoms = np.zeros(atom_count, dtype=np.bool_)
         requested = _requested_targets(root, text, "LHYPERFINE", "LEFG")
         if "hyperfine" in requested:
-            ngyromag = {
-                int(match.group(1)): float(match.group(2))
+            expected_atoms = set(range(len(source_indices)))
+            ngyromag_values = [
+                (int(match.group(1)), float(match.group(2)))
                 for match in _NGYROMAG_PATTERN.finditer(text)
-            }
+            ]
+            ngyromag = dict(ngyromag_values)
+            if len(ngyromag) != len(ngyromag_values):
+                raise DFTParseError(
+                    f"{output_path}: hyperfine NGYROMAG contains duplicate ion rows"
+                )
             contact_rows = _table_rows(
                 output_path, text, "Fermi contact table", component_count=5
             )
@@ -188,6 +254,16 @@ class VASPBackend(BaseDFTBackend):
                     "contact/dipolar tables"
                 )
             contact_by_atom = dict(contact_rows)
+            dipolar_atoms = {atom for atom, _ in dipolar_rows}
+            contact_atoms = set(contact_by_atom)
+            if contact_atoms != dipolar_atoms:
+                raise DFTParseError(
+                    f"{output_path}: hyperfine contact/dipolar atom sets do not match"
+                )
+            if contact_atoms != expected_atoms:
+                raise DFTParseError(
+                    f"{output_path}: hyperfine tables do not cover every output ion"
+                )
             for atom, dipolar_components in dipolar_rows:
                 if atom < 0 or atom >= len(source_indices):
                     raise DFTParseError(
@@ -223,6 +299,10 @@ class VASPBackend(BaseDFTBackend):
             if not efg_rows:
                 raise DFTParseError(
                     f"{output_path}: missing or malformed LEFG six-component table"
+                )
+            if {atom for atom, _ in efg_rows} != set(range(len(source_indices))):
+                raise DFTParseError(
+                    f"{output_path}: EFG table does not cover every output ion"
                 )
             for atom, components in efg_rows:
                 if atom < 0 or atom >= len(source_indices):
@@ -261,18 +341,6 @@ def _element_symbol(atomic_number: int) -> str:
         ) from exc
 
 
-def _validate_tensor_targets(targets: tuple[str, ...]) -> set[str]:
-    if not isinstance(targets, tuple) or not all(
-        isinstance(target, str) for target in targets
-    ):
-        raise DFTConfigError("compute_tensors must be a tuple of strings")
-    values = set(targets)
-    unsupported = values - {"hyperfine", "efg"}
-    if unsupported:
-        raise DFTConfigError(f"unsupported VASP tensor targets: {sorted(unsupported)}")
-    return values
-
-
 def _write_incar(path: Path, settings: Mapping[str, object]) -> None:
     def render(value: object) -> str:
         if isinstance(value, bool):
@@ -296,12 +364,14 @@ def _table_rows(
     path: Path, text: str, marker: str, *, component_count: int
 ) -> list[tuple[int, NDArray[np.float64]]]:
     lines = text.splitlines()
-    start = next(
-        (index for index, line in enumerate(lines) if marker.lower() in line.lower()),
-        None,
-    )
-    if start is None:
+    starts = [
+        index for index, line in enumerate(lines) if marker.lower() in line.lower()
+    ]
+    if not starts:
         return []
+    if len(starts) != 1:
+        raise DFTParseError(f"{path}: {marker} contains duplicate blocks")
+    start = starts[0]
     rows: list[tuple[int, NDArray[np.float64]]] = []
     for line in lines[start + 1 :]:
         tokens = line.split()
@@ -337,22 +407,15 @@ def _requested_targets(
 ) -> set[str]:
     metadata = root / "spinham_ml_calculation.json"
     if metadata.exists():
-        try:
-            data = json.loads(metadata.read_text(encoding="utf-8"))
-            if not isinstance(data, dict):
-                raise TypeError
-            raw = data["targets"]
-        except (json.JSONDecodeError, KeyError, TypeError) as exc:
-            raise DFTParseError(f"{metadata}: malformed target metadata") from exc
-        if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
-            raise DFTParseError(f"{metadata}: targets must be a string list")
-        targets = set(raw)
-        unsupported = targets - {"hyperfine", "efg"}
-        if unsupported:
-            raise DFTParseError(
-                f"{metadata}: unsupported VASP targets: {sorted(unsupported)}"
+        data = read_backend_metadata(metadata)
+        return set(
+            validate_backend_metadata(
+                data,
+                path=metadata,
+                backend="vasp",
+                target_contracts=_TARGET_CONTRACTS,
             )
-        return targets
+        )
     targets: set[str] = set()
     if hyperfine_marker in text:
         targets.add("hyperfine")
@@ -365,15 +428,36 @@ def _source_indices(root: Path, structure: StructureData) -> list[int]:
     metadata_path = root / "spinham_ml_calculation.json"
     if not metadata_path.exists():
         return list(range(structure.atomic_numbers.size))
+    data = read_backend_metadata(metadata_path)
+    values = data.get("source_indices")
+    if not isinstance(values, list) or not all(
+        isinstance(value, int) and not isinstance(value, bool) for value in values
+    ):
+        raise DFTParseError(f"{metadata_path}: invalid source_indices mapping")
+    raw_numbers = data.get("output_atomic_numbers")
+    if raw_numbers is not None and (
+        not isinstance(raw_numbers, list)
+        or not all(
+            isinstance(value, int) and not isinstance(value, bool)
+            for value in raw_numbers
+        )
+    ):
+        raise DFTParseError(f"{metadata_path}: invalid output_atomic_numbers")
     try:
-        data = json.loads(metadata_path.read_text(encoding="utf-8"))
-        values = data["source_indices"]
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
-        raise DFTParseError(
-            f"{metadata_path}: malformed backend atom-order metadata"
-        ) from exc
-    if not isinstance(values, list) or sorted(values) != list(
+        mapping = validate_atom_order(
+            expected_structure=structure,
+            source_indices=[int(value) for value in values],
+            output_atomic_numbers=(
+                [int(value) for value in raw_numbers]
+                if raw_numbers is not None
+                else None
+            ),
+            path=metadata_path,
+        )
+    except DFTParseError:
+        raise
+    if sorted(value for value in mapping if value is not None) != list(
         range(structure.atomic_numbers.size)
     ):
         raise DFTParseError(f"{metadata_path}: invalid source_indices mapping")
-    return [int(value) for value in values]
+    return [int(value) for value in mapping if value is not None]

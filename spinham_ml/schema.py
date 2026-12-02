@@ -24,6 +24,7 @@ class Source(str, Enum):
 
     VASP = "vasp"
     ORCA = "orca"
+    QE = "qe"
     QPOD = "qpod"
     ADAQ = "adaq"
     JARVIS_EFG = "jarvis_efg"

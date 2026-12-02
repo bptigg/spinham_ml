@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from spinham_ml.data import generate_synthetic_corpus
 from spinham_ml.data.storage import RecordStore
 from spinham_ml.export.molspin_adapter import write_molspin_input
 from spinham_ml.schema import SpinHamRecord
@@ -18,8 +19,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "predict":
         return _predict(args)
+    if args.command == "dry-run":
+        return _dry_run(args)
     if args.command == "calibration-policy":
         return _calibration_policy(args)
+    if args.command == "job-store-inspect":
+        return _job_store_inspect(args)
+    if args.command == "job-store-recover":
+        return _job_store_recover(args)
     parser.error(f"unknown command {args.command!r}")
     return 2
 
@@ -67,6 +74,72 @@ def _parser() -> argparse.ArgumentParser:
         "--molspin",
         help="optional MolSpin-compatible full-value text export path",
     )
+    dry_run = commands.add_parser(
+        "dry-run",
+        help="Run a side-effect-free offline prediction and decision report",
+    )
+    dry_run.add_argument(
+        "--checkpoint",
+        action="append",
+        required=True,
+        help="checkpoint path; repeat to build an ensemble",
+    )
+    dry_run.add_argument(
+        "--config",
+        required=True,
+        help="training/model YAML configuration saved with the checkpoints",
+    )
+    dry_source = dry_run.add_mutually_exclusive_group(required=True)
+    dry_source.add_argument("--record-json", help="one SpinHamRecord JSON file")
+    dry_source.add_argument(
+        "--record-store", help="HDF5 RecordStore path; requires --record-id"
+    )
+    dry_source.add_argument(
+        "--synthetic",
+        action="store_true",
+        help="use the deterministic WP1 synthetic corpus",
+    )
+    dry_run.add_argument("--record-id")
+    dry_run.add_argument("--synthetic-index", type=int, default=0)
+    dry_run.add_argument("--synthetic-seed", type=int, default=20261202)
+    dry_run.add_argument(
+        "--isotope-mass-numbers",
+        help="JSON array with one mass number (or 0) per input atom",
+    )
+    dry_run.add_argument("--isotope-config")
+    dry_mode = dry_run.add_mutually_exclusive_group()
+    dry_mode.add_argument(
+        "--geometry-only",
+        action="store_const",
+        const=True,
+        dest="geometry_only",
+        help="force suppression of all low-fidelity prior inputs",
+    )
+    dry_mode.add_argument(
+        "--prior-assisted",
+        action="store_const",
+        const=False,
+        dest="geometry_only",
+        help="require available low-fidelity prior inputs when supported",
+    )
+    dry_run.set_defaults(geometry_only=None)
+    dry_run.add_argument("--device", default="cpu")
+    dry_run.add_argument("--output-dir", required=True)
+    dry_run.add_argument(
+        "--molspin",
+        action="store_true",
+        help="emit MolSpin-compatible values for the prediction",
+    )
+    dry_run.add_argument(
+        "--calibration-artifact",
+        action="append",
+        default=[],
+        help="approved target calibration JSON; repeat for joint decisions",
+    )
+    dry_run.add_argument("--calibration-policy")
+    dry_run.add_argument("--calibration-stratum")
+    dry_run.add_argument("--calibration-corpus-id")
+    dry_run.add_argument("--calibration-corpus-fingerprint")
     policy = commands.add_parser(
         "calibration-policy",
         help="List unanswered calibration policy questions",
@@ -76,6 +149,19 @@ def _parser() -> argparse.ArgumentParser:
         required=True,
         help="editable calibration policy questionnaire YAML path",
     )
+    inspect = commands.add_parser(
+        "job-store-inspect",
+        help="Inspect a bounded synthetic offline job-store summary",
+    )
+    _job_store_arguments(inspect)
+    inspect.add_argument("--job-id")
+    inspect.add_argument("--limit", type=int, default=100)
+    recover = commands.add_parser(
+        "job-store-recover",
+        help="Boundedly reconcile local synthetic job-store side effects",
+    )
+    _job_store_arguments(recover)
+    recover.add_argument("--limit", type=int, default=100)
     return parser
 
 
@@ -118,6 +204,58 @@ def _predict(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dry_run(args: argparse.Namespace) -> int:
+    from spinham_ml.inference.dry_run import run_dry_run
+
+    source_hashes: dict[str, str] = {}
+    if args.synthetic:
+        corpus = generate_synthetic_corpus(args.synthetic_seed)
+        if not 0 <= args.synthetic_index < len(corpus.records):
+            raise ValueError(
+                f"--synthetic-index must be between 0 and "
+                f"{len(corpus.records) - 1}"
+            )
+        record = corpus.records[args.synthetic_index]
+        if args.record_id is not None and args.record_id != record.record_id:
+            raise ValueError("--record-id does not match the selected synthetic record")
+        source_hashes["synthetic_corpus"] = corpus.fingerprint
+    elif args.record_json:
+        record = SpinHamRecord.from_numpy_dict(
+            _read_json_mapping(Path(args.record_json))
+        )
+        if args.record_id is not None and args.record_id != record.record_id:
+            raise ValueError("--record-id does not match the JSON record_id")
+        source_hashes["record_json"] = record.record_id
+    else:
+        if not args.record_id:
+            raise ValueError("--record-id is required with --record-store")
+        record = RecordStore(args.record_store).get(args.record_id)
+    mass_numbers = (
+        None
+        if args.isotope_mass_numbers is None
+        else _read_json_value(Path(args.isotope_mass_numbers))
+    )
+    result = run_dry_run(
+        args.checkpoint,
+        config=args.config,
+        record=record,
+        output_dir=args.output_dir,
+        isotope_mass_numbers=mass_numbers,
+        isotope_config=args.isotope_config,
+        geometry_only=args.geometry_only,
+        device=args.device,
+        export_molspin=args.molspin,
+        calibration_artifacts=args.calibration_artifact,
+        calibration_policy=args.calibration_policy,
+        calibration_stratum=args.calibration_stratum,
+        calibration_corpus_id=args.calibration_corpus_id,
+        calibration_corpus_fingerprint=args.calibration_corpus_fingerprint,
+        source_hashes=source_hashes,
+    )
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0
+
+
 def _calibration_policy(args: argparse.Namespace) -> int:
     from spinham_ml.inference.calibration_policy import (
         unanswered_calibration_questions,
@@ -130,6 +268,46 @@ def _calibration_policy(args: argparse.Namespace) -> int:
             print(f"- {item}")
         return 1
     print("Calibration policy questionnaire is approved and complete.")
+    return 0
+
+
+def _job_store_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--job-store", required=True)
+    parser.add_argument(
+        "--record-store",
+        required=True,
+        help="local RecordStore used by the synthetic job lifecycle",
+    )
+
+
+def _job_store_inspect(args: argparse.Namespace) -> int:
+    from spinham_ml.inference.active_learning import (
+        ActiveLearningOrchestrator,
+    )
+
+    orchestrator = ActiveLearningOrchestrator(
+        args.job_store, RecordStore(args.record_store)
+    )
+    print(
+        json.dumps(
+            orchestrator.inspect(args.job_id, limit=args.limit),
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _job_store_recover(args: argparse.Namespace) -> int:
+    from spinham_ml.inference.active_learning import (
+        ActiveLearningOrchestrator,
+    )
+
+    orchestrator = ActiveLearningOrchestrator(
+        args.job_store, RecordStore(args.record_store)
+    )
+    report = orchestrator.recover(limit=args.limit)
+    print(json.dumps(report, indent=2, sort_keys=True))
     return 0
 
 

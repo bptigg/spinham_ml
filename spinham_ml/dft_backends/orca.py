@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -13,11 +12,16 @@ import numpy.typing as npt
 
 from spinham_ml.dft_backends.base import (
     ELEMENT_SYMBOLS,
+    BackendCapability,
+    BackendCapabilityStatus,
     BaseDFTBackend,
     DFTConfigError,
     DFTParseError,
     StructureData,
     make_output_record,
+    read_backend_metadata,
+    validate_atom_order,
+    validate_backend_metadata,
     validate_fidelity,
     write_json_atomic,
 )
@@ -51,6 +55,10 @@ _EFG_MATRIX_PATTERN = re.compile(
     r"\bEFG\b\s*\n\s*([^\n]+)\n\s*([^\n]+)\n\s*([^\n]+)",
     re.IGNORECASE,
 )
+_EFG_MARKER_PATTERN = re.compile(r"^\s*EFG\s*$", re.IGNORECASE | re.MULTILINE)
+_TARGET_CONTRACTS = {
+    "efg": "canonical-cartesian-V-per-m2",
+}
 
 
 @dataclass(frozen=True)
@@ -67,6 +75,47 @@ class ORCABackend(BaseDFTBackend):
     """Write deterministic carved-cluster ORCA inputs and parse EFG outputs."""
 
     source = Source.ORCA
+    capabilities = (
+        BackendCapability(
+            target="efg",
+            status=BackendCapabilityStatus.IMPLEMENTED,
+            preparation_scope="fixture-tested %eprnmr EFG request",
+            parser_scope="fixture-tested nucleus EFG matrix normalization",
+            reason="Current ORCA parser scope is implemented for the retained snippet.",
+            retained_output_requirements=(
+                "complete version-labelled %eprnmr output",
+            ),
+            independent_reference_requirements=(
+                "independently checked EFG tensors",
+            ),
+        ),
+        BackendCapability(
+            target="hyperfine",
+            status=BackendCapabilityStatus.PREPARED_UNSUPPORTED,
+            preparation_scope="planning only; no hyperfine request is written",
+            parser_scope="no accepted real-output parser",
+            reason="ORCA hyperfine contribution scope requires Tier-H approval.",
+            retained_output_requirements=(
+                "complete approved %eprnmr hyperfine output",
+            ),
+            independent_reference_requirements=(
+                "independently checked electronic hyperfine tensors",
+            ),
+        ),
+        BackendCapability(
+            target="zfs",
+            status=BackendCapabilityStatus.PREPARED_UNSUPPORTED,
+            preparation_scope="planning only; no DTensor request is written",
+            parser_scope="no accepted real-output parser",
+            reason="ORCA ZFS contribution and parser scope require Tier-H approval.",
+            retained_output_requirements=(
+                "complete approved %eprnmr DTensor output",
+            ),
+            independent_reference_requirements=(
+                "independently checked ZFS tensor",
+            ),
+        ),
+    )
 
     def __init__(
         self,
@@ -112,7 +161,9 @@ class ORCABackend(BaseDFTBackend):
             raise DFTConfigError(
                 "requested charge and spin must match the StructureData contract"
             )
-        targets = _validate_tensor_targets(compute_tensors)
+        targets = self.require_implemented_targets(
+            compute_tensors, operation="calculation preparation"
+        )
         cluster = carve_cluster(
             structure,
             structure.defect_center,
@@ -156,9 +207,17 @@ class ORCABackend(BaseDFTBackend):
             {
                 "cap_bonds": [list(pair) for pair in cluster.cap_bonds],
                 "charge": charge,
+                "backend": "orca",
                 "fidelity": fidelity_value.value,
+                "manifest_version": 1,
+                "output_atomic_numbers": [
+                    int(value) for value in cluster.atomic_numbers
+                ],
                 "source_atom_indices": list(cluster.source_atom_indices),
                 "spin_multiplicity": spin_multiplicity,
+                "target_contracts": {
+                    target: _TARGET_CONTRACTS[target] for target in targets
+                },
                 "targets": sorted(targets),
             },
         )
@@ -333,18 +392,6 @@ def _minimum_image_vector(
     )
 
 
-def _validate_tensor_targets(targets: tuple[str, ...]) -> set[str]:
-    if not isinstance(targets, tuple) or not all(
-        isinstance(target, str) for target in targets
-    ):
-        raise DFTConfigError("compute_tensors must be a tuple of strings")
-    values = set(targets)
-    unsupported = values - {"efg"}
-    if unsupported:
-        raise DFTConfigError(f"unsupported ORCA tensor targets: {sorted(unsupported)}")
-    return values
-
-
 def _positive_float(name: str, value: float) -> float:
     if (
         not isinstance(value, (float, int))
@@ -376,7 +423,16 @@ def _nucleus_efg_sections(
     for index, header in enumerate(headers):
         end = headers[index + 1].start() if index + 1 < len(headers) else len(text)
         section = text[header.end() : end]
-        match = _EFG_MATRIX_PATTERN.search(section)
+        matches = list(_EFG_MATRIX_PATTERN.finditer(section))
+        if _EFG_MARKER_PATTERN.search(section) and not matches:
+            raise DFTParseError(
+                f"{path}: nucleus {header.group(1)} has a truncated EFG block"
+            )
+        if len(matches) > 1:
+            raise DFTParseError(
+                f"{path}: nucleus {header.group(1)} contains duplicate EFG blocks"
+            )
+        match = matches[0] if matches else None
         if match is None:
             continue
         sections.append(
@@ -394,41 +450,53 @@ def _source_atom_indices(
     path = root / "spinham_ml_calculation.json"
     if not path.exists():
         return tuple(range(structure.atomic_numbers.size))
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            raise TypeError
-        raw = data["source_atom_indices"]
-        if not isinstance(raw, list):
-            raise TypeError
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
-        raise DFTParseError(f"{path}: malformed ORCA atom-order metadata") from exc
+    data = read_backend_metadata(path)
+    raw = data.get("source_atom_indices")
+    if not isinstance(raw, list):
+        raise DFTParseError(f"{path}: malformed ORCA atom-order metadata")
     values: list[int | None] = []
     for value in raw:
         if value == -1:
             values.append(None)
-        elif isinstance(value, int) and 0 <= value < structure.atomic_numbers.size:
+        elif (
+            isinstance(value, int)
+            and not isinstance(value, bool)
+            and 0 <= value < structure.atomic_numbers.size
+        ):
             values.append(value)
         else:
             raise DFTParseError(f"{path}: invalid source atom index {value!r}")
-    return tuple(values)
+    raw_numbers = data.get("output_atomic_numbers")
+    if raw_numbers is not None and (
+        not isinstance(raw_numbers, list)
+        or not all(
+            isinstance(value, int) and not isinstance(value, bool)
+            for value in raw_numbers
+        )
+    ):
+        raise DFTParseError(f"{path}: invalid output_atomic_numbers")
+    return validate_atom_order(
+        expected_structure=structure,
+        source_indices=values,
+        output_atomic_numbers=(
+            [int(value) for value in raw_numbers]
+            if raw_numbers is not None
+            else None
+        ),
+        path=path,
+    )
 
 
 def _requested_targets(root: Path) -> set[str]:
     path = root / "spinham_ml_calculation.json"
     if not path.exists():
         return {"efg"}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            raise TypeError
-        raw = data["targets"]
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
-        raise DFTParseError(f"{path}: malformed ORCA target metadata") from exc
-    if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
-        raise DFTParseError(f"{path}: targets must be a string list")
-    targets = set(raw)
-    unsupported = targets - {"efg"}
-    if unsupported:
-        raise DFTParseError(f"{path}: unsupported ORCA targets: {sorted(unsupported)}")
-    return targets
+    data = read_backend_metadata(path)
+    return set(
+        validate_backend_metadata(
+            data,
+            path=path,
+            backend="orca",
+            target_contracts=_TARGET_CONTRACTS,
+        )
+    )

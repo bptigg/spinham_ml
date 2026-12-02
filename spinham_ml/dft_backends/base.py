@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 from abc import ABC, abstractmethod
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +49,230 @@ class DFTConfigError(DFTBackendError):
 
 class DFTParseError(DFTBackendError):
     """Raised when a required output block cannot be parsed."""
+
+
+class BackendCapabilityStatus(str, Enum):
+    """Evidence-backed status of a backend target."""
+
+    IMPLEMENTED = "implemented"
+    PREPARED_UNSUPPORTED = "prepared_unsupported"
+    BLOCKED = "blocked"
+
+
+@dataclass(frozen=True)
+class BackendCapability:
+    """Public description of one backend/target combination."""
+
+    target: str
+    status: BackendCapabilityStatus
+    preparation_scope: str
+    parser_scope: str
+    reason: str
+    retained_output_requirements: tuple[str, ...] = ()
+    independent_reference_requirements: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.target.strip():
+            raise DFTConfigError("capability target must be non-empty")
+        if not all(
+            isinstance(item, str) and item.strip()
+            for item in (
+                *self.retained_output_requirements,
+                *self.independent_reference_requirements,
+            )
+        ):
+            raise DFTConfigError(
+                "capability evidence requirements must be non-empty strings"
+            )
+        try:
+            object.__setattr__(
+                self, "status", BackendCapabilityStatus(self.status)
+            )
+        except ValueError as exc:
+            raise DFTConfigError(f"invalid capability status {self.status!r}") from exc
+
+
+PARSER_FIXTURE_MANIFEST_VERSION = 1
+_REQUIRED_FIXTURE_PROVENANCE = (
+    "origin",
+    "authorization",
+    "review_status",
+)
+
+
+@dataclass(frozen=True)
+class ParserFixtureArtifact:
+    """One checksummed file referenced by a retained parser fixture manifest."""
+
+    path: str
+    sha256: str
+    role: str
+
+    def __post_init__(self) -> None:
+        if not all(
+            isinstance(value, str) for value in (self.path, self.sha256, self.role)
+        ):
+            raise DFTConfigError("fixture artifact fields must be strings")
+        if not self.path.strip() or Path(self.path).is_absolute():
+            raise DFTConfigError("fixture artifact path must be relative and non-empty")
+        if len(self.sha256) != 64:
+            raise DFTConfigError("fixture artifact sha256 must contain 64 characters")
+        try:
+            int(self.sha256, 16)
+        except ValueError as exc:
+            raise DFTConfigError("fixture artifact sha256 must be hexadecimal") from exc
+        if not self.role.strip():
+            raise DFTConfigError("fixture artifact role must be non-empty")
+
+    def to_dict(self) -> dict[str, str]:
+        """Return the versioned JSON representation."""
+        return {"path": self.path, "sha256": self.sha256.lower(), "role": self.role}
+
+    @classmethod
+    def from_dict(cls, value: object) -> ParserFixtureArtifact:
+        """Validate and construct an artifact from JSON data."""
+        if not isinstance(value, Mapping):
+            raise DFTConfigError("fixture artifact must be a mapping")
+        try:
+            raw_path = value["path"]
+            raw_sha256 = value["sha256"]
+            raw_role = value["role"]
+            if not all(
+                isinstance(item, str) for item in (raw_path, raw_sha256, raw_role)
+            ):
+                raise TypeError
+            return cls(
+                path=raw_path,
+                sha256=raw_sha256,
+                role=raw_role,
+            )
+        except KeyError as exc:
+            raise DFTConfigError(
+                f"fixture artifact is missing required field {exc.args[0]!r}"
+            ) from exc
+        except TypeError as exc:
+            raise DFTConfigError("fixture artifact fields must be strings") from exc
+
+
+@dataclass(frozen=True)
+class ParserFixtureManifest:
+    """Contract for later retained-output parser-corpus evidence."""
+
+    schema_version: int
+    backend: str
+    backend_version: str
+    target: str
+    outputs: tuple[ParserFixtureArtifact, ...]
+    independent_references: tuple[ParserFixtureArtifact, ...]
+    provenance: dict[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if (
+            not isinstance(self.schema_version, int)
+            or isinstance(self.schema_version, bool)
+        ):
+            raise DFTConfigError("fixture schema_version must be an integer")
+        if not all(
+            isinstance(value, str)
+            for value in (self.backend, self.backend_version, self.target)
+        ):
+            raise DFTConfigError("fixture identity fields must be strings")
+        if not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in self.provenance.items()
+        ):
+            raise DFTConfigError("fixture provenance keys and values must be strings")
+        if self.schema_version != PARSER_FIXTURE_MANIFEST_VERSION:
+            raise DFTConfigError(
+                f"unsupported parser fixture schema_version {self.schema_version!r}"
+            )
+        if not self.backend.strip() or not self.backend_version.strip():
+            raise DFTConfigError(
+                "fixture backend and backend_version must be non-empty"
+            )
+        if not self.target.strip():
+            raise DFTConfigError("fixture target must be non-empty")
+        if not self.outputs:
+            raise DFTConfigError("fixture manifest requires retained outputs")
+        if not self.independent_references:
+            raise DFTConfigError(
+                "fixture manifest requires independently checked references"
+            )
+        missing = [
+            key
+            for key in _REQUIRED_FIXTURE_PROVENANCE
+            if not isinstance(self.provenance.get(key), str)
+            or not self.provenance[key].strip()
+        ]
+        if missing:
+            raise DFTConfigError(
+                f"fixture provenance is missing required fields: {missing}"
+            )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable manifest."""
+        return {
+            "schema_version": self.schema_version,
+            "backend": self.backend,
+            "backend_version": self.backend_version,
+            "target": self.target,
+            "outputs": [artifact.to_dict() for artifact in self.outputs],
+            "independent_references": [
+                artifact.to_dict() for artifact in self.independent_references
+            ],
+            "provenance": dict(self.provenance),
+        }
+
+    @classmethod
+    def from_dict(cls, value: object) -> ParserFixtureManifest:
+        """Validate and construct a parser-corpus manifest."""
+        if not isinstance(value, Mapping):
+            raise DFTConfigError("parser fixture manifest must be a mapping")
+        try:
+            raw_outputs = value["outputs"]
+            raw_references = value["independent_references"]
+            provenance = value["provenance"]
+            schema_version = value["schema_version"]
+            backend = value["backend"]
+            backend_version = value["backend_version"]
+            target = value["target"]
+            if not isinstance(raw_outputs, list) or not isinstance(
+                raw_references, list
+            ):
+                raise TypeError
+            if not isinstance(provenance, Mapping):
+                raise TypeError
+            if (
+                not isinstance(schema_version, int)
+                or isinstance(schema_version, bool)
+                or not all(
+                    isinstance(item, str)
+                    for item in (backend, backend_version, target)
+                )
+                or not all(
+                    isinstance(key, str) and isinstance(item, str)
+                    for key, item in provenance.items()
+                )
+            ):
+                raise TypeError
+            return cls(
+                schema_version=schema_version,
+                backend=backend,
+                backend_version=backend_version,
+                target=target,
+                outputs=tuple(
+                    ParserFixtureArtifact.from_dict(item) for item in raw_outputs
+                ),
+                independent_references=tuple(
+                    ParserFixtureArtifact.from_dict(item)
+                    for item in raw_references
+                ),
+                provenance=dict(provenance),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            if isinstance(exc, DFTConfigError):
+                raise
+            raise DFTConfigError("malformed parser fixture manifest") from exc
 
 
 @dataclass(frozen=True)
@@ -195,6 +421,42 @@ class BaseDFTBackend(ABC):
     """Backend contract shared by periodic VASP and carved-cluster ORCA."""
 
     source: Source
+    capabilities: tuple[BackendCapability, ...] = ()
+
+    def capability(self, target: str) -> BackendCapability:
+        """Return the declared capability for a target."""
+        if not isinstance(target, str) or not target.strip():
+            raise DFTConfigError("target must be a non-empty string")
+        try:
+            return next(
+                capability
+                for capability in self.capabilities
+                if capability.target == target
+            )
+        except StopIteration as exc:
+            raise DFTConfigError(
+                f"{self.__class__.__name__} has no declared capability for "
+                f"target {target!r}"
+            ) from exc
+
+    def require_implemented_targets(
+        self,
+        targets: Sequence[str],
+        *,
+        operation: str,
+    ) -> set[str]:
+        """Reject unknown or non-implemented target requests."""
+        values = set(validate_tensor_targets(targets))
+        for target in sorted(values):
+            capability = self.capability(target)
+            if capability.status is not BackendCapabilityStatus.IMPLEMENTED:
+                backend = self.__class__.__name__.removesuffix("Backend").upper()
+                raise DFTConfigError(
+                    f"unsupported {backend} tensor target {target!r} "
+                    f"({capability.status.value}) for {operation}: "
+                    f"{capability.reason}"
+                )
+        return values
 
     @abstractmethod
     def prepare_calculation(
@@ -226,3 +488,101 @@ def write_json_atomic(path: Path, data: dict[str, Any]) -> None:
         json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     temporary.replace(path)
+
+
+def validate_tensor_targets(targets: object) -> tuple[str, ...]:
+    """Validate a backend target sequence without assigning support."""
+    if not isinstance(targets, tuple) or not all(
+        isinstance(target, str) and target for target in targets
+    ):
+        raise DFTConfigError("compute_tensors must be a tuple of non-empty strings")
+    return targets
+
+
+def read_backend_metadata(path: Path) -> dict[str, Any]:
+    """Read and validate a calculation metadata mapping."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise DFTParseError(f"{path}: backend metadata is missing") from exc
+    except json.JSONDecodeError as exc:
+        raise DFTParseError(f"{path}: malformed backend metadata") from exc
+    if not isinstance(data, dict):
+        raise DFTParseError(f"{path}: malformed backend metadata")
+    return data
+
+
+def validate_backend_metadata(
+    data: Mapping[str, Any],
+    *,
+    path: Path,
+    backend: str,
+    target_contracts: Mapping[str, str],
+) -> tuple[str, ...]:
+    """Validate optional version, backend, units, and requested-target fields."""
+    version = data.get("manifest_version")
+    if version is not None and version != 1:
+        raise DFTParseError(
+            f"{path}: unsupported calculation manifest_version {version!r}"
+        )
+    backend_value = data.get("backend")
+    if backend_value is not None and backend_value != backend:
+        raise DFTParseError(
+            f"{path}: backend mismatch: expected {backend!r}, got {backend_value!r}"
+        )
+    raw_targets = data.get("targets")
+    if not isinstance(raw_targets, list) or not all(
+        isinstance(target, str) for target in raw_targets
+    ):
+        raise DFTParseError(f"{path}: targets must be a string list")
+    targets = tuple(raw_targets)
+    contracts = data.get("target_contracts")
+    if contracts is not None and not isinstance(contracts, Mapping):
+        raise DFTParseError(f"{path}: target_contracts must be a mapping")
+    unsupported = [target for target in targets if target not in target_contracts]
+    if unsupported:
+        raise DFTParseError(
+            f"{path}: unsupported {backend.upper()} targets: {unsupported}"
+        )
+    for target in targets:
+        if contracts is not None and contracts.get(target) != target_contracts[target]:
+            raise DFTParseError(
+                f"{path}: unit/convention mismatch for target {target!r}"
+            )
+    return targets
+
+
+def validate_atom_order(
+    *,
+    expected_structure: StructureData,
+    source_indices: Sequence[int | None],
+    output_atomic_numbers: Sequence[int] | None,
+    path: Path,
+) -> tuple[int | None, ...]:
+    """Validate output-to-source atom mapping and optional species order."""
+    atom_count = expected_structure.atomic_numbers.size
+    unique_sources = {index for index in source_indices if index is not None}
+    if not source_indices or len(unique_sources) != sum(
+        index is not None for index in source_indices
+    ):
+        raise DFTParseError(f"{path}: source atom mapping must contain unique atoms")
+    result: tuple[int | None, ...] = tuple(source_indices)
+    for source_index in result:
+        if source_index is not None and not 0 <= source_index < atom_count:
+            raise DFTParseError(f"{path}: invalid source atom index {source_index!r}")
+    if output_atomic_numbers is not None:
+        if len(output_atomic_numbers) != len(result):
+            raise DFTParseError(
+                f"{path}: output atomic-number count does not match atom mapping"
+            )
+        for output_number, source_index in zip(
+            output_atomic_numbers, result, strict=True
+        ):
+            if source_index is not None and int(output_number) != int(
+                expected_structure.atomic_numbers[source_index]
+            ):
+                raise DFTParseError(
+                    f"{path}: species-order mismatch at output atom "
+                    f"{result.index(source_index) + 1}"
+                )
+    return result

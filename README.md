@@ -6,6 +6,9 @@ optional low-fidelity DFT priors.
 
 For the reconciled project status and the sequenced exit plan for Phase 1, see
 [PHASE1_NEXT_STEPS.md](PHASE1_NEXT_STEPS.md).
+For the dependency-ordered work that can proceed without DFT software or
+production calibration, see
+[OFFLINE_SAFE_WORK_PLAN.md](OFFLINE_SAFE_WORK_PLAN.md).
 
 Scientific and production references:
 
@@ -79,16 +82,32 @@ prerequisites are documented in
 
 `NormConformalCalibration` provides isolated calibration plumbing for the
 reviewed Frobenius-norm approach. It requires explicit coverage, spread floor,
-minimum-sample, model-fingerprint, mode, unit, and reduction inputs rather than
-choosing defaults. It can return calibrated accept/trigger decisions or
-`human_review` for unsupported strata, but it is intentionally not connected
-to the job orchestrator or production DFT submission.
+minimum-sample, frozen-corpus identifier and fingerprint, defect-family
+identifier, model fingerprint, mode, unit, and reduction inputs rather than
+choosing defaults. Duplicate
+families are rejected, and calibration artifacts retain both raw sample and
+independent-family counts. Multi-target marginal decisions can be combined
+with a fail-closed Bonferroni bound through `combine_calibration_decisions`.
+It can return calibrated accept/trigger decisions or `human_review` for
+unsupported strata, but it is intentionally not connected to the job
+orchestrator or production DFT submission.
 
 The editable
 [calibration policy questionnaire](configs/calibration_policy_questionnaire.yaml)
-contains a description beside every unanswered Tier-H value. Copy or edit it
+and the supplied
+[Phase-1 conformal calibration policy study](Spinhamml%20Conformal%20Calibration%20Policy%20Study.md),
+plus the
+[Tier H calibration-policy review](docs/calibration_policy_tier_h_review.md),
+contain policy decisions and review findings. Copy or edit the questionnaire
 without code changes, then use `load_calibration_policy` for one target/mode or
-`unanswered_calibration_questions` to list every remaining answer. The default
+`unanswered_calibration_questions` to list every remaining answer. Questionnaire
+version 2 adds a `policy_contract` (frozen corpus, family identity, OOD grammar,
+joint-decision rule), per-target `data_contract` sections (ZFS label source,
+isotope routing, EFG/spin-strain fixture checks), and per-mode
+`stratum_dimensions`, structured `ood_rule`, and `heldout_validation` fields.
+All remain unanswered Tier H decisions; the loader validates the structured
+rule (including `missing_data_behavior: human_review`) and folds every answer
+into the policy fingerprint. The default
 file deliberately stays at `review_status: awaiting_tier_h`; a usable policy
 cannot be loaded until that value is explicitly changed to `approved`.
 

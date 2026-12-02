@@ -7,8 +7,11 @@ if TYPE_CHECKING:
         CalibrationDecision,
         CalibrationError,
         CalibrationSample,
+        JointCalibrationDecision,
         NormBound,
         NormConformalCalibration,
+        combine_calibration_decisions,
+        validate_family_partitions,
     )
     from .calibration_policy import (
         CalibrationPolicy,
@@ -30,13 +33,16 @@ __all__ = [
     "CalibrationSample",
     "InferenceError",
     "InferencePredictor",
+    "JointCalibrationDecision",
     "NormBound",
     "NormConformalCalibration",
     "SpinHamInference",
+    "combine_calibration_decisions",
     "load_calibration_policy",
     "load_inference_predictor",
     "save_prediction_artifact",
     "unanswered_calibration_questions",
+    "validate_family_partitions",
 ]
 
 
@@ -51,7 +57,15 @@ def __getattr__(name: str) -> Any:
         from . import calibration_policy
 
         return getattr(calibration_policy, name)
-    if name.startswith("Calibration") or name.startswith("Norm"):
+    if (
+        name.startswith("Calibration")
+        or name.startswith("Norm")
+        or name in {
+            "JointCalibrationDecision",
+            "combine_calibration_decisions",
+            "validate_family_partitions",
+        }
+    ):
         from . import calibration
 
         return getattr(calibration, name)

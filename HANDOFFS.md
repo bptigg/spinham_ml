@@ -1437,3 +1437,317 @@ substitute a Tier L model for a Tier H task.
      criterion, strain amplitudes, and DSO routing values approved as written?
   3. Which properties require benchmark cross-validation with WIEN2k, Elk,
      CASTEP, or another all-electron/GIPAW backend?
+
+## 2026-12-02: Conformal calibration policy PDF conversion
+
+- **Task:** Convert the supplied conformal calibration policy PDF to a
+  repository Markdown reference.
+- **Agent tier:** Tier L mechanical document conversion.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Added `Spinhamml Conformal Calibration Policy Study.md` with direct text
+    extraction of all 11 PDF pages.
+  - Linked the Markdown conversion from `README.md`.
+- **Files changed:** `Spinhamml Conformal Calibration Policy Study.md`,
+  `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** The Markdown is a direct conversion
+  of the supplied PDF and does not independently validate or approve the
+  policy values. The PDF's `awaiting_tier_h` status remains preserved as source
+  text and has not been interpreted as repository approval.
+- **Tests run and results:**
+  - Confirmed the source PDF has 11 pages and the Markdown contains 858 lines.
+  - Checked that the extraction contains no Unicode replacement characters.
+  - `git diff --check`: passed.
+- **Tests not run / why:** Documentation-only task; no source code changed.
+- **Known risks:** Layout-preserving extraction does not rebuild every visual
+  table or equation as a rich Markdown table or LaTeX expression. The PDF
+  remains the visual source artifact.
+- **Blocked by:** Tier H approval is still required for the policy values and
+  stratum/OOD specifications; this conversion is not approval.
+- **Recommended next task:** Have Tier H review and reconcile the policy study
+  against `configs/calibration_policy_questionnaire.yaml`, then integrate only
+  approved values.
+- **Required next-agent tier:** Tier H for scientific policy review; Tier M for
+  questionnaire integration after approval.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H;
+  MAI Code 2 or GPT-6.1 Terra for Tier M.
+- **Fallback next model:** GPT-6.1 Terra for integration; another capable Tier
+  H scientific model for review.
+- **Escalation questions for Tier H:**
+  1. Do the concrete 56-field values in the study fully replace or reconcile
+     with every unanswered questionnaire field?
+  2. Are the stratum counts, tolerance floors, OOD guards, and grouped
+     defect-family assumptions approved exactly as written?
+
+## 2026-12-02: Tier H conformal calibration policy review
+
+- **Task:** Scientifically review the supplied conformal calibration policy
+  study and identify required revisions before questionnaire approval.
+- **Agent tier:** Tier H.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Reviewed the policy against `configs/calibration_policy_questionnaire.yaml`
+    and the normalized conformal implementation in
+    `spinham_ml/inference/calibration.py` and
+    `spinham_ml/inference/calibration_policy.py`.
+  - Did not change the questionnaire, approval status, tolerance values,
+    supported strata, or OOD predicates.
+- **Files changed:** `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** Review is based on the supplied
+  policy study, repository conventions, and implementation evidence only.
+  It does not independently validate cited DFT benchmarks or approve the
+  proposed numerical thresholds.
+- **Tests run and results:** Documentation-only review; no executable tests or
+  scientific calculations were run.
+- **Tests not run / why:** No real held-out DFT corpus or golden DFT labels
+  are available in the repository for empirical threshold validation.
+- **Known risks:**
+  - The proposed thresholds are unvalidated against a frozen independent
+    real-data calibration/test split.
+  - Host-plus-atom-count strata do not explicitly distinguish defect topology,
+    charge, spin state, or ligand/charge-compensation motif.
+  - Defect-family grouping is described operationally but is not enforceable
+    by the current calibration fit API.
+  - Several OOD predicates depend on metadata fields that the implementation
+    or parsers do not yet expose and verify.
+  - The policy's heavy-element ZFS gate does not itself reject a spin-spin-only
+    or otherwise incomplete ZFS label source.
+- **Blocked by:** Real frozen held-out labels, verified parser metadata,
+  and explicit Tier H approval of the revised stratum and OOD definitions.
+- **Recommended next task:** Revise the policy for empirical validation,
+  structured OOD metadata, defect-family grouping, and a complete ZFS label
+  convention; then submit it for independent Tier R adjudication.
+- **Required next-agent tier:** Tier H for policy revision, then Tier R for
+  independent verification.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H;
+  a heavy model different from the reviewer for Tier R.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5 for Tier H;
+  GPT-6.1 Sol or another heavy scientific model for Tier R.
+- **Escalation questions for Tier H:**
+  1. Should supported strata include defect family, charge, spin state, and
+     chemical-site/substructure features in addition to host and atom count?
+  2. Which ZFS label source/contribution is approved for each supported
+     defect class, and should incomplete LDMATRIX spin-spin labels be
+     explicitly rejected?
+  3. What is the empirical held-out minimum sample target for each revised
+     stratum, and can the 25-sample spin-strain settings survive a beta-tail
+     risk assessment?
+  4. Should OOD support predicates be machine-readable structured rules rather
+     than free-text strings?
+
+## 2026-12-02: Tier H review export
+
+- **Task:** Export the Tier H conformal calibration policy findings into a
+  standalone repository review document and identify next steps.
+- **Agent tier:** Tier M documentation integration of the Tier H review.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Added `docs/calibration_policy_tier_h_review.md`.
+  - Linked the standalone review from `README.md`.
+  - Preserved every numeric and policy value in `awaiting_tier_h` state.
+- **Files changed:** `docs/calibration_policy_tier_h_review.md`, `README.md`,
+  and `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** The exported document contains the
+  Tier H findings above. It does not approve or independently validate any
+  policy threshold.
+- **Tests run and results:** `git diff --check` passed for the export.
+- **Tests not run / why:** Documentation-only export; no real DFT data or
+  production policy implementation was changed.
+- **Known risks:** The review remains a pre-approval specification. Empirical
+  validation requires external real-data and retained parser-fixture work.
+- **Blocked by:** Frozen real data, verified parser metadata, Tier H decisions,
+  and independent Tier R adjudication.
+- **Recommended next task:** Resolve the stratum, ZFS, isotope, spin-strain,
+  OOD, and held-out-corpus decisions; revise the questionnaire; then begin
+  frozen-corpus validation.
+- **Required next-agent tier:** Tier H for scientific decisions, then Tier R
+  for independent review.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H;
+  a heavy model different from the Tier H reviewer for Tier R.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5 for Tier H;
+  GPT-6.1 Sol or another heavy scientific model for Tier R.
+- **Escalation questions for Tier H:**
+  1. Which stratum dimensions are required beyond host and atom count?
+  2. Which ZFS label contributions and backends are approved for each family?
+  3. Are isotope-normalized hyperfine thresholds sufficient for Phase 1?
+  4. Is 25 independent defect families sufficient for spin strain, or should the
+     policy require 40 or wait for empirical evidence?
+  5. Should structured OOD rules replace or supplement free-text fields?
+  6. Which frozen held-out population defines scientific approval?
+
+## 2026-12-02: Tier M calibration contract hardening
+
+- **Task:** Implement only the executable safeguards from the Tier H
+  calibration-policy review that do not select scientific policy values.
+- **Agent tier:** Tier M integration from the Tier H review.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Required immutable `family_id` values on every calibration sample and
+    rejected duplicate defect families globally within a calibration fit.
+  - Added frozen-corpus identifiers and fingerprints, policy fingerprints, and
+    model/task/mode/unit compatibility checks to version-2 calibration
+    artifacts.
+  - Persisted raw record counts, independent-family counts, and family IDs per
+    stratum. Added a partition-level helper to reject family leakage among
+    calibration, threshold-selection, and independent-test populations.
+  - Enforced the finite-sample `ceil(1/alpha)-1` minimum both while loading a
+    policy and while validating a saved artifact.
+  - Added fail-closed joint marginal decisions using a Bonferroni joint-alpha
+    bound; an unsupported marginal target routes the simultaneous decision to
+    `human_review`.
+  - Kept the questionnaire and all scientific thresholds, strata, OOD rules,
+    and approval state unchanged.
+- **Files changed:** `spinham_ml/inference/calibration.py`,
+  `spinham_ml/inference/calibration_policy.py`,
+  `spinham_ml/inference/__init__.py`, `tests/test_calibration.py`, `README.md`,
+  and `HANDOFFS.md`.
+- **Public API added/changed:** `CalibrationSample` now requires `family_id`;
+  calibration fitting requires frozen-corpus and policy fingerprints;
+  calibration artifacts use version 2. Added `JointCalibrationDecision`,
+  `combine_calibration_decisions`, `validate_family_partitions`, and
+  `CalibrationPolicy.fingerprint`.
+- **Scientific assumptions and references:** No threshold, supported stratum,
+  ZFS contribution, isotope routing, spin-strain minimum, or OOD predicate was
+  selected or approved. Independent-family identity remains an explicit input;
+  its scientific construction is not inferred.
+- **Tests run and results:**
+  - Focused calibration suite: 15 passed.
+  - Full suite: 157 passed, with two unrelated Torch/Python 3.14 deprecation
+    warnings.
+  - Ruff: passed.
+  - Pylance diagnostics for the changed Python files: none.
+  - `git diff --check`: passed.
+- **Tests not run / why:** No frozen real DFT corpus or parser-provenance corpus
+  exists for empirical coverage, isotope, backend-label, or strain validation.
+- **Known risks:** Questionnaire OOD predicates are still free-text and
+  parser/canonical-record metadata is not yet sufficient to evaluate the
+  Tier H-required ZFS, hyperfine, EFG, and strain support rules. Artifact
+  fingerprints prove binding, not scientific suitability.
+- **Blocked by:** Tier H decisions for structured OOD inputs/versioning,
+  approved family/stratum construction, target label sources, isotope routing,
+  and frozen corpus selection; retained real parser fixtures and held-out data.
+- **Recommended next task:** Tier H should revise the questionnaire into an
+  approved structured OOD and provenance contract. Tier M can then wire the
+  machine-readable rules to calibration and canonical records, followed by
+  frozen-corpus integration tests.
+- **Required next-agent tier:** Tier H for the remaining scientific data
+  contract; Tier M for integration after approval; Tier R before approval is
+  claimed.
+- **Escalation questions for Tier H:**
+  1. What exact fields and deterministic versioned rule grammar define each OOD
+     predicate, and which missing fields are fatal?
+  2. Which immutable family identifier source is canonical across rattles,
+     strains, charges, and fidelity pairs?
+  3. Which metadata schema identifies ZFS contribution, EFG backend settings,
+     and hyperfine isotope/convention provenance?
+
+## 2026-12-02: Tier M questionnaire v2 revision
+
+- **Task:** Revise `configs/calibration_policy_questionnaire.yaml` into the
+  structured provenance/OOD contract requested by the Tier H review, without
+  selecting any scientific value.
+- **Agent tier:** Tier M structural revision; scientific content remains Tier H.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Bumped the questionnaire to version 2. Added `policy_contract` (policy
+    ID/version, approval record, frozen corpus and partitions, family
+    identity, OOD grammar version and fatal-missing metadata, joint-decision
+    rule).
+  - Added per-target `data_contract` sections: ZFS label source/metadata/
+    incomplete-label policy/heavy-element gate tied to label source; hyperfine
+    convention, H/F isotope routing, physical-tolerance report and fixture
+    checks; EFG nuclei/metadata/fixture checks; spin-strain sweep,
+    convergence/linearity and rank-4 symmetry checks.
+  - Added per-mode `stratum_dimensions`, a structured `ood_rule`, and
+    `heldout_validation`; kept free-text `ood_support_test` as a reviewer
+    narrative (supplement, pending Tier H question 5). Clarified that
+    `minimum_samples` counts independent families.
+  - The loader now requires all contract answers, validates `ood_rule`
+    (rule_id, rule_version, required_inputs, unique-ID checks,
+    `missing_data_behavior == human_review`) and `heldout_validation`, and
+    includes every contract answer in `CalibrationPolicy.fingerprint`.
+  - All values remain `null`/`[]` and `review_status` stays `awaiting_tier_h`;
+    the proposed numbers in the policy study were not copied in.
+- **Files changed:** `configs/calibration_policy_questionnaire.yaml`,
+  `spinham_ml/inference/calibration_policy.py`, `tests/test_calibration.py`,
+  `README.md`, `PHASE1_NEXT_STEPS.md`,
+  `docs/calibration_policy_tier_h_review.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** `QUESTIONNAIRE_VERSION` is 2 (version-1 files
+  are rejected). `CalibrationPolicy` gains `stratum_dimensions`, `ood_rule`,
+  `heldout_validation`, and `contract`; fingerprints change accordingly.
+- **Scientific assumptions and references:** Structure follows the Tier H
+  review findings 1-9. The `human_review` missing-data rule is the review's
+  required fail-closed behavior. No threshold, stratum, or rule was approved.
+- **Tests run and results:** `tests/test_calibration.py` 20 passed; full suite
+  162 passed (3 unrelated warnings); ruff passed. CLI reports 106 unanswered
+  items.
+- **Tests not run / why:** No frozen real DFT corpus exists; the structured OOD
+  rules are validated for shape only and are not yet evaluated against records.
+- **Known risks:** `ood_rule.checks[].rule` is still a free-form string until
+  Tier H fixes the grammar; contract values are fingerprinted, not enforced
+  against parsers or canonical records.
+- **Blocked by:** Tier H answers for all 105 values, frozen held-out corpus,
+  verified parser metadata, and Tier R adjudication.
+- **Recommended next task:** Tier H answers the questionnaire (starting with
+  `policy_contract` and the ZFS/hyperfine `data_contract`), then Tier M wires
+  the structured OOD rules and label-provenance checks to canonical records.
+- **Required next-agent tier:** Tier H, then Tier M integration, then Tier R.
+- **Recommended next model:** Claude Sonnet 5.5 or GPT-6.1 Sol for Tier H.
+- **Fallback next model:** GPT-6.1 Terra for Tier H; MAI Code 2 for Tier M.
+- **Escalation questions for Tier H:** Same six questions as the Tier H review
+  export, plus: what is the deterministic expression grammar for
+  `ood_rule.checks[].rule`?
+
+## 2026-12-02: Offline-safe Phase-1 execution plan
+
+- **Task:** Consolidate all work that is safe to execute without DFT software
+  or approved production calibration, sequence it, and link it from the main
+  Phase-1 roadmap.
+- **Agent tier:** Tier M documentation and integration planning.
+- **Agent model:** Copilot SDK model; exact model ID not exposed.
+- **Completed:**
+  - Added `OFFLINE_SAFE_WORK_PLAN.md` with eight dependency-ordered work
+    packages covering baseline audit, synthetic end-to-end data, dry-run CLI,
+    calibration-plumbing tests, mocked lifecycle hardening, existing-fixture
+    parser contracts, packaging/CI compatibility, and independent offline
+    review.
+  - Added a review-gated preparation matrix for structure equivalence, isotope
+    metadata, backend routing, OOD inputs, and host loading.
+  - Linked the offline plan from `PHASE1_NEXT_STEPS.md` and `README.md`.
+  - Explicitly separated the software/offline gate from real-data Phase-1
+    scientific completion.
+- **Files changed:** `OFFLINE_SAFE_WORK_PLAN.md`, `PHASE1_NEXT_STEPS.md`,
+  `README.md`, and `HANDOFFS.md`.
+- **Public API added/changed:** None; this is an executable work plan only.
+- **Scientific assumptions and references:** No calibration value, backend
+  convention, structure-equivalence rule, isotope migration, host structure,
+  or parser-format interpretation was approved. Proposed scientific work is
+  restricted to preparation and review inputs until the corresponding Tier H
+  gate is closed.
+- **Tests run and results:** Documentation-only change; Markdown references and
+  formatting checked with `git diff --check`.
+- **Tests not run / why:** No executable source was changed. Existing full-test
+  and package-acceptance runs are WP0 requirements, not claimed as part of this
+  planning change.
+- **Known risks:**
+  - The current worktree remains substantially uncommitted, so the plan starts
+    with baseline audit rather than treating the current checkout as a
+    reproducible release.
+  - A successful offline package does not close real parser-corpus,
+    calibration, real-corpus training, or live-provider gates.
+- **Blocked by:** WP0 should be completed before substantial implementation so
+  current changes are reviewed and anchored reproducibly.
+- **Recommended next task:** Execute WP0, then start WP1 (deterministic synthetic
+  corpus) and WP4 (mocked lifecycle hardening) as parallel Tier M packages.
+- **Required next-agent tier:** Tier M for WP0/WP1/WP4 implementation; Tier R for
+  the baseline and final offline reviews.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex for Tier M;
+  an independent heavy model for Tier R.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5 for integration;
+  GPT-6.1 Sol or another heavy scientific model for independent review.
+- **Escalation questions for Tier H:** None before WP0/WP1 begin. Structure
+  equivalence, isotope identity, backend routing, and calibration grammar remain
+  review-gated preparation rather than immediate implementation assumptions.

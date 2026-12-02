@@ -71,15 +71,15 @@ On 2026-12-01 in the configured Python 3.14 environment:
 
 - Full test suite: **153 passed**.
 - Ruff: **all checks passed**.
-- `spinham-ml calibration-policy`: **57 unanswered values**, including the
-  required approval state.
+- `spinham-ml calibration-policy`: **106 unanswered values** (questionnaire
+  version 2), including the required approval state.
 - The working tree contains substantial uncommitted implementation work, so
   validation in the current checkout must not be confused with a reproducible
   committed release.
 
 ### Remaining blockers
 
-1. The calibration questionnaire is awaiting 57 Tier-H/owner answers.
+1. The calibration questionnaire is awaiting 106 Tier-H/owner answers.
 2. No real high-fidelity held-out calibration labels are established.
 3. The T3 parser corpus contains representative fixtures, not complete
    retained outputs from multiple real VASP/ORCA releases.
@@ -318,7 +318,7 @@ production decisions until all scientific inputs are supplied.
 
 **Actions:**
 
-1. Fill all 57 unresolved paths reported by:
+1. Fill all 106 unresolved paths reported by:
 
    ```bash
    spinham-ml calibration-policy \
@@ -874,3 +874,11 @@ synthetic end-to-end dataset, because it does not require DFT access or policy
 approval. Do not connect the calibrator to job submission until Step 4 is
 approved and Step 6 is independently reviewed. Do not describe Phase 1 as
 complete until the real-data Stage 1A/1B/1C model gate in Step 14 is met.
+
+For a complete, dependency-ordered package of work that is safe to execute
+without DFT software or production calibration, see
+[OFFLINE_SAFE_WORK_PLAN.md](OFFLINE_SAFE_WORK_PLAN.md). That plan advances the
+software/offline gate through a reproducible baseline, deterministic synthetic
+corpus, dry-run CLI, mocked lifecycle hardening, packaging/CI acceptance, and
+independent offline review. It deliberately does not count synthetic plumbing
+as scientific validation or Phase-1 completion.

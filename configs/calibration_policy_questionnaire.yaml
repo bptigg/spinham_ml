@@ -1,15 +1,119 @@
-questionnaire_version: 1
+questionnaire_version: 2
 review_status:
   description: >-
     Approval gate for using these values. Keep "awaiting_tier_h" while
-    collecting answers. Change to "approved" only after Tier H/owner approval;
-    loading a usable policy rejects every other value.
+    collecting answers. Change to "approved" only after Tier H/owner approval
+    and independent Tier R adjudication; loading a usable policy rejects every
+    other value. Every `value: null` below is an open Tier H/owner decision;
+    no scientific default is supplied by this file.
   value: awaiting_tier_h
+
+# Answer format: every leaf is a mapping with `description` and `value`.
+# `value` is unanswered when null, "", [], or {}. Structured answers
+# (ood_rule, heldout_validation, and mapping/list values) are validated by
+# load_calibration_policy; their required keys are listed in the description.
+
+policy_contract:
+  policy_id:
+    description: >-
+      Stable identifier of this policy (for example a short slug). Persisted
+      with every calibration artifact through the policy fingerprint.
+    value: null
+  policy_version:
+    description: >-
+      Integer version of the approved policy. Increment on any change to a
+      threshold, stratum, supported stratum, OOD rule, or label contract.
+    value: null
+  approval_record:
+    description: >-
+      Mapping with keys approver, review_tier, review_model, date, rationale,
+      and evidence (list of references). Records who approved the policy and
+      on what evidence; it is not a substitute for held-out validation.
+    value: null
+  frozen_corpus:
+    corpus_id:
+      description: >-
+        Identifier of the frozen real-DFT corpus that defines scientific
+        approval. Must equal the corpus_id passed to calibration fitting.
+      value: null
+    population_description:
+      description: >-
+        Hosts, defect families, charge/spin states, DFT functional, backends,
+        and software versions that the frozen corpus covers. Anything outside
+        this population is out of support.
+      value: null
+    partitions:
+      description: >-
+        Mapping with keys calibration, threshold_selection, and
+        independent_test. Each value states how that population was selected
+        and frozen (for example manifest path and fingerprint). Partitions
+        must share no defect family.
+      value: null
+  family_identity:
+    id_source:
+      description: >-
+        Canonical rule that derives the immutable family_id of a calibration
+        sample. It must give the same family_id to rattled, strained, charged,
+        and fidelity-paired copies of one defect in one parent structure, and
+        distinct IDs to chemically distinct defects.
+      value: null
+    required_family_dimensions:
+      description: >-
+        List of attributes that distinguish families (for example defect
+        topology, charge, spin multiplicity, ligand/charge-compensation motif,
+        parent structure).
+      value: null
+  ood_rule_grammar:
+    grammar_version:
+      description: >-
+        Integer version of the deterministic structured-rule vocabulary used
+        by every ood_rule below. Changing the vocabulary requires a new
+        version.
+      value: null
+    fatal_missing_metadata:
+      description: >-
+        List of metadata field names whose absence is fatal. A record missing
+        any of them must route to human_review, never automatic acceptance.
+      value: null
+  joint_decision:
+    simultaneous_export_rule:
+      description: >-
+        Rule for exporting several targets at once. State whether one
+        unsupported or fallback target forces human_review for the whole
+        record, and which Bonferroni joint alpha bound is reported. Marginal
+        per-target coverage must not be described as a joint guarantee.
+      value: null
 
 targets:
   zfs_D_matrix:
     unit: MHz
     reduction: frobenius
+    data_contract:
+      approved_label_sources:
+        description: >-
+          Mapping from each supported host/defect family to its approved ZFS
+          label contribution: DSS, DSO, or DSS+DSO. Spin-spin-only labels
+          (such as VASP LDMATRIX) must not be accepted where spin-orbit
+          contributions are required.
+        value: null
+      required_label_metadata:
+        description: >-
+          List of metadata fields every ZFS label must carry, for example
+          method/functional, backend and version, charge, spin multiplicity,
+          spin contamination, and collinear/non-collinear setting.
+        value: null
+      incomplete_label_policy:
+        description: >-
+          Rule that rejects incomplete or source-mismatched ZFS labels
+          (label contribution differs from approved_label_sources, missing
+          metadata, or spin contamination above an approved limit).
+        value: null
+      heavy_element_gate:
+        description: >-
+          Mapping with keys max_atomic_number and applies_to_label_sources.
+          The atomic-number gate must be tied to the approved label source
+          rather than applied globally.
+        value: null
     modes:
       geometry_only:
         alpha:
@@ -27,9 +131,10 @@ targets:
           value: null
         minimum_samples:
           description: >-
-            Minimum grouped calibration records required in every stratum for
-            this target and mode. It must be at least ceil(1/alpha)-1, and may
-            be set higher for quantile stability.
+            Minimum independent defect families (one calibration sample per
+            family) required in every stratum for this target and mode. It
+            must be at least ceil(1/alpha)-1, and may be set higher for
+            quantile stability.
           value: null
         tolerance:
           description: >-
@@ -38,9 +143,16 @@ targets:
           value: null
         stratum_definition:
           description: >-
-            Rule that maps a structure to a calibration stratum, including
-            atom-count bins and any host/domain feature. Use a reproducible
-            string such as "host:atom_count_bin".
+            Human-readable rule that maps a structure to a calibration
+            stratum. It must agree with stratum_dimensions and produce the
+            stratum IDs used in supported_strata.
+          value: null
+        stratum_dimensions:
+          description: >-
+            Ordered list of attributes that compose the stratum ID, for
+            example host, atom-count bin, defect family/type, charge, spin
+            state, and chemical-site or ligand class. Prefer fewer defensible
+            dimensions over strata the frozen corpus cannot populate.
           value: null
         supported_strata:
           description: >-
@@ -49,9 +161,24 @@ targets:
           value: []
         ood_support_test:
           description: >-
-            Approved deterministic test for deciding whether a record is
-            outside the exchangeable calibration support. State the inputs,
-            thresholds, and pass/fail rule.
+            Human-readable narrative of the out-of-support test. The
+            structured ood_rule below is authoritative; this text supplements
+            it for reviewers.
+          value: null
+        ood_rule:
+          description: >-
+            Structured deterministic OOD rule. Mapping with keys rule_id
+            (string), rule_version (integer >= 1), required_inputs (non-empty
+            list of metadata field names), checks (non-empty list of mappings
+            with check_id and rule, including thresholds), and
+            missing_data_behavior (must be human_review).
+          value: null
+        heldout_validation:
+          description: >-
+            Mapping with keys minimum_independent_families_per_stratum
+            (integer >= 1, counted in the frozen independent_test partition)
+            and minimum_empirical_coverage (number in (0, 1]). Strata that
+            cannot meet these on frozen data must not be listed as supported.
           value: null
       prior_assisted:
         alpha:
@@ -67,8 +194,9 @@ targets:
           value: null
         minimum_samples:
           description: >-
-            Minimum grouped prior-assisted ZFS calibration records per
-            stratum, at least the finite-sample conformal floor.
+            Minimum independent defect families for prior-assisted ZFS
+            calibration per stratum, at least the finite-sample conformal
+            floor.
           value: null
         tolerance:
           description: >-
@@ -77,8 +205,13 @@ targets:
           value: null
         stratum_definition:
           description: >-
-            Reproducible stratum mapping for prior-assisted ZFS calibration,
-            including host/domain and atom-count treatment.
+            Human-readable stratum mapping for prior-assisted ZFS
+            calibration; must agree with stratum_dimensions.
+          value: null
+        stratum_dimensions:
+          description: >-
+            Ordered list of attributes that compose the prior-assisted ZFS
+            stratum ID.
           value: null
         supported_strata:
           description: >-
@@ -87,13 +220,50 @@ targets:
           value: []
         ood_support_test:
           description: >-
-            Deterministic out-of-support rule for prior-assisted ZFS
-            candidates, including all inputs and thresholds.
+            Human-readable narrative of the prior-assisted ZFS out-of-support
+            test; the structured ood_rule is authoritative.
+          value: null
+        ood_rule:
+          description: >-
+            Structured deterministic prior-assisted ZFS OOD rule (same keys as
+            geometry_only.ood_rule), including prior tensor symmetry,
+            tracelessness, and DFT-metadata checks.
+          value: null
+        heldout_validation:
+          description: >-
+            Mapping with keys minimum_independent_families_per_stratum and
+            minimum_empirical_coverage for prior-assisted ZFS on the frozen
+            independent_test partition.
           value: null
 
   hyperfine_elec:
     unit: MHz
     reduction: max_valid_atom
+    data_contract:
+      target_convention:
+        description: >-
+          Convention of the learned and calibrated hyperfine target, for
+          example the isotope-normalized A_tilde_I = A_I / g_n,I with signed
+          g_n. State how A_tot, A_1c, and A_dip are summed.
+        value: null
+      isotope_routing:
+        description: >-
+          Mapping from species or isotope class (at least H and F) to
+          same_policy, species_aware_strata, or human_review. Decides whether
+          the isotope-normalized thresholds suffice for Phase 1.
+        value: null
+      physical_tolerance_report:
+        description: >-
+          List of supported isotopes for which the equivalent physical nuclear
+          hyperfine tolerance (A_I = g_n,I * A_tilde_I tolerance, in MHz) must
+          be reported alongside the normalized tolerance.
+        value: null
+      required_fixture_checks:
+        description: >-
+          List of retained-fixture checks required before approval, for
+          example summation of A_tot + A_1c + A_dip, NGYROMAG and signed g_n
+          handling, atom-mask/valid_mask consistency, and non-collapsed spin.
+        value: null
     modes:
       geometry_only:
         alpha:
@@ -110,8 +280,9 @@ targets:
           value: null
         minimum_samples:
           description: >-
-            Minimum grouped geometry-only hyperfine calibration records in
-            each atom-count/domain stratum, at least the conformal hard floor.
+            Minimum independent defect families in each stratum for
+            geometry-only hyperfine calibration, at least the conformal hard
+            floor.
           value: null
         tolerance:
           description: >-
@@ -120,8 +291,14 @@ targets:
           value: null
         stratum_definition:
           description: >-
-            Reproducible hyperfine stratum rule. Include atom-count bins
-            because a maximum over atoms grows with atom count.
+            Human-readable hyperfine stratum rule. Include atom-count bins and
+            labelled-site-count bins because a maximum over atoms grows with
+            atom count.
+          value: null
+        stratum_dimensions:
+          description: >-
+            Ordered list of attributes that compose the geometry-only
+            hyperfine stratum ID, including labelled-atom-count bin.
           value: null
         supported_strata:
           description: >-
@@ -131,8 +308,20 @@ targets:
           value: []
         ood_support_test:
           description: >-
-            Deterministic domain-support test for geometry-only hyperfine
-            records, accounting for host, atom count, and label availability.
+            Human-readable narrative of the geometry-only hyperfine
+            out-of-support test; the structured ood_rule is authoritative.
+          value: null
+        ood_rule:
+          description: >-
+            Structured deterministic geometry-only hyperfine OOD rule (keys as
+            in zfs_D_matrix geometry_only.ood_rule), accounting for host, atom
+            count, label availability, and isotope routing.
+          value: null
+        heldout_validation:
+          description: >-
+            Mapping with keys minimum_independent_families_per_stratum and
+            minimum_empirical_coverage for the frozen independent_test
+            partition, estimated on the maximum labelled-atom score.
           value: null
       prior_assisted:
         alpha:
@@ -147,8 +336,9 @@ targets:
           value: null
         minimum_samples:
           description: >-
-            Minimum grouped prior-assisted hyperfine calibration records in
-            every stratum, at least the finite-sample hard floor.
+            Minimum independent defect families in every stratum for
+            prior-assisted hyperfine calibration, at least the finite-sample
+            hard floor.
           value: null
         tolerance:
           description: >-
@@ -157,8 +347,13 @@ targets:
           value: null
         stratum_definition:
           description: >-
-            Reproducible prior-assisted hyperfine stratum mapping, including
-            atom-count bins and domain/host features.
+            Human-readable prior-assisted hyperfine stratum mapping, including
+            atom-count and labelled-site-count bins and domain/host features.
+          value: null
+        stratum_dimensions:
+          description: >-
+            Ordered list of attributes that compose the prior-assisted
+            hyperfine stratum ID.
           value: null
         supported_strata:
           description: >-
@@ -167,13 +362,41 @@ targets:
           value: []
         ood_support_test:
           description: >-
-            Deterministic out-of-support rule for prior-assisted hyperfine
-            candidates, including prior availability/convention checks.
+            Human-readable narrative of the prior-assisted hyperfine
+            out-of-support test; the structured ood_rule is authoritative.
+          value: null
+        ood_rule:
+          description: >-
+            Structured deterministic prior-assisted hyperfine OOD rule,
+            including prior availability and convention checks.
+          value: null
+        heldout_validation:
+          description: >-
+            Mapping with keys minimum_independent_families_per_stratum and
+            minimum_empirical_coverage for prior-assisted hyperfine on the
+            frozen independent_test partition.
           value: null
 
   efg_V_matrix:
     unit: V / m^2
     reduction: max_valid_atom
+    data_contract:
+      supported_nuclei:
+        description: >-
+          List of nuclei/species for which EFG calibration is supported.
+        value: null
+      required_label_metadata:
+        description: >-
+          List of metadata fields every EFG label must carry, for example
+          backend and version, LASPH, plane-wave cutoff, and unit-conversion
+          provenance.
+        value: null
+      required_fixture_checks:
+        description: >-
+          List of retained-fixture checks required before approval, for
+          example exact unit conversion, tensor symmetry and tracelessness,
+          valid_mask atom mapping, and cross-code consistency.
+        value: null
     modes:
       geometry_only:
         alpha:
@@ -188,8 +411,8 @@ targets:
           value: null
         minimum_samples:
           description: >-
-            Minimum grouped geometry-only EFG calibration records in every
-            atom-count/domain stratum.
+            Minimum independent defect families in every stratum for
+            geometry-only EFG calibration.
           value: null
         tolerance:
           description: >-
@@ -198,8 +421,13 @@ targets:
           value: null
         stratum_definition:
           description: >-
-            Reproducible geometry-only EFG stratum rule, including atom-count
-            bins and host/domain support.
+            Human-readable geometry-only EFG stratum rule, including
+            atom-count bins and host/domain support.
+          value: null
+        stratum_dimensions:
+          description: >-
+            Ordered list of attributes that compose the geometry-only EFG
+            stratum ID, including labelled-atom-count bin.
           value: null
         supported_strata:
           description: >-
@@ -208,7 +436,20 @@ targets:
           value: []
         ood_support_test:
           description: >-
-            Deterministic OOD/support test for geometry-only EFG candidates.
+            Human-readable narrative of the geometry-only EFG
+            out-of-support test; the structured ood_rule is authoritative.
+          value: null
+        ood_rule:
+          description: >-
+            Structured deterministic geometry-only EFG OOD rule (keys as in
+            zfs_D_matrix geometry_only.ood_rule), including required EFG
+            backend metadata.
+          value: null
+        heldout_validation:
+          description: >-
+            Mapping with keys minimum_independent_families_per_stratum and
+            minimum_empirical_coverage for the frozen independent_test
+            partition, estimated on the maximum labelled-atom score.
           value: null
       prior_assisted:
         alpha:
@@ -223,8 +464,9 @@ targets:
           value: null
         minimum_samples:
           description: >-
-            Minimum grouped prior-assisted EFG records in every stratum,
-            satisfying the finite-sample hard floor.
+            Minimum independent defect families in every stratum for
+            prior-assisted EFG calibration, satisfying the finite-sample hard
+            floor.
           value: null
         tolerance:
           description: >-
@@ -232,8 +474,13 @@ targets:
           value: null
         stratum_definition:
           description: >-
-            Reproducible prior-assisted EFG stratum mapping, including
+            Human-readable prior-assisted EFG stratum mapping, including
             atom-count and host/domain.
+          value: null
+        stratum_dimensions:
+          description: >-
+            Ordered list of attributes that compose the prior-assisted EFG
+            stratum ID.
           value: null
         supported_strata:
           description: >-
@@ -241,13 +488,44 @@ targets:
           value: []
         ood_support_test:
           description: >-
-            Deterministic out-of-support rule for prior-assisted EFG
-            candidates, including prior convention/availability checks.
+            Human-readable narrative of the prior-assisted EFG
+            out-of-support test; the structured ood_rule is authoritative.
+          value: null
+        ood_rule:
+          description: >-
+            Structured deterministic prior-assisted EFG OOD rule, including
+            prior convention and availability checks.
+          value: null
+        heldout_validation:
+          description: >-
+            Mapping with keys minimum_independent_families_per_stratum and
+            minimum_empirical_coverage for prior-assisted EFG on the frozen
+            independent_test partition.
           value: null
 
   spin_strain_M:
     unit: MHz / strain
     reduction: frobenius
+    data_contract:
+      strain_sweep:
+        description: >-
+          Mapping describing the approved strain sweep: strain components,
+          magnitudes, signs, and minimum number of converged strained runs per
+          parent family.
+        value: null
+      convergence_linearity_checks:
+        description: >-
+          Mapping of per-family checks required before a strained family is
+          calibrated, for example SCF convergence and a linear-fit quality
+          threshold. A single aggregate R^2 is not sufficient evidence for
+          every component.
+        value: null
+      tensor_symmetry_checks:
+        description: >-
+          List of strict Cartesian rank-4 checks, for example shape
+          (3,3,3,3), minor-pair symmetries, first-pair trace zero, and no
+          engineering/Voigt shear mixing.
+        value: null
     modes:
       geometry_only:
         alpha:
@@ -262,8 +540,9 @@ targets:
           value: null
         minimum_samples:
           description: >-
-            Minimum grouped geometry-only spin-strain calibration records in
-            every domain/atom-count stratum.
+            Minimum independent strained defect families in every stratum for
+            geometry-only spin-strain calibration. Justify against beta-tail
+            coverage risk; do not rely on sample economy alone.
           value: null
         tolerance:
           description: >-
@@ -272,8 +551,13 @@ targets:
           value: null
         stratum_definition:
           description: >-
-            Reproducible geometry-only spin-strain stratum rule, including
+            Human-readable geometry-only spin-strain stratum rule, including
             the relevant host/domain and strain population.
+          value: null
+        stratum_dimensions:
+          description: >-
+            Ordered list of attributes that compose the geometry-only
+            spin-strain stratum ID, including strain regime.
           value: null
         supported_strata:
           description: >-
@@ -281,9 +565,21 @@ targets:
           value: []
         ood_support_test:
           description: >-
-            Deterministic domain-support test for spin-strain calibration;
-            specify how strain/domain differences outside calibration are
-            detected.
+            Human-readable narrative of the geometry-only spin-strain
+            out-of-support test; the structured ood_rule is authoritative.
+          value: null
+        ood_rule:
+          description: >-
+            Structured deterministic geometry-only spin-strain OOD rule (keys
+            as in zfs_D_matrix geometry_only.ood_rule), specifying how
+            strain/domain differences outside calibration are detected.
+          value: null
+        heldout_validation:
+          description: >-
+            Mapping with keys minimum_independent_families_per_stratum and
+            minimum_empirical_coverage for the frozen independent_test
+            partition; must include sensitivity to sweep point selection and
+            strain sign.
           value: null
       prior_assisted:
         alpha:
@@ -298,8 +594,9 @@ targets:
           value: null
         minimum_samples:
           description: >-
-            Minimum grouped prior-assisted spin-strain calibration records in
-            every stratum, at least the conformal hard floor.
+            Minimum independent strained defect families in every stratum for
+            prior-assisted spin-strain calibration, at least the conformal
+            hard floor.
           value: null
         tolerance:
           description: >-
@@ -308,8 +605,13 @@ targets:
           value: null
         stratum_definition:
           description: >-
-            Reproducible prior-assisted spin-strain stratum rule, including
+            Human-readable prior-assisted spin-strain stratum rule, including
             host/domain, atom count, and strain population.
+          value: null
+        stratum_dimensions:
+          description: >-
+            Ordered list of attributes that compose the prior-assisted
+            spin-strain stratum ID.
           value: null
         supported_strata:
           description: >-
@@ -317,6 +619,16 @@ targets:
           value: []
         ood_support_test:
           description: >-
-            Deterministic out-of-support rule for prior-assisted spin-strain
-            candidates.
+            Human-readable narrative of the prior-assisted spin-strain
+            out-of-support test; the structured ood_rule is authoritative.
+          value: null
+        ood_rule:
+          description: >-
+            Structured deterministic prior-assisted spin-strain OOD rule.
+          value: null
+        heldout_validation:
+          description: >-
+            Mapping with keys minimum_independent_families_per_stratum and
+            minimum_empirical_coverage for prior-assisted spin strain on the
+            frozen independent_test partition.
           value: null

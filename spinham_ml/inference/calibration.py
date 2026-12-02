@@ -19,7 +19,7 @@ import numpy.typing as npt
 
 from spinham_ml.schema import SCHEMA_VERSION
 
-CALIBRATION_ARTIFACT_VERSION = 1
+CALIBRATION_ARTIFACT_VERSION = 2
 Reduction = Literal["frobenius", "max_valid_atom"]
 
 
@@ -40,6 +40,7 @@ class CalibrationSample:
     members: npt.NDArray[np.float64]
     target: npt.NDArray[np.float64]
     stratum: str
+    family_id: str
     valid: npt.NDArray[np.bool_] | None = None
 
     def __post_init__(self) -> None:
@@ -51,8 +52,18 @@ class CalibrationSample:
             )
         if members.shape[0] < 2:
             raise CalibrationError("ensemble calibration requires at least two members")
-        if not isinstance(self.stratum, str) or not self.stratum:
+        if (
+            not isinstance(self.stratum, str)
+            or not self.stratum.strip()
+            or self.stratum != self.stratum.strip()
+        ):
             raise CalibrationError("stratum must be a non-empty string")
+        if (
+            not isinstance(self.family_id, str)
+            or not self.family_id.strip()
+            or self.family_id != self.family_id.strip()
+        ):
+            raise CalibrationError("family_id must be a non-empty string")
         if self.valid is not None:
             valid = np.asarray(self.valid, dtype=np.bool_)
             expected = (target.shape[0],) if target.ndim > 0 else ()
@@ -79,6 +90,16 @@ class NormBound:
 
 
 @dataclass(frozen=True)
+class JointCalibrationDecision:
+    """Fail-closed joint decision over marginal calibrated targets."""
+
+    decision: CalibrationDecision
+    joint_alpha: float
+    worst_case_coverage: float
+    reason: str
+
+
+@dataclass(frozen=True)
 class NormConformalCalibration:
     """Versioned split-conformal scale by explicit target and stratum."""
 
@@ -86,6 +107,9 @@ class NormConformalCalibration:
     mode: str
     unit: str
     reduction: Reduction
+    corpus_id: str
+    corpus_fingerprint: str
+    policy_fingerprint: str
     model_fingerprint: str
     schema_version: int
     alpha: float
@@ -93,6 +117,8 @@ class NormConformalCalibration:
     minimum_samples: int
     member_count: int
     sample_counts: Mapping[str, int]
+    family_counts: Mapping[str, int]
+    family_ids: Mapping[str, tuple[str, ...]]
     quantiles: Mapping[str, float]
 
     @classmethod
@@ -104,6 +130,9 @@ class NormConformalCalibration:
         mode: str,
         unit: str,
         reduction: Reduction,
+        corpus_id: str,
+        corpus_fingerprint: str,
+        policy_fingerprint: str,
         model_fingerprint: str,
         alpha: float,
         spread_floor: float,
@@ -113,7 +142,14 @@ class NormConformalCalibration:
         """Fit a finite-sample conformal scale with caller-selected policy."""
         if reduction not in ("frobenius", "max_valid_atom"):
             raise CalibrationError(f"unsupported reduction {reduction!r}")
-        for name, value in (("task", task), ("mode", mode), ("unit", unit)):
+        for name, value in (
+            ("task", task),
+            ("mode", mode),
+            ("unit", unit),
+            ("corpus_id", corpus_id),
+            ("corpus_fingerprint", corpus_fingerprint),
+            ("policy_fingerprint", policy_fingerprint),
+        ):
             if not isinstance(value, str) or not value.strip():
                 raise CalibrationError(f"{name} must be a non-empty string")
         if (
@@ -148,14 +184,34 @@ class NormConformalCalibration:
                 f"of {hard_minimum}"
             )
 
+        seen_families: set[str] = set()
+        duplicate_families: set[str] = set()
         grouped: dict[str, list[float]] = {}
+        grouped_family_ids: dict[str, list[str]] = {}
         for sample in samples:
+            if sample.family_id in seen_families:
+                duplicate_families.add(sample.family_id)
+            seen_families.add(sample.family_id)
             score, _ = _sample_score(
                 sample.members, sample.target, sample.valid, reduction, spread_floor
             )
             grouped.setdefault(sample.stratum, []).append(score)
+            grouped_family_ids.setdefault(sample.stratum, []).append(sample.family_id)
+        if duplicate_families:
+            raise CalibrationError(
+                "calibration samples contain duplicate defect families: "
+                f"{sorted(duplicate_families)}"
+            )
 
         counts = {stratum: len(scores) for stratum, scores in grouped.items()}
+        family_ids = {
+            stratum: tuple(sorted(families))
+            for stratum, families in grouped_family_ids.items()
+        }
+        family_counts = {
+            stratum: len(set(families))
+            for stratum, families in grouped_family_ids.items()
+        }
         too_small = {
             stratum: count
             for stratum, count in counts.items()
@@ -174,6 +230,9 @@ class NormConformalCalibration:
             mode=mode,
             unit=unit,
             reduction=reduction,
+            corpus_id=corpus_id,
+            corpus_fingerprint=corpus_fingerprint,
+            policy_fingerprint=policy_fingerprint,
             model_fingerprint=model_fingerprint,
             schema_version=schema_version,
             alpha=float(alpha),
@@ -181,6 +240,8 @@ class NormConformalCalibration:
             minimum_samples=minimum_samples,
             member_count=member_count,
             sample_counts=dict(sorted(counts.items())),
+            family_counts=dict(sorted(family_counts.items())),
+            family_ids=dict(sorted(family_ids.items())),
             quantiles=dict(sorted(quantiles.items())),
         )
 
@@ -249,12 +310,39 @@ class NormConformalCalibration:
             ),
         )
 
-    def validate_bundle(self, model_fingerprint: str, mode: str) -> None:
-        """Reject calibration use with different model or inference mode."""
+    def validate_bundle(
+        self,
+        model_fingerprint: str,
+        mode: str,
+        *,
+        corpus_fingerprint: str | None = None,
+        policy_fingerprint: str | None = None,
+        task: str | None = None,
+        unit: str | None = None,
+    ) -> None:
+        """Reject calibration use with incompatible inference metadata."""
         if model_fingerprint != self.model_fingerprint:
             raise CalibrationError("model fingerprint does not match calibration")
         if mode != self.mode:
             raise CalibrationError("inference mode does not match calibration")
+        if (
+            corpus_fingerprint is not None
+            and corpus_fingerprint != self.corpus_fingerprint
+        ):
+            raise CalibrationError(
+                "corpus fingerprint does not match calibration"
+            )
+        if (
+            policy_fingerprint is not None
+            and policy_fingerprint != self.policy_fingerprint
+        ):
+            raise CalibrationError(
+                "policy fingerprint does not match calibration"
+            )
+        if task is not None and task != self.task:
+            raise CalibrationError("task does not match calibration")
+        if unit is not None and unit != self.unit:
+            raise CalibrationError("unit does not match calibration")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -263,6 +351,9 @@ class NormConformalCalibration:
             "mode": self.mode,
             "unit": self.unit,
             "reduction": self.reduction,
+            "corpus_id": self.corpus_id,
+            "corpus_fingerprint": self.corpus_fingerprint,
+            "policy_fingerprint": self.policy_fingerprint,
             "spread_definition": (
                 "sqrt(sum(component sample variances) + spread_floor^2)"
             ),
@@ -273,6 +364,11 @@ class NormConformalCalibration:
             "minimum_samples": self.minimum_samples,
             "member_count": self.member_count,
             "sample_counts": dict(self.sample_counts),
+            "family_counts": dict(self.family_counts),
+            "family_ids": {
+                stratum: list(families)
+                for stratum, families in self.family_ids.items()
+            },
             "quantiles": dict(self.quantiles),
         }
 
@@ -285,6 +381,14 @@ class NormConformalCalibration:
                 str(key): int(count)
                 for key, count in dict(value["sample_counts"]).items()
             }
+            family_counts = {
+                str(key): int(count)
+                for key, count in dict(value["family_counts"]).items()
+            }
+            family_ids = {
+                str(key): tuple(str(family_id) for family_id in families)
+                for key, families in dict(value["family_ids"]).items()
+            }
             quantiles = {
                 str(key): float(quantile)
                 for key, quantile in dict(value["quantiles"]).items()
@@ -294,6 +398,9 @@ class NormConformalCalibration:
                 mode=str(value["mode"]),
                 unit=str(value["unit"]),
                 reduction=reduction,
+                corpus_id=str(value["corpus_id"]),
+                corpus_fingerprint=str(value["corpus_fingerprint"]),
+                policy_fingerprint=str(value["policy_fingerprint"]),
                 model_fingerprint=str(value["model_fingerprint"]),
                 schema_version=int(value["schema_version"]),
                 alpha=float(value["alpha"]),
@@ -301,6 +408,8 @@ class NormConformalCalibration:
                 minimum_samples=int(value["minimum_samples"]),
                 member_count=int(value["member_count"]),
                 sample_counts=sample_counts,
+                family_counts=family_counts,
+                family_ids=family_ids,
                 quantiles=quantiles,
             )
         except (KeyError, TypeError, ValueError) as exc:
@@ -334,6 +443,86 @@ class NormConformalCalibration:
         if not isinstance(value, Mapping):
             raise CalibrationError("calibration artifact must contain a JSON object")
         return cls.from_dict(value)
+
+
+def validate_family_partitions(
+    **family_partitions: Sequence[str],
+) -> None:
+    """Reject defect-family leakage across named data partitions."""
+    if not family_partitions:
+        raise CalibrationError("at least one family partition is required")
+    owners: dict[str, str] = {}
+    overlaps: set[str] = set()
+    for partition_name, family_ids in family_partitions.items():
+        if not partition_name.strip():
+            raise CalibrationError("family partition names must be non-empty")
+        if isinstance(family_ids, str):
+            raise CalibrationError(
+                f"family partition {partition_name!r} must be a sequence"
+            )
+        values = tuple(family_ids)
+        if any(
+            not isinstance(family_id, str) or not family_id.strip()
+            for family_id in values
+        ):
+            raise CalibrationError(
+                f"family partition {partition_name!r} has an invalid family identifier"
+            )
+        if len(set(values)) != len(values):
+            raise CalibrationError(
+                f"family partition {partition_name!r} contains duplicate families"
+            )
+        for family_id in values:
+            previous = owners.setdefault(family_id, partition_name)
+            if previous != partition_name:
+                overlaps.add(family_id)
+    if overlaps:
+        raise CalibrationError(
+            f"defect-family leakage across partitions: {sorted(overlaps)}"
+        )
+
+
+def combine_calibration_decisions(
+    decisions: Sequence[NormBound], alphas: Sequence[float]
+) -> JointCalibrationDecision:
+    """Combine marginal decisions using a fail-closed Bonferroni bound."""
+    outcomes = tuple(decisions)
+    marginal_alphas = tuple(alphas)
+    if not outcomes or len(outcomes) != len(marginal_alphas):
+        raise CalibrationError(
+            "joint decisions require one alpha for each non-empty decision set"
+        )
+    if any(not isinstance(value, NormBound) for value in outcomes):
+        raise CalibrationError("joint decisions require NormBound values")
+    if any(
+        not math.isfinite(alpha) or not 0.0 < alpha < 1.0
+        for alpha in marginal_alphas
+    ):
+        raise CalibrationError("joint decision alphas must be between 0 and 1")
+    joint_alpha = min(1.0, float(sum(marginal_alphas)))
+    if any(value.decision is CalibrationDecision.HUMAN_REVIEW for value in outcomes):
+        return JointCalibrationDecision(
+            decision=CalibrationDecision.HUMAN_REVIEW,
+            joint_alpha=joint_alpha,
+            worst_case_coverage=1.0 - joint_alpha,
+            reason="at least one marginal target requires human review",
+        )
+    if any(
+        value.decision is CalibrationDecision.CALIBRATED_TRIGGER
+        for value in outcomes
+    ):
+        return JointCalibrationDecision(
+            decision=CalibrationDecision.CALIBRATED_TRIGGER,
+            joint_alpha=joint_alpha,
+            worst_case_coverage=1.0 - joint_alpha,
+            reason="at least one marginal target exceeds its calibrated tolerance",
+        )
+    return JointCalibrationDecision(
+        decision=CalibrationDecision.CALIBRATED_ACCEPT,
+        joint_alpha=joint_alpha,
+        worst_case_coverage=1.0 - joint_alpha,
+        reason="all marginal targets are within their calibrated tolerances",
+    )
 
 
 def _finite_array(value: npt.ArrayLike, name: str) -> np.ndarray:
@@ -452,14 +641,63 @@ def _validate_artifact(artifact: NormConformalCalibration) -> None:
         raise CalibrationError(
             f"unsupported schema_version {artifact.schema_version!r}"
         )
+    if not artifact.corpus_id.strip():
+        raise CalibrationError("artifact corpus_id must be a non-empty string")
+    if not artifact.corpus_fingerprint.strip():
+        raise CalibrationError(
+            "artifact corpus_fingerprint must be a non-empty string"
+        )
+    if not artifact.policy_fingerprint.strip():
+        raise CalibrationError(
+            "artifact policy_fingerprint must be a non-empty string"
+        )
     if not math.isfinite(artifact.alpha) or not 0.0 < artifact.alpha < 1.0:
         raise CalibrationError("artifact alpha must be strictly between 0 and 1")
+    if artifact.minimum_samples < 1:
+        raise CalibrationError("artifact minimum_samples must be positive")
+    hard_minimum = math.ceil(1.0 / artifact.alpha) - 1
+    if artifact.minimum_samples < hard_minimum:
+        raise CalibrationError(
+            "artifact minimum_samples is below the finite-sample conformal "
+            f"requirement of {hard_minimum}"
+        )
     if not math.isfinite(artifact.spread_floor) or artifact.spread_floor <= 0.0:
         raise CalibrationError("artifact spread_floor must be positive and finite")
     if artifact.member_count < 2:
         raise CalibrationError("artifact member_count must be at least two")
     if set(artifact.sample_counts) != set(artifact.quantiles):
         raise CalibrationError("artifact stratum counts and quantiles differ")
+    if (
+        set(artifact.sample_counts) != set(artifact.family_counts)
+        or set(artifact.sample_counts) != set(artifact.family_ids)
+    ):
+        raise CalibrationError("artifact stratum family metadata differs")
+    if any(
+        artifact.family_counts[stratum] != count
+        for stratum, count in artifact.sample_counts.items()
+    ):
+        raise CalibrationError(
+            "independent-family enforcement requires one sample per family"
+        )
+    if any(
+        artifact.family_counts[stratum] != len(set(families))
+        or len(families) != artifact.sample_counts[stratum]
+        or any(
+            not isinstance(family_id, str)
+            or not family_id.strip()
+            or family_id != family_id.strip()
+            for family_id in families
+        )
+        for stratum, families in artifact.family_ids.items()
+    ):
+        raise CalibrationError("artifact family counts and identifiers differ")
+    all_families = [
+        family_id
+        for families in artifact.family_ids.values()
+        for family_id in families
+    ]
+    if len(all_families) != len(set(all_families)):
+        raise CalibrationError("artifact defect families are not globally unique")
     if not artifact.quantiles:
         raise CalibrationError("artifact must contain at least one stratum")
     if any(

@@ -1997,8 +1997,9 @@ substitute a Tier L model for a Tier H task.
     warnings.
   - Wheel and source-distribution builds: passed without the prior
     TOML-table license deprecation warning.
-  - Archive inspection confirmed `LICENSE` is included in both wheel and
-    source distribution.
+  - Fresh temporary wheel and source-distribution builds under `/tmp` were
+    inspected and both contained `LICENSE`; ignored local `dist/` artifacts
+    were not used as evidence.
 - **Tests not run / why:** No clean Python 3.10 or upper-bound matrix was run;
   that remains WP6. No clean base-only installation was repeated for this
   metadata-only change.
@@ -2011,3 +2012,30 @@ substitute a Tier L model for a Tier H task.
   closure.
 - **Escalation questions for Tier H:** None. BSD-3-Clause matches the
   repository's existing declared license metadata.
+
+## 2026-12-02: WP0 remediation review
+
+- **Task:** Independently re-review the QE planning and WP0 remediation commits
+  against the three blocking findings and the WP0 acceptance criteria.
+- **Agent tier:** Tier R independent review.
+- **Agent model:** Copilot SDK code-review agent; exact model ID not exposed.
+- **Verdict:** Conditional PASS, with all three blocking findings resolved.
+- **Completed (verified by the reviewer):**
+  - Confirmed `LICENSE` is present and referenced by the SPDX license and
+    explicit `license-files` package metadata.
+  - Confirmed baseline commit `9a7b48a` is recorded in the WP0 handoff.
+  - Confirmed QE planning is isolated in `4ff14a7` and remediation in
+    `fcc278d`; the worktree was clean.
+  - Re-ran `git diff --check`, Ruff, and the full test suite: 162 passed, with
+    three warnings.
+- **Files changed by this review:** `HANDOFFS.md` only.
+- **Review finding:** The archive-evidence sentence did not state that fresh
+  `/tmp` archives were used, while ignored local `dist/` artifacts were stale.
+  The sentence is clarified in this handoff.
+- **Blocked by:** Verification of the clarified evidence sentence in the final
+  commit.
+- **Recommended next task:** Re-review the final evidence-only commit, close
+  WP0 on approval, and begin WP1/WP4 in parallel.
+- **Required next-agent tier:** Tier R for final verification; Tier M for
+  WP1/WP4 after closure.
+- **Escalation questions for Tier H:** None.

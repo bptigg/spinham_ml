@@ -2039,3 +2039,6 @@ substitute a Tier L model for a Tier H task.
 - **Required next-agent tier:** Tier R for final verification; Tier M for
   WP1/WP4 after closure.
 - **Escalation questions for Tier H:** None.
+- **Final verification:** The focused follow-up review of `97b8427` returned
+  **PASS**; the temporary-archive evidence clarification resolves the sole
+  remaining finding, and WP0 may be closed.

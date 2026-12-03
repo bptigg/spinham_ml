@@ -745,17 +745,24 @@ calculations; do not install or run VASP/ORCA merely to develop or test it.
    provenance; otherwise stale or mismatched parser output is rejected. The
    dedup key includes `defect_center`, so two candidates that differ only in
    that graph-feature field become separate (duplicate) DFT jobs. Retries are
-   unbounded. Source is hard-coded to `SYNTHETIC`; widening it to VASP/ORCA is a
-   deliberate, reviewed step.
+   finite and cooldown-gated. Source is hard-coded to `SYNTHETIC`; widening it
+   to VASP/ORCA is a deliberate, reviewed step.
    Define and test the remaining structure-equivalence and atom-mapping rules;
-   do not assume `structure_id` alone proves geometric identity. The simulated
+   the review-gated baseline and adversarial matrix are recorded in
+   `docs/structure_equivalence_decision_table.md`. Do not assume
+   `structure_id` alone proves geometric identity. The simulated
    workflow requires a validated, matching, target-bearing synthetic record
    before fine-tuning and tests failure, incomplete output, retries, duplicate
    records, and side-effect crash recovery. The full T10 gate above remains
    open until calibrated per-target uncertainty is implemented and approved.
-4. **Optional downstream adapters:** Develop PyCCE/QuTiP adapters independently
-   of DFT only against reviewed, versioned interfaces and fixtures. Keep them
-   optional and do not claim runnable simulations without validation.
+4. **Optional downstream adapters:** `spinham_ml.export.spin_dynamics` provides
+   versioned, dependency-free ordinary-frequency `H/h` value contracts: PyCCE
+   in kHz and QuTiP in MHz. PyCCE supplies its own `2 pi` propagator factor;
+   QuTiP callers must convert to angular frequency for matching inverse-time
+   units. Tests preserve `xyz` ordering and reject unresolved or inconsistent
+   isotopes, untagged batch atoms, partial atom data, unsupported terms, and
+   incompatible spins. These are value exports only; neither a downstream
+   Hamiltonian nor a PyCCE/QuTiP simulation has been executed or validated.
 5. **Live calculation gate requiring external resources:** Before real Phase-1
    campaign calculations,
    obtain licensed/access-controlled VASP or ORCA and scheduler access,

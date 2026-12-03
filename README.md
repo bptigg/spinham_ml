@@ -45,7 +45,8 @@ plumbing from
   physical metrics, deterministic curriculum training, checkpoints, and
   independent-seed ensemble calibration
 - strict checkpoint-bundle inference, uncalibrated ensemble variance, isotope
-  scaling, reproducible JSON/HDF5 artifacts, and MolSpin-compatible value export
+  scaling, reproducible JSON/HDF5 artifacts, MolSpin-compatible value export,
+  and versioned PyCCE/QuTiP value contracts
 - preliminary Phase 2 geometry-provider contracts and an offline adapter for
   existing defect recipes
 - a seeded synthetic corpus and manifest for the offline end-to-end software
@@ -105,8 +106,17 @@ new record-store and current-configuration paths. Do not edit sentinel
 fingerprints in SQLite or point normal lifecycle operations at the migrated
 store.
 
-Spin-dynamics adapters are not implemented. Active-learning calibration plumbing
-is implemented, but it is intentionally isolated from job submission.
+PyCCE and QuTiP adapters export versioned numerical values without importing
+either optional package. Both expose ordinary-frequency `H/h` tensors in
+row-major `xyz` order: PyCCE uses kHz and QuTiP uses MHz. PyCCE applies `2 pi`
+during propagation; QuTiP callers must apply `2 pi` themselves when the solver
+uses angular frequencies. Partial isotope/atom data, inconsistent isotope
+identity, and unsupported terms fail closed. These contracts distinguish value
+export from a runnable simulation: no PyCCE or QuTiP simulation is constructed
+or executed.
+
+Active-learning calibration plumbing is implemented, but it is intentionally
+isolated from job submission.
 Existing ensemble variance is uncalibrated and must not be used as an
 acquisition threshold. The remaining offline steps and separate live-DFT
 prerequisites are documented in
@@ -510,3 +520,11 @@ ORCA. `live` tests are opt-in and excluded from the required offline CI gate.
 Persisted-format versions, supported Python/dependency combinations, clean
 package installation, and resource expectations are documented in
 [the compatibility matrix](docs/compatibility.md).
+
+## Release provenance and limitations
+
+See [provenance and limitations](docs/provenance_and_limitations.md) for the
+release-facing inventory of package, isotope, open-data, parser-fixture, host,
+and downstream-interface licensing and evidence. The offline package does not
+include production DFT outputs, a real-data trained model, approved
+calibration, or executed downstream spin-dynamics simulations.

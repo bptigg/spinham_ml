@@ -304,6 +304,17 @@ def lookup_isotope(
         ) from exc
 
 
+def element_symbol(atomic_number: int) -> str:
+    """Return the element symbol for an exact atomic-number value."""
+    if (
+        isinstance(atomic_number, (bool, np.bool_))
+        or not isinstance(atomic_number, int)
+        or not 1 <= atomic_number < len(_ELEMENT_SYMBOLS)
+    ):
+        raise PhysicsValidationError("atomic_number must be an integer in 1..118")
+    return _ELEMENT_SYMBOLS[atomic_number]
+
+
 def scale_hyperfine_for_isotope(
     electronic_hyperfine: npt.ArrayLike, isotope: IsotopeProperties
 ) -> npt.NDArray[np.float64]:

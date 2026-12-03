@@ -5,7 +5,8 @@ import signal
 import sqlite3
 import subprocess
 import sys
-from dataclasses import replace
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,13 @@ from spinham_ml.inference.active_learning import (
     RetryPolicy,
 )
 from spinham_ml.schema import Fidelity, Source, SpinHamRecord
+
+
+@dataclass(frozen=True)
+class _StructureVariant:
+    name: str
+    build: Callable[[StructureData], StructureData]
+    deduplicates: bool
 
 
 def _structure() -> StructureData:
@@ -411,6 +419,131 @@ def test_exact_geometry_identity_includes_target_charge_and_atom_order(tmp_path:
     signed_zero = replace(structure, defect_center=np.full(3, -0.0))
     duplicate = orchestrator.plan(signed_zero, original.target, decision)
     assert duplicate is not None and duplicate.job_id == original.job_id
+
+
+def test_structure_equivalence_adversarial_matrix(tmp_path: Path):
+    orchestrator = _orchestrator(tmp_path)
+    structure = _structure()
+    decision = _Decision(2, 1)
+    original = _planned(orchestrator)
+    periodic = replace(
+        structure,
+        structure_id="periodic-candidate",
+        positions=np.array(
+            [[0.25, 0.25, 0.25], [1.5, 0.25, 0.25]], dtype=float
+        ),
+        cell=np.eye(3) * 5.0,
+        is_periodic=True,
+        defect_center=np.array([0.25, 0.25, 0.25]),
+    )
+    periodic_original = orchestrator.plan(periodic, original.target, decision)
+    assert periodic_original is not None
+
+    variants = (
+        _StructureVariant(
+            "provenance-only",
+            lambda value: replace(
+                value, provenance={"source_tag": "review-only"}
+            ),
+            True,
+        ),
+        _StructureVariant(
+            "common-translation",
+            lambda value: replace(
+                value,
+                positions=value.positions + np.array([1.0, -2.0, 0.5]),
+                defect_center=value.defect_center + np.array([1.0, -2.0, 0.5]),
+            ),
+            False,
+        ),
+        _StructureVariant(
+            "rigid-rotation",
+            lambda value: replace(
+                value,
+                positions=value.positions @ np.array(
+                    [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]
+                ),
+                defect_center=value.defect_center
+                @ np.array(
+                    [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]
+                ),
+            ),
+            False,
+        ),
+        _StructureVariant(
+            "atom-permutation",
+            lambda value: replace(
+                value,
+                atomic_numbers=value.atomic_numbers[::-1],
+                positions=value.positions[::-1],
+            ),
+            False,
+        ),
+        _StructureVariant(
+            "near-coordinate-tolerance",
+            lambda value: replace(
+                value,
+                positions=value.positions
+                + np.array([[0.0, 0.0, 0.0], [1e-13, 0.0, 0.0]]),
+            ),
+            False,
+        ),
+        _StructureVariant(
+            "defect-center-only",
+            lambda value: replace(
+                value, defect_center=value.defect_center + np.array([0.0, 0.0, 1.0])
+            ),
+            False,
+        ),
+        _StructureVariant(
+            "genuinely-distinct-coordinate",
+            lambda value: replace(
+                value,
+                positions=value.positions
+                + np.array([[0.0, 0.0, 0.0], [0.5, 0.0, 0.0]]),
+            ),
+            False,
+        ),
+    )
+
+    for variant in variants:
+        job = orchestrator.plan(variant.build(structure), original.target, decision)
+        assert job is not None, variant.name
+        assert (job.job_id == original.job_id) is variant.deduplicates, variant.name
+
+    periodic_variants = (
+        _StructureVariant(
+            "periodic-atom-rewrap",
+            lambda value: replace(
+                value, positions=value.positions + np.array([5.0, 0.0, 0.0])
+            ),
+            False,
+        ),
+        _StructureVariant(
+            "periodic-cell-basis-change",
+            lambda value: replace(
+                value,
+                cell=np.array(
+                    [[6.0, 0.0, 0.0], [0.0, 5.0, 0.0], [0.0, 0.0, 5.0]]
+                ),
+            ),
+            False,
+        ),
+        _StructureVariant(
+            "near-cell-tolerance",
+            lambda value: replace(
+                value, cell=value.cell + np.diag([1e-13, 0.0, 0.0])
+            ),
+            False,
+        ),
+    )
+
+    for variant in periodic_variants:
+        job = orchestrator.plan(variant.build(periodic), original.target, decision)
+        assert job is not None, variant.name
+        assert (
+            job.job_id == periodic_original.job_id
+        ) is variant.deduplicates, variant.name
 
 
 def test_offline_module_does_not_require_ml_dependencies():

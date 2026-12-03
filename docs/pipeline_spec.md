@@ -19,7 +19,7 @@ unimplemented modules or backend combinations are production-ready.
 | `spinham_ml/data/graph_builder.py` | Periodic radius graph and decomposition of PBE priors into irreducible representations |
 | `spinham_ml/physics.py` | Canonical units, axis conventions, isotope scaling, and spin-dynamics conversions |
 | `spinham_ml/inference/active_learning.py` | Calibrated uncertainty decisions, high-fidelity fallback, and retraining lifecycle |
-| `spinham_ml/export/` | MolSpin, PyCCE, and EasySpin values or reviewed adapter interfaces |
+| `spinham_ml/export/` | MolSpin value export plus versioned PyCCE/QuTiP value contracts; downstream simulations remain unexecuted |
 
 The common parser/orchestrator and QE/GPAW backend modules are specification
 targets; the current backend implementation remains VASP/ORCA-specific.
@@ -185,7 +185,10 @@ current `spinham_ml` support.
   `T_Q = 2 pi x 1e-3 [eQ / (2I(2I - 1)h)] V`.
 - Hyperfine:
   `T_hf[rad/ns] = 2 pi x 1e-3 A[MHz]`.
-- PyCCE expects tensors in kHz and EasySpin expects couplings in MHz.
+- The spin-dynamics value contract exports ordinary-frequency `H/h` tensors:
+  PyCCE in kHz and QuTiP in MHz. PyCCE applies `2 pi` during propagation.
+  QuTiP callers must add that factor when constructing an angular-frequency
+  Hamiltonian for a matching inverse-time unit.
 - Any request for quadrupole conversion with `I < 1` must fail explicitly.
 
 ## 5. Pretraining ingestors and fixture validation

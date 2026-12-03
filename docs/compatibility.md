@@ -23,10 +23,15 @@ upper bound. Dependency groups are intentionally separate:
 | Offline job store | 2 (version 1 migrates) | Restore a supported backup or use a reviewed migration. |
 | Dry-run artifact | 1 | Re-run the immutable offline workflow. |
 | Isotope configuration | 1 | Use a reviewed isotope table of the supported schema. |
+| PyCCE/QuTiP value-export contract | 1 | Re-export values with the supported adapter contract. |
 
 All readers fail closed. They do not silently coerce, downgrade, or reinterpret
 an unsupported persisted version. An accepted version still requires the
 artifact's unit, configuration, fingerprint, and provenance checks.
+Spin-dynamics contracts are numerical value exports, not compatibility claims
+for a runnable PyCCE or QuTiP simulation. Their persisted semantics are
+ordinary-frequency `H/h` tensors in target-specific kHz or MHz units; target
+construction or simulation is outside the contract.
 
 ## Offline CI gate
 

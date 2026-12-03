@@ -2599,3 +2599,215 @@ substitute a Tier L model for a Tier H task.
   acceptance before production-facing claims.
 - **Escalation questions for Tier H:** Existing structured OOD grammar and real
   QE parser-capability decisions remain unresolved and are not WP6 blockers.
+
+## 2026-12-03: WP7 optional interfaces, provenance, and limitations
+
+- **Task:** Add dependency-free PyCCE/QuTiP value contracts, reject lossy
+  combinations, inventory fixture/data/interface provenance, and synchronize
+  release limitations.
+- **Agent tier:** Tier M implementation. Tier H sign-off for downstream adapter
+  semantics and Tier R acceptance remain required before production-facing
+  claims.
+- **Agent model:** Copilot SDK model; exact model ID not exposed by this
+  runtime.
+- **Completed:**
+  - Added version-1 typed PyCCE and QuTiP value contracts with explicit kHz/MHz
+    units, row-major `xyz` order, atom indices, isotope identity, electron and
+    nuclear spins, supported-term validation, and an execution capability
+    report.
+  - Kept PyCCE and QuTiP fully optional: base code does not import either
+    package, and exports state that no downstream Hamiltonian or simulation was
+    executed.
+  - Added strict rejection for unsupported terms/orderings, unresolved
+    isotopes, coercible spin/atom metadata, partial atom data, incompatible
+    quadrupole spin, missing versions, and batched records without selection.
+  - Added atomic JSON writing plus focused synthetic value, conversion,
+    ordering, dependency-isolation, failure, and write tests.
+  - Added a release-facing provenance/licensing and limitations inventory,
+    synchronized README/roadmap/specification/compatibility claims, and listed
+    exact hashes for retained reference PDFs and fixtures.
+  - Added a deterministic generator for `minimal_qpod.db`, regenerated that
+    binary fixture, and excluded bytecode from source distributions.
+- **Files changed:** `spinham_ml/export/spin_dynamics.py`,
+  `spinham_ml/export/__init__.py`, `tests/test_spin_dynamics.py`,
+  `tests/fixtures/generate_minimal_qpod.py`,
+  `tests/fixtures/minimal_qpod.db`, `tests/fixtures/README.md`,
+  `docs/provenance_and_limitations.md`, `docs/compatibility.md`,
+  `docs/pipeline_spec.md`, `README.md`, `AI_AGENT_IMPLEMENTATION_PLAN.md`,
+  `PHASE1_NEXT_STEPS.md`, `MANIFEST.in`, and `HANDOFFS.md`.
+- **Public API added/changed:** Exported `build_pycce_values`,
+  `build_qutip_values`, `write_spin_dynamics_values`,
+  `spin_dynamics_capability_report`, `SpinDynamicsValues`,
+  `SpinDynamicsAtom`, `SpinDynamicsTarget`, `SpinDynamicsExportError`, and
+  `SPIN_DYNAMICS_CONTRACT_VERSION`.
+- **Scientific assumptions and references:** No new physical constants,
+  isotope values, tensor convention, or DFT claim was introduced. The
+  adapters reuse existing canonical MHz tensors and the reviewed project
+  `1 MHz = 2 pi x 1e-3 rad/ns` mapping. PyCCE kHz and QuTiP MHz ordering/unit
+  semantics remain proposed value-interface contracts pending Tier H review;
+  purpose-built synthetic fixtures are the only value-ordering evidence.
+- **Tests run and results:**
+  - Full suite: 250 passed, with two existing warnings.
+  - Focused adapter/ingestor pass: 16 passed.
+  - `ruff check .`, Python compilation, and `git diff --check`: passed.
+  - Wheel and source distribution built successfully; the wheel contains the
+    new module, the source distribution contains provenance documentation,
+    and neither package artifact contains bytecode caches.
+  - Regenerating `minimal_qpod.db` twice produced SHA-256
+    `59d8d66536e58548b2e63a268ef57cf150f1b1375dadda1ba1265fe848ee0156`.
+- **Tests not run / why:** No PyCCE, QuTiP, MolSpin, live DFT, scheduler, or
+  network process was executed. Hosted multi-version CI and any external
+  downstream parser/simulation validation remain outside this offline task.
+- **Known risks:** QuTiP treats coefficients in MHz by repository contract,
+  but actual downstream operator construction has not been executed. Tracked
+  PDF rights/attribution still require owner review before redistribution
+  outside this repository. No release claim should imply permission for
+  external datasets or production validation from synthetic fixtures.
+- **Blocked by:** WP7 implementation is complete, but production-facing
+  adapter-acceptance claims are blocked on Tier H semantics review and Tier R
+  acceptance. WP8 independent release review remains pending.
+- **Recommended next task:** Tier H review the fixed PyCCE/QuTiP unit, spin,
+  tensor-order, isotope, partial-data, and term contracts. Then Tier R should
+  begin WP8 offline release acceptance.
+- **Required next-agent tier:** Tier H for adapter semantics, followed by
+  Tier R for WP7/WP8 acceptance.
+- **Escalation questions for Tier H:** Confirm whether QuTiP operator
+  coefficients in MHz, row-major `xyz`, and physical hyperfine/quadrupole tensor
+  input are the approved minimum interface; confirm whether the contract must
+  support any additional nuclear-term or spin convention before release.
+
+## 2026-12-03: WP8 Tier H semantics review and offline release acceptance
+
+- **Task:** Review WP7 PyCCE/QuTiP semantics, remediate fail-closed gaps, and
+  perform the independent WP8 offline software-release review.
+- **Agent tier:** Tier H semantics review followed by independent Tier R
+  acceptance; Tier M implemented the accepted remediations.
+- **Agent model:** Copilot SDK model; exact model ID not exposed by this
+  runtime.
+- **Completed:**
+  - Confirmed against reviewed PyCCE documentation/source at
+    `MICCoMpy/PyCCE` commit
+    `d74d3cb683bf3caa07231654314e554f440833b4` that exported tensors use the
+    `SDS + SAI + IPI` form in ordinary-frequency kHz and that PyCCE applies
+    `2 pi` during propagation. Confirmed QuTiP is unit-agnostic and documented
+    its caller-side `2 pi` conversion for angular-frequency Hamiltonians.
+  - Version-1 output and capability reports now explicitly persist
+    `H/h (ordinary frequency)`. README, pipeline, compatibility, provenance,
+    and implementation-plan claims were synchronized.
+  - Tightened isotope and batch identity validation: exact string record IDs,
+    explicit batched atom record tags, known record tags, exact element symbol
+    and isotope label consistency, complete non-gapped global atom indices,
+    and exact tensor/availability cardinality.
+  - Tier R found and this pass remediated two release-blocking semantics gaps:
+    ZFS now requires electron spin at least 1 because spin-1/2 quadratic ZFS
+    is ineffective, and extra available tensor rows can no longer be silently
+    dropped by truncated atom metadata.
+  - Rebuilt and inspected both distributions and verified clean installation
+    from each artifact in separate non-checkout virtual environments.
+- **Files changed:** Adds to the WP7 file set:
+  `spinham_ml/physics.py`, `spinham_ml/__init__.py`, and all WP7 export, test,
+  documentation, compatibility, roadmap, and handoff files listed in the
+  preceding entry.
+- **Public API added/changed:** Added public `element_symbol`; added
+  `hamiltonian_convention` to version-1 `SpinDynamicsValues`; added explicit
+  target unit-handling metadata to `spin_dynamics_capability_report`.
+- **Scientific assumptions and references:** The reviewed minimum interface is
+  row-major `xyz`, ordinary-frequency `H/h`, physical isotope-scaled
+  hyperfine, and isotope-specific quadrupole `I P I` tensors. PyCCE receives
+  kHz and supplies its own propagation `2 pi`; QuTiP receives MHz values and
+  the caller supplies `2 pi` only when constructing angular-frequency
+  coefficients. No additional nuclear terms are approved.
+- **Tests run and results:**
+  - Focused adapter suite: 16 passed.
+  - Full offline suite: 258 passed with three warnings.
+  - `ruff check .`, Python compilation, and `git diff --check`: passed.
+  - Changed adapter file has no Pylance diagnostics. Workspace diagnostics
+    remain limited to pre-existing test-only typing/unused-item reports.
+  - Wheel and source distribution built successfully and contain the adapter;
+    the source distribution contains the provenance document, and neither
+    inspected artifact contains bytecode caches.
+  - Wheel SHA-256:
+    `4a9315a7643801553e3a7fbfb94c1292f20a3942c67b85d2defffb6b9a37d71f`.
+  - Source-distribution SHA-256:
+    `4eb59bff52ed900d203070b342b4f4437de3bd4787c2d6dc35d46fb7a50cb00f`.
+  - Working-tree base revision was `238ba8d`; the artifact was built from the
+    reviewed uncommitted WP7/WP8 changes, not a release commit or tag.
+- **Tests not run / why:** No PyCCE, QuTiP, MolSpin, live DFT, scheduler, hosted
+  multi-version CI, production corpus, real parser corpus, or network process
+  was executed. QuTiP construction and PyCCE simulation remain external
+  integration validation, not offline acceptance.
+- **Known risks:** PyCCE and QuTiP semantics are source/doc reviewed rather
+  than runtime-validated. A future downstream adapter must preserve the
+  ordinary-frequency versus angular-frequency boundary. Synthetic fixtures do
+  not validate real DFT, parser, calibration, or external-dataset rights.
+  Tracked PDF attribution and redistribution still require owner review.
+- **Blocked by:** No blocker remains for WP7 implementation, Tier H adapter
+  semantics sign-off, or the WP8 software/offline gate. Production scientific
+  claims remain blocked on live backend evidence, retained real outputs,
+  an approved calibration corpus/policy, and executed downstream integrations.
+- **Recommended next task:** Commit or otherwise checkpoint the reviewed
+  WP7/WP8 work, run the hosted multi-version CI, then begin a safe
+  review-gated preparation package such as the structure-equivalence decision
+  table and synthetic adversarial test matrix.
+- **Required next-agent tier:** Tier H for structure-equivalence, isotope,
+  backend-routing, or calibration scientific decisions. Tier M may prepare
+  typed offline fixtures and failure tests only.
+- **Escalation questions for Tier H:** Approve the physical equivalence and atom
+  mapping rules required by Step 7 before geometry deduplication expands
+  beyond exact structural identity.
+
+## 2026-12-03: Step 7 structure-equivalence preparation
+
+- **Task:** Checkpoint the review-gated structure-equivalence boundary,
+  decisions, and adversarial offline test matrix without implementing
+  unapproved canonicalization.
+- **Agent tier:** Tier M preparation only. Tier H approval remains required for
+  every physical-equivalence and atom-mapping decision.
+- **Agent model:** Copilot SDK model using the Python fact-grounded coding
+  skill; exact model ID was not exposed by this runtime.
+- **Result:** The preparation package passes locally. Physical-equivalence
+  semantics remain deliberately open and fail closed.
+- **Completed:**
+  - Added a version-independent review table documenting the current exact
+    geometry/target fingerprint, accepted non-geometric exclusions, signed-zero
+    normalization, and every unresolved Step 7 decision.
+  - Added typed synthetic variants covering provenance-only identity,
+    translation, rotation, atom permutation, signed zero, periodic rewrapping,
+    cell-basis change, near-tolerance coordinate/cell perturbation,
+    defect-center displacement, and genuinely distinct geometry.
+  - Proved the conservative baseline: only exact accepted identity
+    deduplicates; every unresolved transformation receives a distinct job.
+  - Linked the preparation artifact from the implementation and Phase-1 plans.
+- **Files changed:** `docs/structure_equivalence_decision_table.md`,
+  `tests/test_active_learning.py`, `AI_AGENT_IMPLEMENTATION_PLAN.md`,
+  `PHASE1_NEXT_STEPS.md`, and this handoff.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** No equivalence, tolerance,
+  symmetry, defect-center, charge/spin, isotope, tensor-frame, or atom-mapping
+  rule was approved. The document is a decision inventory, not a scientific
+  policy.
+- **Tests run and results:**
+  - Full offline suite on Python 3.14.1: 259 passed, with two existing PyTorch
+    deprecation warnings.
+  - Focused active-learning suite: 32 passed.
+  - `ruff check .`, Pylance syntax/diagnostics inspection, and
+    `git diff --check`: no new errors.
+- **Tests not run / why:** Hosted Python 3.10/3.14 Actions were not yet run
+  when the handoff entry was authored because the reviewed checkpoint was still
+  uncommitted. No live DFT, scheduler, PyCCE, QuTiP, MolSpin, or production
+  corpus was executed.
+- **Known risks:** The exact key intentionally produces extra DFT jobs for
+  physically equivalent representations. A future canonicalizer could reorder
+  atom-local tensors incorrectly unless Tier H approves the map and frame
+  transforms with collision tests.
+- **Blocked by:** Tier H Step 7 decisions block any production geometry
+  canonicalization. Hosted CI requires a pushed checkpoint.
+- **Recommended next task:** Commit and push this checkpoint, verify the hosted
+  multi-version CI results, then have Tier H resolve the decision table before
+  any canonicalization implementation.
+- **Required next-agent tier:** Tier M for checkpoint/CI inspection; Tier H for
+  the equivalence and atom-mapping decisions.
+- **Escalation questions for Tier H:** Decide the eight evidence groups listed
+  in `docs/structure_equivalence_decision_table.md`, including the first
+  approved invariant representation, tolerances, atom map, and tensor-frame
+  transforms.

@@ -62,20 +62,23 @@ not complete Phase 1.
 | T7 | Offline QPOD, ADAQ, and JARVIS-EFG ingestors exist. Materials Project remains explicitly deferred. |
 | T8 | Masked losses, train-only scaling, curriculum, checkpointing, metrics, and ensemble training exist. |
 | T9 | Checkpoint-bundle inference, isotope-aware physical values, artifacts, CLI, and MolSpin-compatible value export exist. |
-| T10 | Structure-provider interfaces, recipe adapter, synthetic lifecycle, calibration plumbing, and policy questionnaire exist. Calibration and orchestration are intentionally disconnected. |
-| T11 | The final end-to-end dataset, dry-run CLI, clean-environment acceptance report, compatibility table, and final release review have not been completed. |
+| T10 | Structure-provider interfaces, recipe adapter, synthetic lifecycle, calibration plumbing, policy questionnaire, and optional PyCCE/QuTiP value contracts exist. Calibration and orchestration are intentionally disconnected; no downstream simulation is executed. |
+| T11 | The synthetic end-to-end dataset, dry-run CLI, clean-package checks, compatibility table, provenance inventory, and release limitations exist. The independent offline release review remains open. |
 
-### Verified baseline
+### Latest offline verification
 
-On 2026-12-01 in the configured Python 3.14 environment:
+On 2026-12-03 in the configured Python 3.14 environment:
 
-- Full test suite: **153 passed**.
+- Full test suite: **250 passed**.
 - Ruff: **all checks passed**.
+- Python compilation and `git diff --check`: passed.
+- Wheel and source distribution builds completed; the wheel contains the
+  spin-dynamics module and the source distribution excludes bytecode caches
+  while retaining provenance documentation.
 - `spinham-ml calibration-policy`: **106 unanswered values** (questionnaire
   version 2), including the required approval state.
-- The working tree contains substantial uncommitted implementation work, so
-  validation in the current checkout must not be confused with a reproducible
-  committed release.
+- The WP7 handoff records that downstream adapter semantics still require Tier
+  H sign-off before production-facing interface claims.
 
 ### Remaining blockers
 
@@ -91,12 +94,11 @@ On 2026-12-01 in the configured Python 3.14 environment:
    implemented and validated in this backend or be removed from the Phase-1
    backend claim by an explicit reviewed scope change.
 5. Structure equivalence is exact and atom-order-sensitive. `defect_center` is
-   included in the deduplication key, retries are unbounded, and the
-   orchestrator only accepts synthetic high-fidelity records.
-6. PyCCE/QuTiP adapters are absent.
-7. T11's synthetic dataset generator, command-line dry-run pipeline,
-   reproducible training example, compatibility table, and release report are
-   absent.
+   included in the deduplication key, retries are finite and cooldown-gated,
+   and the orchestrator only accepts synthetic high-fidelity records.
+6. PyCCE/QuTiP contracts export values only; neither Hamiltonian construction
+   nor simulation execution has been validated in either downstream package.
+7. T11's independent offline release review remains open.
 8. All four host configuration files are placeholders.
 9. Isotope/mass-number identity is not stored in `SpinHamRecord`; it is supplied
    separately during inference. This blocks isotope-aware conversion of QPOD
@@ -478,7 +480,9 @@ calculation.
 **Actions:**
 
 1. Define a canonical geometric representation and a documented invariant
-   fingerprint.
+   fingerprint. The offline pre-approval matrix is recorded in
+   `docs/structure_equivalence_decision_table.md`; its current conservative
+   behavior and Tier-H decisions remain open.
 2. Keep an explicit atom permutation/rewrapping map so output tensors can be
    mapped back to canonical source atoms.
 3. Add adversarial equivalence tests: translated, rotated, rewrapped, permuted,
@@ -570,8 +574,9 @@ must remain an isolated auxiliary task.
 
 **Owner/tier:** Tier M, Tier H for adapter semantics.
 
-**Why:** T10 explicitly names `spin_dynamics.py` and optional PyCCE/QuTiP
-adapters, while none currently exists.
+**Why:** T10 requires `spin_dynamics.py` and optional PyCCE/QuTiP adapters to
+remain value-only until their unit and Hamiltonian semantics are explicitly
+reviewed and accepted.
 
 **Actions:**
 
@@ -851,7 +856,8 @@ Phase 1 may be marked complete only when all of the following are true:
 7. Structure identity and atom mapping have a reviewed implementation or are
    explicitly limited to exact ordered geometry.
 8. T11's synthetic dataset, dry-run CLI, training example, clean install,
-   compatibility table, provenance notes, and release limitations exist.
+   compatibility table, provenance notes, and release limitations exist. The
+   independent offline release review remains the final evidence gate.
 9. A clean checkout passes the required CPU matrix and produces the documented
    synthetic prediction/export artifacts.
 10. Independent Tier H and Tier R reviews are complete.

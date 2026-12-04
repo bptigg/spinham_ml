@@ -188,6 +188,20 @@ The optional dependency groups are intentionally separated:
 - `dft`: ASE and pymatgen for periodic structure workflows
 - `dev`: pytest and lint tooling
 
+Before installing optional external tooling, run the read-only dependency audit:
+
+```bash
+spinham-ml doctor
+# or, directly from a source checkout in a bare base environment:
+python scripts/bootstrap_dependencies.py --check
+```
+
+The audit does not modify the environment or load HPC modules. Open-source
+Python/data installation requires an explicit `--install` flag on the direct
+script; licensed and system-compiled DFT software is always manual. See the
+[external dependency bootstrap guide](docs/spinham_ml%20External%20Dependency%20Bootstrap%20%26%20Installation%20Guide.md)
+for all flags, report formats, and operator instructions.
+
 ## Basic usage
 
 ```python

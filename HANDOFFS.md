@@ -3238,3 +3238,133 @@ substitute a Tier L model for a Tier H task.
      interface; an eligible `S >= 1`, collinear defect with no TR-04 flag.
   3. **ORCA EFG cluster:** selected 6.0.1/6.1.0/6.1.1 build, cluster carve/cap
      map, approved method, and basis. VASP pilots are not requested.
+
+## 2026-12-04: Tier M external dependency bootstrap
+
+- **Task:** Convert the supplied external dependency bootstrap PDF to
+  Markdown and implement its Tier M offline-safe audit, opt-in installation,
+  reporting, profile-draft, and CLI requirements.
+- **Agent tier:** Tier M integration from an approved external-tooling
+  specification.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Converted the PDF specification to
+    `docs/spinham_ml External Dependency Bootstrap & Installation Guide.md`.
+  - Added `scripts/bootstrap_dependencies.py` as a Python 3.10+ stdlib-only,
+    read-by-default external operator tool with explicit pip/data installation
+    groups.
+  - Added Python version/import audits, strict QE `pw.x` plus `gipaw.x`
+    co-location checks, ORCA/VASP/QPOD/MolSpin manual detection, opt-in HPC
+    module discovery, SHA-256 digests, JSON reports, safe SSSP archive
+    extraction, and non-production profile drafts.
+  - Added `spinham-ml doctor` as a strictly read-only CLI wrapper and made
+    unrelated CLI imports lazy so the command does not initialize predictor,
+    storage, or export code itself.
+  - Packaged the standalone script for the console entry point, documented the
+    operator workflow in `README.md`, and added offline mocked coverage.
+- **Files changed:** `scripts/bootstrap_dependencies.py`, `scripts/__init__.py`,
+  `tests/test_bootstrap_dependencies.py`, `spinham_ml/cli.py`, `pyproject.toml`,
+  `README.md`,
+  `docs/spinham_ml External Dependency Bootstrap & Installation Guide.md`,
+  and this handoff.
+- **Public API added/changed:** Added the `spinham-ml doctor` command with
+  read-only audit flags. Existing CLI commands remain behaviorally unchanged
+  and their heavy imports are now delayed until command dispatch.
+- **Scientific assumptions and references:** No Tier H data slot was filled.
+  The implementation enforces the existing QE-first, fail-closed v0.3
+  boundaries, records only discovered paths/hashes, and marks emitted profiles
+  non-production. The SSSP download is limited to the official Materials Cloud
+  v1.3.0 PBE efficiency archive; GIPAW-specific UPFs remain owner/Tier H
+  approved manual data.
+- **Tests run and results:** Python 3.14.1 full offline suite: 274 passed with
+  two existing PyTorch deprecation warnings. `ruff check scripts spinham_ml
+  tests`, `python -m compileall -q scripts spinham_ml tests`,
+  `git diff --check`, Pylance/VS Code diagnostics, direct
+  `scripts/bootstrap_dependencies.py --check`, and `spinham-ml doctor` checks
+  passed. Direct and doctor JSON reports were byte-identical; a wheel build and
+  wheel-origin doctor invocation also passed.
+- **Tests not run / why:** No network package installation, pseudopotential
+  download, module load, DFT executable run, scheduler operation, or licensed
+  software access was performed. These operations require explicit operator
+  opt-in or owner authorization and are intentionally outside offline pytest.
+- **Known risks:** The audit reports optional missing software without
+  failing unless `--strict` is selected; required base dependencies still
+  gate the default exit code. The SSSP archive contains a standard PBE set, not
+  an assertion that every UPF is approved for a particular GIPAW calculation.
+  Emitted drafts require Tier H review and are not production profiles.
+- **Blocked by:** Owner/ops installation of a QE 7.6-compatible `gipaw.x`,
+  PyZFS/MPI, an approved GIPAW UPF set, and the remaining protocol data slots
+  (QE-01, QE-04, TR-06, TM-11, UN-03 and ORCA method/basis choices). ORCA/VASP
+  remain licensed/site-managed.
+- **Recommended next task:** Tier R independently reviews the bootstrap
+  fail-closed and packaging behavior; then the owner/ops may use the audit to
+  install only approved open-source groups and supply the first explicit QE
+  profile inputs without enabling production.
+- **Required next-agent tier:** Tier R for implementation review; owner/ops for
+  explicit software/data installation; Tier H for profile and scientific data
+  approval.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5 for Tier R.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** Which exact QE-GIPAW build, PyZFS/MPI
+  interface, GIPAW-compatible UPF family, and hashes are approved; and whether
+  the first discovered profile may be copied into a reviewed non-production
+  profile document before pilot evidence exists?
+
+## 2026-12-04: Tier M resilient per-package dependency installation
+
+- **Task:** Make `--install` resilient to package-specific build and install
+  failures, while preserving offline auditing and reporting transparent
+  outcomes.
+- **Agent tier:** Tier M integration.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Replaced the combined pip batch with isolated per-package pip invocations
+    for every selected auto-installable dependency.
+  - Added structured `installed`, `already_satisfied`, and `failed` outcomes
+    with command, exit code, bounded stderr/stdout summary, and remediation.
+  - Kept attempt-all as the default, while adding explicit `--fail-fast`.
+  - Added immediate failure warnings, a concise final installation summary, and
+    JSON-report serialization of install outcomes.
+  - Re-audits all dependencies after installation and returns non-zero if a
+    requested auto-install fails, without suppressing status for later
+    packages.
+  - Added HTTK/Python 3.14-specific guidance for `--no-build-isolation`, verbose
+    retry, external/supported installation, and Python 3.11/3.12 environments.
+- **Files changed:** `scripts/bootstrap_dependencies.py`,
+  `tests/test_bootstrap_dependencies.py`,
+  `docs/spinham_ml External Dependency Bootstrap & Installation Guide.md`,
+  and this handoff.
+- **Public API added/changed:** `install_python_dependencies` now returns a
+  list of structured per-package outcomes; CLI `--install` gained `--fail-fast`.
+  Default behavior remains attempt-all rather than aborting.
+- **Scientific assumptions and references:** No scientific or Tier H data was
+  changed. HTTK failure guidance is operational compatibility guidance only
+  and does not claim support on an otherwise incompatible interpreter.
+- **Tests run and results:** Python 3.14.1 full offline suite: 278 passed with
+  two existing PyTorch deprecation warnings. Added focused tests for all
+  selected packages succeeding, one package failing while later packages still
+  run, mixed main-loop exit/report behavior, and summary/remediation formatting.
+  `ruff check scripts spinham_ml tests`, `python -m compileall -q scripts
+  spinham_ml tests`, and `git diff --check` passed.
+- **Tests not run / why:** No actual pip installation or network access was
+  performed; subprocess execution was mocked to keep the suite offline and
+  deterministic.
+- **Known risks:** A package can return zero from pip and still fail a later
+  import/version re-check; the refreshed audit exposes that as a remaining
+  `MISSING_AUTO`, `PARTIAL`, or `VERSION_MISMATCH`, but the install outcome
+  itself records pip's successful return. Legacy packages may still require a
+  separate supported Python environment or external site configuration.
+- **Blocked by:** Upstream package compatibility for Python 3.14, and operator
+  access where system MPI/compiler dependencies or externally maintained
+  environments are required.
+- **Recommended next task:** Tier R reviews the per-package failure boundaries,
+  diagnostics, and exit behavior, then operators may retry failed optional
+  packages in supported isolated environments.
+- **Required next-agent tier:** Tier R for review; operator/Tier M for
+  environment-specific installation follow-up.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5 for Tier R.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** None; package compatibility and
+  remediation are operational rather than scientific decisions.

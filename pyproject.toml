@@ -37,7 +37,7 @@ dft = [
 spinham-ml = "spinham_ml.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["spinham_ml*"]
+include = ["spinham_ml*", "scripts*"]
 
 [tool.setuptools.package-data]
 spinham_ml = ["resources/*.yaml"]

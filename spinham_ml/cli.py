@@ -8,11 +8,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from spinham_ml.data import generate_synthetic_corpus
-from spinham_ml.data.storage import RecordStore
-from spinham_ml.export.molspin_adapter import write_molspin_input
-from spinham_ml.schema import SpinHamRecord
-
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
@@ -27,6 +22,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _job_store_inspect(args)
     if args.command == "job-store-recover":
         return _job_store_recover(args)
+    if args.command == "doctor":
+        return _doctor(args)
     parser.error(f"unknown command {args.command!r}")
     return 2
 
@@ -162,14 +159,30 @@ def _parser() -> argparse.ArgumentParser:
     )
     _job_store_arguments(recover)
     recover.add_argument("--limit", type=int, default=100)
+    doctor = commands.add_parser(
+        "doctor",
+        help="Run the read-only external dependency audit",
+    )
+    doctor.add_argument("--strict", action="store_true")
+    doctor.add_argument("--qe-bin")
+    doctor.add_argument("--orca-bin")
+    doctor.add_argument("--vasp-bin")
+    doctor.add_argument("--pseudo-dir")
+    doctor.add_argument("--qpod-db")
+    doctor.add_argument("--probe-modules", action="store_true")
+    doctor.add_argument("--json-report")
+    doctor.add_argument("--emit-profile-draft")
     return parser
 
 
 def _predict(args: argparse.Namespace) -> int:
+    from spinham_ml.data.storage import RecordStore
+    from spinham_ml.export.molspin_adapter import write_molspin_input
     from spinham_ml.inference.predictor import (
         InferencePredictor,
         save_prediction_artifact,
     )
+    from spinham_ml.schema import SpinHamRecord
 
     if args.record_store and not args.record_id:
         raise ValueError("--record-id is required with --record-store")
@@ -209,6 +222,8 @@ def _dry_run(args: argparse.Namespace) -> int:
 
     source_hashes: dict[str, str] = {}
     if args.synthetic:
+        from spinham_ml.data import generate_synthetic_corpus
+
         corpus = generate_synthetic_corpus(args.synthetic_seed)
         if not 0 <= args.synthetic_index < len(corpus.records):
             raise ValueError(
@@ -220,6 +235,8 @@ def _dry_run(args: argparse.Namespace) -> int:
             raise ValueError("--record-id does not match the selected synthetic record")
         source_hashes["synthetic_corpus"] = corpus.fingerprint
     elif args.record_json:
+        from spinham_ml.schema import SpinHamRecord
+
         record = SpinHamRecord.from_numpy_dict(
             _read_json_mapping(Path(args.record_json))
         )
@@ -227,6 +244,8 @@ def _dry_run(args: argparse.Namespace) -> int:
             raise ValueError("--record-id does not match the JSON record_id")
         source_hashes["record_json"] = record.record_id
     else:
+        from spinham_ml.data.storage import RecordStore
+
         if not args.record_id:
             raise ValueError("--record-id is required with --record-store")
         record = RecordStore(args.record_store).get(args.record_id)
@@ -281,6 +300,7 @@ def _job_store_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def _job_store_inspect(args: argparse.Namespace) -> int:
+    from spinham_ml.data.storage import RecordStore
     from spinham_ml.inference.active_learning import (
         ActiveLearningOrchestrator,
     )
@@ -299,6 +319,7 @@ def _job_store_inspect(args: argparse.Namespace) -> int:
 
 
 def _job_store_recover(args: argparse.Namespace) -> int:
+    from spinham_ml.data.storage import RecordStore
     from spinham_ml.inference.active_learning import (
         ActiveLearningOrchestrator,
     )
@@ -309,6 +330,33 @@ def _job_store_recover(args: argparse.Namespace) -> int:
     report = orchestrator.recover(limit=args.limit)
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
+
+
+def _doctor(args: argparse.Namespace) -> int:
+    from scripts.bootstrap_dependencies import main as bootstrap_main
+
+    argv = ["--check"]
+    boolean_flags = (
+        ("strict", "--strict"),
+        ("probe_modules", "--probe-modules"),
+    )
+    value_flags = (
+        ("qe_bin", "--qe-bin"),
+        ("orca_bin", "--orca-bin"),
+        ("vasp_bin", "--vasp-bin"),
+        ("pseudo_dir", "--pseudo-dir"),
+        ("qpod_db", "--qpod-db"),
+        ("json_report", "--json-report"),
+        ("emit_profile_draft", "--emit-profile-draft"),
+    )
+    for name, flag in boolean_flags:
+        if getattr(args, name):
+            argv.append(flag)
+    for name, flag in value_flags:
+        value = getattr(args, name)
+        if value is not None:
+            argv.extend((flag, value))
+    return bootstrap_main(argv)
 
 
 def _read_json_mapping(path: Path) -> dict[str, Any]:

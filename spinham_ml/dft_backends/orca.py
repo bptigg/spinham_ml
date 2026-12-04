@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -152,6 +152,7 @@ class ORCABackend(BaseDFTBackend):
         fidelity: Fidelity | str,
         compute_tensors: tuple[str, ...],
         work_dir: str | Path,
+        tr04_flags: Sequence[str] = (),
     ) -> Path:
         fidelity_value = validate_fidelity(fidelity)
         if (
@@ -162,7 +163,10 @@ class ORCABackend(BaseDFTBackend):
                 "requested charge and spin must match the StructureData contract"
             )
         targets = self.require_implemented_targets(
-            compute_tensors, operation="calculation preparation"
+            compute_tensors,
+            operation="calculation preparation",
+            spin_multiplicity=spin_multiplicity,
+            tr04_flags=tr04_flags,
         )
         cluster = carve_cluster(
             structure,
@@ -173,7 +177,10 @@ class ORCABackend(BaseDFTBackend):
         )
         output = Path(work_dir)
         output.mkdir(parents=True, exist_ok=True)
-        input_lines = [f"! {self._keywords[fidelity_value]}"]
+        input_lines = [
+            f"! {self._keywords[fidelity_value]}",
+            "# NON-PRODUCTION SCAFFOLDING: preset settings are not approved",
+        ]
         input_lines.extend(
             [
                 "",
@@ -219,6 +226,12 @@ class ORCABackend(BaseDFTBackend):
                     target: _TARGET_CONTRACTS[target] for target in targets
                 },
                 "targets": sorted(targets),
+                "evidence_level": "fixture_conditioned",
+                "production_status": "non-production scaffolding",
+                "provenance": {
+                    "preset_status": "non-production scaffolding",
+                    "scientific_status": "fixture-conditioned only",
+                },
             },
         )
         return output

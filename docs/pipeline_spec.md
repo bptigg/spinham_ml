@@ -8,6 +8,14 @@ rules, parser units, silent-failure guards, and active-learning fallback
 triggers. It is normative for future implementation, but it does not imply that
 unimplemented modules or backend combinations are production-ready.
 
+The current implementation boundary is governed by
+[DFT-PROTOCOL-DECISION-v0.3](backend_protocol_decision.md), not by the
+prospective route tables below. `implemented` means fixture-conditioned only;
+QE is the primary periodic candidate but every QE target is
+`prepared_unsupported`; VASP is deferred; VASP ZFS, ORCA hyperfine, and ORCA ZFS
+are unsupported. No production capability is claimed while the ED-02, QE-01,
+QE-04, TR-06, TM-11, and UN-03 data slots remain open.
+
 ## 1. Repository module mapping
 
 | Module | Intended responsibility |
@@ -21,8 +29,9 @@ unimplemented modules or backend combinations are production-ready.
 | `spinham_ml/inference/active_learning.py` | Calibrated uncertainty decisions, high-fidelity fallback, and retraining lifecycle |
 | `spinham_ml/export/` | MolSpin value export plus versioned PyCCE/QuTiP value contracts; downstream simulations remain unexecuted |
 
-The common parser/orchestrator and QE/GPAW backend modules are specification
-targets; the current backend implementation remains VASP/ORCA-specific.
+The common parser/orchestrator remains a specification target. QE now has an
+offline, blocked preparation module; GPAW remains a specification target, and
+QE target parsers remain blocked.
 
 ## 2. Production and active-learning pipeline
 

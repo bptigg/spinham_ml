@@ -4,7 +4,9 @@
 solid-state defect spin-Hamiltonian quantities from atomic structures and
 optional low-fidelity DFT priors.
 
-For the reconciled project status and the sequenced exit plan for Phase 1, see
+For the current reconciled status and dependency-gated course of action, see
+[docs/course_of_action.md](docs/course_of_action.md). The detailed historical
+Phase-1 work inventory remains in
 [PHASE1_NEXT_STEPS.md](PHASE1_NEXT_STEPS.md).
 For the dependency-ordered work that can proceed without DFT software or
 production calibration, see
@@ -12,6 +14,8 @@ production calibration, see
 
 Scientific and production references:
 
+- [DFT-PROTOCOL-DECISION-v0.3](docs/backend_protocol_decision.md) — the
+  binding offline Tier M scope and evidence boundaries
 - [DFT Software Comparison & Scientific Reference](docs/dft_comparison.md)
 - [Production Pipeline, Backend Rules, & Active-Learning
   Specification](docs/pipeline_spec.md)
@@ -292,11 +296,20 @@ still conditional.
 ## DFT backends
 
 `spinham_ml.dft_backends` provides a common `StructureData` contract, strict
-registry registration, VASP/ORCA preparation, and parser-to-`SpinHamRecord`
-normalization. VASP accepts implemented `hyperfine` and `efg` targets; ORCA
-currently accepts EFG. Requested targets must produce at least one eligible
-source atom, parser failures identify the file/block, and invalid charged VASP
-requests require an explicit `NELECT` setting.
+registry registration, VASP/ORCA/QE preparation, and parser-to-`SpinHamRecord`
+normalization. Under
+[DFT-PROTOCOL-DECISION-v0.3](docs/backend_protocol_decision.md), **implemented**
+means fixture-conditioned parser implementation, never production support.
+VASP hyperfine/EFG and ORCA EFG have that evidence level only. VASP is deferred.
+VASP ZFS, ORCA hyperfine, and ORCA ZFS remain unsupported.
+
+QE is the primary periodic route, but all three targets remain
+`prepared_unsupported`: no compatible `gipaw.x`, PyZFS installation, retained
+real output, or accepted pilot exists. QE preparation records execution as
+blocked and its presets as non-production scaffolding. Requested targets must
+produce at least one eligible source atom, parser failures identify the
+file/block, and invalid charged VASP requests require an explicit `NELECT`
+setting.
 
 These are limitations of the current backend implementation, not of VASP or
 ORCA. VASP provides hyperfine (`LHYPERFINE`), EFG (`LEFG`), and a spin-spin ZFS
@@ -318,8 +331,10 @@ records output-to-source mappings, and caps detected severed bonds.
 nearby dopants, charge/spin states, and all six engineering-shear Voigt modes.
 
 The retained VASP and ORCA outputs are representative conversion fixtures.
-Production parsing remains gated on complete retained outputs from multiple
-real VASP and ORCA releases with executable expected-tensor oracles.
+Production parsing remains gated on complete retained outputs, independent
+expected tensors, Tier R acceptance, and the open owner data slots in v0.3:
+backend builds, QE-01 UPFs, QE-04 settings, TR-06 regimes, TM-11 strain data,
+and UN-03 unit/sign evidence.
 
 ## HDF5 datasets
 

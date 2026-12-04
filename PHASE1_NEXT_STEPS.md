@@ -1,5 +1,9 @@
 # Phase 1 Completion Plan
 
+> Status notice (2026-12-03): the current, dependency-gated source of truth is
+> [docs/course_of_action.md](docs/course_of_action.md). The latest handoffs
+> supersede historical completion counts and “next task” wording in this file.
+
 ## 1. Purpose and phase boundary
 
 This document turns the current repository state into a sequenced plan for
@@ -63,13 +67,13 @@ not complete Phase 1.
 | T8 | Masked losses, train-only scaling, curriculum, checkpointing, metrics, and ensemble training exist. |
 | T9 | Checkpoint-bundle inference, isotope-aware physical values, artifacts, CLI, and MolSpin-compatible value export exist. |
 | T10 | Structure-provider interfaces, recipe adapter, synthetic lifecycle, calibration plumbing, policy questionnaire, and optional PyCCE/QuTiP value contracts exist. Calibration and orchestration are intentionally disconnected; no downstream simulation is executed. |
-| T11 | The synthetic end-to-end dataset, dry-run CLI, clean-package checks, compatibility table, provenance inventory, and release limitations exist. The independent offline release review remains open. |
+| T11 | The synthetic end-to-end dataset, dry-run CLI, clean-package checks, compatibility table, provenance inventory, and release limitations exist. The independent Tier H/R offline review is complete; scientific Phase-1 acceptance remains open. |
 
 ### Latest offline verification
 
 On 2026-12-03 in the configured Python 3.14 environment:
 
-- Full test suite: **250 passed**.
+- Full test suite: **259 passed**.
 - Ruff: **all checks passed**.
 - Python compilation and `git diff --check`: passed.
 - Wheel and source distribution builds completed; the wheel contains the
@@ -77,8 +81,10 @@ On 2026-12-03 in the configured Python 3.14 environment:
   while retaining provenance documentation.
 - `spinham-ml calibration-policy`: **106 unanswered values** (questionnaire
   version 2), including the required approval state.
-- The WP7 handoff records that downstream adapter semantics still require Tier
-  H sign-off before production-facing interface claims.
+- The WP7/WP8 handoff records Tier H semantics sign-off for the value-export
+  contracts and Tier R acceptance of the offline software gate.
+- Hosted CI for checkpoint `9706f0f` passed the Python 3.10/3.14, model,
+  integration, packaging, lint, and compilation jobs.
 
 ### Remaining blockers
 
@@ -98,17 +104,16 @@ On 2026-12-03 in the configured Python 3.14 environment:
    and the orchestrator only accepts synthetic high-fidelity records.
 6. PyCCE/QuTiP contracts export values only; neither Hamiltonian construction
    nor simulation execution has been validated in either downstream package.
-7. T11's independent offline release review remains open.
-8. All four host configuration files are placeholders.
-9. Isotope/mass-number identity is not stored in `SpinHamRecord`; it is supplied
+7. All four host configuration files are placeholders.
+8. Isotope/mass-number identity is not stored in `SpinHamRecord`; it is supplied
    separately during inference. This blocks isotope-aware conversion of QPOD
    physical hyperfine eigenvalues.
-10. No reviewed production DFT calculation protocol, completed Phase-1 paired
+9. No reviewed production DFT calculation protocol, completed Phase-1 paired
     supercell corpus, or trained real-data Stage 1A/1B ensemble exists yet.
-11. The common `data/dft_orchestrator.py` and `data/parsers.py` described by the
-    production specification do not exist. QE-GIPAW and GPAW are not registered
-    backends, and the VASP/ORCA guards are narrower than the full specified
-    target matrix.
+10. The common `data/dft_orchestrator.py` and `data/parsers.py` described by the
+    production specification do not exist. QE has a blocked preparation
+    module but no target parser; GPAW is not registered, and VASP/ORCA guards
+    remain narrower than the full specification.
 
 ## 3. Dependency and execution order
 
@@ -177,35 +182,56 @@ an exact commit.
 
 **Owner/tier:** Tier H for scientific scope, Tier M for implementation changes.
 
-**Why:** The plans describe ZFS, hyperfine, and EFG across VASP and ORCA, while
-the implementation intentionally rejects several combinations.
+**Status (2026-12-04):** The owner ratified
+[DFT-PROTOCOL-DECISION-v0.3](docs/backend_protocol_decision.md). QE is the
+primary periodic route, ORCA is the restricted second cluster route, and VASP
+is deferred. Offline M-1 to M-8 implementation defines evidence levels, strict
+profiles and resolution, fail-closed production manifests, non-production
+markers, Cartesian ZFS helpers, and the explicit TR-04 regime guard. This
+software does **not** authorize or evidence a production capability.
 
-**Decision required:**
+The PDF-derived [ORCA SO-ZFS escalation proposal](docs/ORCA%20Spin-Orbit%20Escalation%20Rules.md)
+collects candidate physics-regime triggers, cluster preparation, tensor handling,
+and provenance rules. It is design input for this decision, not an approved
+protocol or evidence that these routes are currently implemented.
 
-Choose one reviewed option for each backend/target combination:
+The [unified DFT setup and backend-routing specification](docs/Unified%20DFT%20Setup-Add-On%20Orchestration%20and%20Backend%20Routing%20Specification.md)
+transcribes candidate executable-resolution precedence, QE pseudopotential and
+add-on setup, backend routing, dataset ingestion, and unit/export contracts.
+It is a design reference, not a current capability or approved calculation
+protocol. The current capability ledger and approved decisions take precedence.
+
+**Ratified v0.3 scope and remaining owner-data work:**
+
+Use the following reviewed matrix:
 
 | Backend | Software capability | Current `spinham_ml` status |
 | --- | --- | --- |
-| VASP ZFS | Supported by `LDMATRIX` for the spin-spin contribution in collinear, high-spin calculations. | Not implemented |
-| VASP hyperfine | Supported by `LHYPERFINE`. | Supported by a representative fixture |
-| VASP EFG | Supported by `LEFG`. | Supported by a representative fixture |
-| ORCA ZFS | Supported by `%eprnmr`; implementations include spin-spin and spin-orbit contributions with method-specific choices. | Not implemented |
-| ORCA hyperfine | Supported by `%eprnmr` `Nuclei = ... { aiso, adip, ... }`. | Not implemented |
-| ORCA EFG | Supported by `%eprnmr`/`fgrad`. | Supported by a representative fixture |
-| QE ZFS (DSS) | Supported through reviewed PyZFS workflows from QE wavefunctions. Standard PyZFS is a spin-spin route, not a complete DSO implementation. | Not implemented |
-| QE hyperfine | Supported by a compatible QE-GIPAW build and reviewed GIPAW/PAW pseudopotentials. | Not implemented |
-| QE EFG | Supported by a compatible QE-GIPAW build and reviewed GIPAW/PAW pseudopotentials. | Not implemented |
+| VASP ZFS | `D_SS` only in eligible collinear states. | Unsupported; VASP is deferred |
+| VASP hyperfine | `LHYPERFINE`. | Fixture-conditioned; deferred |
+| VASP EFG | `LEFG`. | Fixture-conditioned; deferred |
+| ORCA ZFS | Candidate DSO/multireference route. | Unsupported; parser out of first wave |
+| ORCA hyperfine | Restricted cluster candidate. | Unsupported |
+| ORCA EFG | Restricted `%eprnmr` cluster route. | Fixture-conditioned |
+| QE ZFS (`D_SS`) | Primary periodic PyZFS route. | `prepared_unsupported` |
+| QE hyperfine | Primary periodic GIPAW route. | `prepared_unsupported` |
+| QE EFG | Primary periodic GIPAW route. | `prepared_unsupported` |
 
-The Tier H decision must also approve routing rather than merely per-target
-support:
+The v0.3 route order is binding; the owner must now fill only the listed data
+slots before a pilot request can be prepared:
 
 | Regime | Preferred rough route | Preferred proper route |
 | --- | --- | --- |
-| Light-element periodic ZFS/hyperfine/EFG | VASP PBE or a reviewed QE/GPAW hook | VASP HSE06 with target-specific silent-failure guards |
-| Spin-strain/spin-stress | Relaxed VASP PBE Voigt cells | Relaxed VASP HSE06 strained cells plus stiffness |
-| Heavy-atom/strong-SOC ZFS or orbital hyperfine | PBE prior where valid | ORCA SO/multireference or an approved SO-capable periodic route |
+| Light-element periodic ZFS/hyperfine/EFG | Approved QE 7.6 `pw.x` profile | Reviewed QE-GIPAW/PyZFS pilot after owner data |
+| Spin-strain/spin-stress | QE periodic relaxation | Reviewed periodic strained targets only |
+| Heavy-atom/strong-SOC ZFS or orbital hyperfine | Out of production scope until TR-04 review | Approved ORCA route only after a separate method decision |
 | Excited-state/multireference case | Symmetry-broken PBE prior | ORCA CASSCF/NEVPT2 on a reviewed cluster/QMMM model |
 | Core-property benchmark | VASP PBE | WIEN2k/Elk, CASTEP, or reviewed ORCA core-property calculation |
+
+The remaining owner slots are ED-02 add-ons/builds, QE-01 UPFs, QE-04
+calculation settings, TR-06 regimes, TM-11 strain data, and UN-03
+unit/sign/component conventions. `gipaw.x` and PyZFS are absent, so no QE
+parser may be written and no production label is available.
 
 Official capability references:
 
@@ -225,10 +251,16 @@ Official capability references:
   documents the `%eprnmr` nucleus/property selection used for hyperfine and
   electric-field-gradient requests.
 
-Option A is to implement every claimed combination and validate it. Option B is
-to narrow the published Phase-1 claim and document alternative sources for
-unsupported targets. Option B is acceptable only as an explicit, Tier-H-approved
-scope decision; unsupported operations must continue to fail clearly.
+Unsupported operations continue to fail clearly. VASP re-entry and ORCA
+hyperfine/ZFS work require a later versioned owner amendment and evidence.
+
+For SO-ZFS specifically, the decision must state whether and how to bypass
+Stage 2 on heavy-atom, transition-metal/rare-earth, orbital-degeneracy, or
+multireference regimes. Do not use low ensemble variance to infer that a
+spin-spin-only model covers `D_SO`. Choose whether the approved Stage 3 route is
+ORCA, a separately validated SO-capable periodic implementation, or an
+explicitly limited result. The source proposal's element/spin heuristics and
+benchmark values are unapproved until reviewed.
 
 **Implementation points:**
 
@@ -241,19 +273,32 @@ scope decision; unsupported operations must continue to fail clearly.
    convention against official or retained calculation evidence.
 5. Update backend capability declarations, configuration validation, README,
    model/data compatibility table, and release notes.
-6. Add a typed routing contract and a common parser boundary. QE-GIPAW and GPAW
-   may remain unavailable hooks, but their absence and fallback behavior must
-   be explicit rather than implicit. If QE is selected for implementation,
-   inventory and pin the complete task toolchain: `pw.x`, a compatible
+6. Keep the typed routing contract and common parser boundary fail closed.
+   GPAW remains unavailable. For QE, inventory and pin the complete task
+   toolchain: `pw.x`, a compatible
    `gipaw.x`, the exact PyZFS version and wavefunction conversion/interface
    requirements, reviewed pseudopotentials, MPI and runtime/build
    dependencies, scheduler integration, plus ASE/pymatgen workflow support.
    Add parsers, input generators, guards, and retained real-output fixtures for
    relaxation/SCF, GIPAW hyperfine and EFG, and PyZFS DSS; do not imply support
    for DSO or unvalidated core corrections.
+   If executable discovery is in scope, decide whether to adopt the proposed
+   six-tier precedence (explicit binary, prefix, site profile, environment,
+   optional module, `PATH`), record backend-specific executable names and
+   environment keys, and require executable pre-flight checks and structured
+   missing-backend diagnostics. Keep VASP available through an explicit path
+   even if it is absent from the module tree.
 7. Encode the VASP and ORCA pre-submission guards in
    `docs/pipeline_spec.md`; a conflicting tag combination, missing target block,
    SCF failure, or spin collapse must fail before a record is appended.
+8. Treat the [ORCA SO-ZFS proposal](docs/ORCA%20Spin-Orbit%20Escalation%20Rules.md)
+   as a candidate protocol only. Approve its trigger matrix, method and
+   geometry/embedding choices, tensor combination and unit rules, provenance,
+   and failure behavior before implementing or claiming SO-ZFS routing.
+9. Review the proposed QE UPF families, cutoff ratios, HSE setup, PyZFS/GIPAW
+   capabilities, and unit/export conversions against approved software
+   versions, retained outputs, and independent references. Do not use the
+   converted specification alone to approve any of these scientific settings.
 
 **Acceptance criteria:**
 
@@ -856,8 +901,9 @@ Phase 1 may be marked complete only when all of the following are true:
 7. Structure identity and atom mapping have a reviewed implementation or are
    explicitly limited to exact ordered geometry.
 8. T11's synthetic dataset, dry-run CLI, training example, clean install,
-   compatibility table, provenance notes, and release limitations exist. The
-   independent offline release review remains the final evidence gate.
+   compatibility table, provenance notes, independent offline review, and
+   release limitations exist. The remaining evidence gate is the real-data
+   scientific review.
 9. A clean checkout passes the required CPU matrix and produces the documented
    synthetic prediction/export artifacts.
 10. Independent Tier H and Tier R reviews are complete.
@@ -878,18 +924,22 @@ implementation closes the same parser, unit, provenance, and guard gates.
 
 ## 6. Recommended next package of work
 
-The highest-value next package is **Step 2 plus Step 4**, with Step 3's first
-real DFT pilot scheduled immediately after Step 2 is approved:
+The highest-value next package is the Tier H scientific-decision set in
+[docs/course_of_action.md](docs/course_of_action.md): the Step 2
+backend/protocol decision, Step 4 calibration/OOD decision, and Step 7
+structure/isotope/atom-mapping decisions. The first real DFT pilot follows
+approval of Step 2:
 
 1. Resolve the backend capability matrix and collect the real-output fixture
    corpus requirements.
 2. Have the owner/Tier H complete and approve the calibration questionnaire.
+3. Resolve the structure-equivalence and isotope identity decisions.
 
-In parallel, a Tier-M agent can begin Step 12 by adding the deterministic
-synthetic end-to-end dataset, because it does not require DFT access or policy
-approval. Do not connect the calibrator to job submission until Step 4 is
-approved and Step 6 is independently reviewed. Do not describe Phase 1 as
-complete until the real-data Stage 1A/1B/1C model gate in Step 14 is met.
+These are scientific-owner decisions, not additional software-scaffold tasks.
+The deterministic synthetic path already exists. Do not connect the calibrator
+to job submission until Step 4 is approved and Step 6 is independently reviewed.
+Do not describe Phase 1 as complete until the real-data Stage 1A/1B/1C model
+gate in Step 14 is met.
 
 For a complete, dependency-ordered package of work that is safe to execute
 without DFT software or production calibration, see

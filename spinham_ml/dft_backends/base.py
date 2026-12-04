@@ -59,6 +59,14 @@ class BackendCapabilityStatus(str, Enum):
     BLOCKED = "blocked"
 
 
+class BackendEvidenceLevel(str, Enum):
+    """Evidence level supporting a declared backend capability."""
+
+    FIXTURE_CONDITIONED = "fixture_conditioned"
+    PILOT_PENDING = "pilot_pending"
+    PRODUCTION = "production"
+
+
 @dataclass(frozen=True)
 class BackendCapability:
     """Public description of one backend/target combination."""
@@ -70,6 +78,7 @@ class BackendCapability:
     reason: str
     retained_output_requirements: tuple[str, ...] = ()
     independent_reference_requirements: tuple[str, ...] = ()
+    evidence_level: BackendEvidenceLevel | str | None = None
 
     def __post_init__(self) -> None:
         if not self.target.strip():
@@ -90,9 +99,44 @@ class BackendCapability:
             )
         except ValueError as exc:
             raise DFTConfigError(f"invalid capability status {self.status!r}") from exc
+        if self.evidence_level is None:
+            evidence_level = (
+                BackendEvidenceLevel.FIXTURE_CONDITIONED
+                if self.status is BackendCapabilityStatus.IMPLEMENTED
+                else BackendEvidenceLevel.PILOT_PENDING
+            )
+        else:
+            try:
+                evidence_level = BackendEvidenceLevel(self.evidence_level)
+            except ValueError as exc:
+                raise DFTConfigError(
+                    f"invalid capability evidence level {self.evidence_level!r}"
+                ) from exc
+        if evidence_level is BackendEvidenceLevel.PRODUCTION:
+            raise DFTConfigError(
+                "production capability requires an approved profile and evidence "
+                "acceptance; none may be declared in this software release"
+            )
+        object.__setattr__(self, "evidence_level", evidence_level)
 
 
 PARSER_FIXTURE_MANIFEST_VERSION = 1
+PRODUCTION_MANIFEST_FIELDS = (
+    "input_files",
+    "geometry_hash",
+    "charge_spin",
+    "source_atom_map_and_caps",
+    "executable_identity",
+    "command_mpi_scheduler",
+    "pseudopotentials",
+    "functional_basis_relativity",
+    "requested_blocks",
+    "units_frame",
+    "contributions",
+    "calculation_status",
+    "parser_version",
+    "approved_profile",
+)
 _REQUIRED_FIXTURE_PROVENANCE = (
     "origin",
     "authorization",
@@ -165,6 +209,10 @@ class ParserFixtureManifest:
     outputs: tuple[ParserFixtureArtifact, ...]
     independent_references: tuple[ParserFixtureArtifact, ...]
     provenance: dict[str, str] = field(default_factory=dict)
+    evidence_level: BackendEvidenceLevel | str = (
+        BackendEvidenceLevel.FIXTURE_CONDITIONED
+    )
+    production: Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -208,6 +256,37 @@ class ParserFixtureManifest:
             raise DFTConfigError(
                 f"fixture provenance is missing required fields: {missing}"
             )
+        try:
+            evidence_level = BackendEvidenceLevel(self.evidence_level)
+        except ValueError as exc:
+            raise DFTConfigError(
+                f"invalid fixture evidence level {self.evidence_level!r}"
+            ) from exc
+        object.__setattr__(self, "evidence_level", evidence_level)
+        if self.production is not None and not isinstance(self.production, Mapping):
+            raise DFTConfigError("fixture production block must be a mapping")
+        if evidence_level is BackendEvidenceLevel.PRODUCTION:
+            missing_fields = [
+                field for field in PRODUCTION_MANIFEST_FIELDS if field not in (
+                    self.production or {}
+                )
+            ]
+            if missing_fields:
+                raise DFTConfigError(
+                    "production fixture manifest is missing required fields: "
+                    f"{missing_fields}"
+                )
+            if not str((self.production or {}).get("approved_profile") or "").strip():
+                raise DFTConfigError(
+                    "production fixture manifest requires an approved profile"
+                )
+            raise DFTConfigError(
+                "production fixture evidence is not accepted in this release"
+            )
+        if self.production is not None:
+            raise DFTConfigError(
+                "production manifest block is invalid without production evidence"
+            )
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable manifest."""
@@ -221,6 +300,10 @@ class ParserFixtureManifest:
                 artifact.to_dict() for artifact in self.independent_references
             ],
             "provenance": dict(self.provenance),
+            "evidence_level": self.evidence_level.value,
+            **({"production": dict(self.production)}
+               if self.production is not None
+               else {}),
         }
 
     @classmethod
@@ -236,6 +319,10 @@ class ParserFixtureManifest:
             backend = value["backend"]
             backend_version = value["backend_version"]
             target = value["target"]
+            evidence_level = value.get(
+                "evidence_level", BackendEvidenceLevel.FIXTURE_CONDITIONED
+            )
+            production = value.get("production")
             if not isinstance(raw_outputs, list) or not isinstance(
                 raw_references, list
             ):
@@ -268,6 +355,12 @@ class ParserFixtureManifest:
                     for item in raw_references
                 ),
                 provenance=dict(provenance),
+                evidence_level=evidence_level,
+                production=(
+                    dict(production)
+                    if isinstance(production, Mapping)
+                    else production
+                ),
             )
         except (KeyError, TypeError, ValueError) as exc:
             if isinstance(exc, DFTConfigError):
@@ -444,9 +537,21 @@ class BaseDFTBackend(ABC):
         targets: Sequence[str],
         *,
         operation: str,
+        spin_multiplicity: int | None = None,
+        tr04_flags: Sequence[str] = (),
     ) -> set[str]:
         """Reject unknown or non-implemented target requests."""
         values = set(validate_tensor_targets(targets))
+        if "zfs" in values and spin_multiplicity is not None:
+            decision = classify_zfs_request(
+                spin_multiplicity, tr04_flags=tr04_flags
+            )
+            if decision is ZFSRegimeDecision.NO_ZFS_TARGET:
+                raise DFTConfigError("ZFS target is excluded for spin S < 1")
+            if decision is ZFSRegimeDecision.REQUIRES_SO_REVIEW:
+                raise DFTConfigError(
+                    "ZFS target requires spin-orbit review for explicit TR-04 flags"
+                )
         for target in sorted(values):
             capability = self.capability(target)
             if capability.status is not BackendCapabilityStatus.IMPLEMENTED:
@@ -467,6 +572,7 @@ class BaseDFTBackend(ABC):
         fidelity: Fidelity | str,
         compute_tensors: tuple[str, ...],
         work_dir: str | os.PathLike[str],
+        tr04_flags: Sequence[str] = (),
     ) -> Path:
         """Write one deterministic calculation directory."""
 
@@ -497,6 +603,53 @@ def validate_tensor_targets(targets: object) -> tuple[str, ...]:
     ):
         raise DFTConfigError("compute_tensors must be a tuple of non-empty strings")
     return targets
+
+
+class ZFSRegimeDecision(str, Enum):
+    """Fail-closed Phase-1 routing outcome for an explicitly classified ZFS request."""
+
+    NO_ZFS_TARGET = "no_zfs_target"
+    REQUIRES_SO_REVIEW = "requires_so_review"
+    ELIGIBLE_DSS_PILOT = "eligible_dss_pilot"
+
+
+_TR04_CATEGORIES = frozenset(
+    {
+        "transition_metal",
+        "rare_earth",
+        "substantial_heavy_atom_spin_density",
+        "orbital_degeneracy",
+        "open_shell_singlet",
+        "near_degenerate_states",
+        "multireference",
+    }
+)
+
+
+def classify_zfs_request(
+    spin_multiplicity: int,
+    *,
+    tr04_flags: Sequence[str] = (),
+) -> ZFSRegimeDecision:
+    """Classify only the explicit spin and TR-04 inputs approved for Phase 1."""
+    if (
+        not isinstance(spin_multiplicity, int)
+        or isinstance(spin_multiplicity, bool)
+        or spin_multiplicity < 1
+    ):
+        raise DFTConfigError("spin_multiplicity must be a positive integer")
+    if isinstance(tr04_flags, (str, bytes)) or not isinstance(
+        tr04_flags, Sequence
+    ):
+        raise DFTConfigError("tr04_flags must be a sequence of category strings")
+    flags = tuple(tr04_flags)
+    if any(not isinstance(flag, str) or flag not in _TR04_CATEGORIES for flag in flags):
+        raise DFTConfigError("tr04_flags contains an unknown TR-04 category")
+    if spin_multiplicity < 3:
+        return ZFSRegimeDecision.NO_ZFS_TARGET
+    if flags:
+        return ZFSRegimeDecision.REQUIRES_SO_REVIEW
+    return ZFSRegimeDecision.ELIGIBLE_DSS_PILOT
 
 
 def read_backend_metadata(path: Path) -> dict[str, Any]:

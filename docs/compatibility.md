@@ -35,6 +35,21 @@ construction or simulation is outside the contract.
 
 ## Offline CI gate
 
+## DFT evidence compatibility
+
+`implemented` is a fixture-conditioned parser claim only. It does not mean a
+backend target is production compatible. The binding route is
+[DFT-PROTOCOL-DECISION-v0.3](backend_protocol_decision.md):
+
+- QE is the primary periodic route, but GIPAW hyperfine/EFG and DSS-only PyZFS
+  ZFS remain `prepared_unsupported` until approved profiles, add-ons, real
+  outputs, independent tensors, and Tier R acceptance exist.
+- VASP is deferred; its hyperfine/EFG parsers are fixture-conditioned and VASP
+  ZFS remains unsupported.
+- ORCA EFG is fixture-conditioned and restricted to the cluster route; ORCA
+  hyperfine and ZFS remain unsupported.
+- Open ED-02, QE-01, QE-04, TR-06, TM-11, and UN-03 data slots fail closed.
+
 Default `unit`, `model`, `integration`, and `synthetic_plumbing` selections are
 guarded against socket connections and known DFT/scheduler subprocesses.
 `live` tests are opt-in and are not required CI checks.

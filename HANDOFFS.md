@@ -2811,3 +2811,430 @@ substitute a Tier L model for a Tier H task.
   in `docs/structure_equivalence_decision_table.md`, including the first
   approved invariant representation, tolerances, atom map, and tensor-frame
   transforms.
+
+## 2026-12-03: Consolidated documentation and Phase-1 course of action
+
+- **Task:** Review all Markdown documents and plans in `docs/` and the
+  repository root, reconcile them with the latest handoff and hosted CI
+  evidence, and establish one dependency-gated course of action.
+- **Agent tier:** Tier M reconciliation and documentation. Tier H and project
+  owner decisions are identified but not approved; Tier R acceptance of those
+  future decisions is required.
+- **Agent model:** Copilot SDK model; exact model ID was not exposed by this
+  runtime.
+- **Result:** The offline software gate is recorded as complete. Scientific
+  Phase 1 remains open and is now separated into explicit backend, calibration,
+  identity, corpus, training, integration, and final-review gates.
+- **Completed:**
+  - Added `docs/course_of_action.md` with a current capability ledger,
+    documentation-precedence rule, Tier H/M/R ownership, dependency order,
+    measurable acceptance evidence, and fail-closed stop conditions.
+  - Reconciled the plans against all seven documents under `docs/`, the root
+    implementation plans, the historical PDF companion claims, and the newest
+    WP7/WP8 and Step 7 handoffs.
+  - Recorded that checkpoint `9706f0f` passed hosted CI and that the latest
+    local full offline suite passed 259 tests.
+  - Linked the new course of action from `README.md` and marked
+    `PHASE1_NEXT_STEPS.md` as the detailed historical inventory rather than
+    the current status source.
+  - Corrected stale Phase-1 statements that the offline review remained open
+    or that only 250 tests had passed.
+- **Files changed:** `docs/course_of_action.md`, `README.md`,
+  `PHASE1_NEXT_STEPS.md`, and this handoff.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** No scientific decision, backend
+  capability, calibration policy, isotope rule, structure equivalence,
+  tolerance, or downstream integration was approved. Older numerical policy
+  proposals and broad backend specifications remain non-approved intent.
+- **Validation performed:** All source documents were reviewed. Relative
+  Markdown links and repository diff checks passed for this documentation
+  package. Hosted CI run `47091079789` for `9706f0f` completed successfully.
+- **Tests not run / why:** Documentation-only package. No source behavior
+  changed, and no real DFT, scheduler, downstream simulator, network process,
+  production corpus, or live integration was used.
+- **Known risks:** The course of action depends on scientific-owner access,
+  licensed real data, approved DFT compute, and Tier H/R availability. The
+  historical root implementation plan and PDF remain useful design records but
+  can still be mistaken for current capability evidence unless the new status
+  document is followed.
+- **Blocked by:** Scientific progress is blocked on Tier H/owner completion of
+  the backend/protocol, calibration/OOD, and identity/metadata decision
+  records, followed by authorized real parser and pilot data.
+- **Recommended next task:** Tier H and the project scientific owner should
+  complete the three work-package-B decision records, starting from the
+  calibration review and structure-equivalence table and adding a versioned
+  backend/protocol record. Tier M should not launch production calculations or
+  implement non-exact canonicalization before those decisions.
+- **Required next-agent tier:** Tier H for the decision package; Tier M for
+  subsequent parser and schema implementation; Tier R for independent evidence
+  acceptance.
+- **Escalation questions for Tier H:** Approve the exact Phase-1 target/backend
+  matrix and calculation protocol, all calibration/OOD questionnaire values,
+  isotope/mass-number record identity, and the eight structure-equivalence
+  evidence groups. Unresolved items must remain fail closed.
+
+## 2026-12-03: Backend-module status added to course of action
+
+- **Task:** Reconcile the existing ORCA and Quantum ESPRESSO modules with the
+  consolidated Phase-1 course of action.
+- **Agent tier:** Tier M documentation reconciliation; no scientific backend
+  decision was approved.
+- **Agent model:** Copilot SDK model; exact model ID was not exposed by this
+  runtime.
+- **Result:** The course now distinguishes module presence, implemented
+  fixture-tested parsing, offline preparation, and production acceptance.
+- **Completed:**
+  - Recorded ORCA as an implemented cluster/input module with fixture-tested
+    EFG parsing and unsupported hyperfine/ZFS targets.
+  - Recorded Quantum ESPRESSO as a guarded offline `pw.x`, GIPAW, and
+    DSS-only PyZFS planning module whose execution and parsers remain blocked.
+  - Added backend-specific protocol and retained-output requirements to the
+    scientific decision, parser-evidence, and pilot work packages.
+- **Files changed:** `docs/course_of_action.md` and this handoff.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** No ORCA or QE protocol, target,
+  version, pseudopotential, tensor convention, cluster mapping, or DSS/DSO
+  contribution was approved. Module presence is not production validation.
+- **Validation performed:** Cross-checked the module capability declarations
+  and focused backend contract tests; documentation diff checks passed.
+- **Tests not run / why:** Documentation-only change. No backend code or
+  runtime behavior changed.
+- **Known risks:** ORCA remains fixture-conditioned and QE remains
+  preparation-only; broader production claims would overstate current evidence.
+- **Blocked by:** Tier H/backend-owner approval and retained complete outputs
+  with independent expected tensors.
+- **Recommended next task:** Add ORCA and Quantum ESPRESSO explicitly to the
+  versioned backend/protocol decision, then select target-specific pilots for
+  each approved route.
+- **Required next-agent tier:** Tier H for protocol approval; Tier M and Tier R
+  for parser implementation and independent evidence review.
+- **Escalation questions for Tier H:** Decide the approved ORCA
+  periodic-to-cluster scope and the QE/GIPAW and QE/PyZFS periodic scope,
+  including versions, pseudopotentials, contributions, units, axes, and atom
+  mapping.
+
+## 2026-12-04: ORCA spin-orbit escalation proposal conversion
+
+- **Task:** Convert the supplied ORCA spin-orbit escalation PDF to Markdown
+  and integrate its useful guidance into the project plans.
+- **Agent tier:** Tier M documentation reconciliation; no scientific decision
+  was approved.
+- **Result:** Added a Markdown companion that organizes the PDF's Stage 1/2/3
+  split, candidate SO triggers, ORCA geometry and method choices, tensor
+  handling, provenance, fallbacks, and references. The proposal is explicitly
+  marked unvalidated and non-production.
+- **Completed:**
+  - Linked the proposal from the ORCA backend and active-learning sections of
+    `AI_AGENT_IMPLEMENTATION_PLAN.md`.
+  - Added the SO-routing decision and approval requirements to Step 2 of
+    `PHASE1_NEXT_STEPS.md`.
+  - Added the proposal review to the backend/protocol work package and
+    production parser evidence gate in `docs/course_of_action.md`.
+  - Preserved the current status: ORCA ZFS/hyperfine remain unsupported until
+    approved scope, retained real outputs, independent expected tensors, and
+    review evidence exist.
+- **Files changed:** `docs/ORCA Spin-Orbit Escalation Rules.md`,
+  `AI_AGENT_IMPLEMENTATION_PLAN.md`, `PHASE1_NEXT_STEPS.md`,
+  `docs/course_of_action.md`, and this handoff.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** PDF recommendations, numerical
+  benchmarks, thresholds, ORCA settings, unit conversions, and routing rules
+  are preserved as candidate design input only. No routing trigger, method,
+  tensor convention, backend capability, or schema field was approved.
+- **Validation performed:** `git diff --check` passed; the Markdown companion
+  path and references from the plans were checked; no trailing whitespace was
+  found in the edited Markdown files.
+- **Tests not run / why:** Documentation-only change. No source behavior or
+  calculation workflow changed; no live ORCA, QE, DFT, or scheduler execution
+  was performed.
+- **Known risks:** The source contains proposed numerical and software claims
+  that have not been independently verified. The converted document may be
+  mistaken for an approved protocol unless its status notice is retained.
+- **Blocked by:** Tier H/project-owner approval of the backend/protocol
+  decision, then authorized pilots and retained parser evidence.
+- **Recommended next task:** Include this proposal in the versioned
+  backend/protocol decision; explicitly accept, revise, or reject each
+  production-relevant trigger, ORCA setup, tensor-combination rule, unit
+  convention, and fallback before implementation.
+- **Required next-agent tier:** Tier H for protocol decisions; Tier M for
+  accepted implementation and retained-output parsing; Tier R for independent
+  evidence acceptance.
+- **Escalation questions for Tier H:** Which defect/spin regimes require
+  `D_SO`; which ORCA version, method, geometry bridge, and basis are approved;
+  whether periodic `D_SS` may be combined with ORCA `D_SO`; and what exact
+  provenance and partial-result behavior is required?
+
+## 2026-12-04: Unified DFT setup and routing specification conversion
+
+- **Task:** Convert the supplied Unified DFT Setup-Add-On Orchestration and
+  Backend Routing PDF to Markdown and integrate its relevant design input into
+  the implementation plan, Phase-1 roadmap, and current course of action.
+- **Agent tier:** Tier M documentation reconciliation.
+- **Agent model:** Exact model ID was not exposed by this runtime.
+- **Completed:**
+  - Added a Markdown companion covering executable discovery, QE
+    pseudopotentials and add-ons, candidate backend routing, external datasets,
+    proposed unit/export contracts, and implementation evidence gates.
+  - Marked the converted material as unapproved design input; distinguished
+    source claims from current repository capabilities and identified where
+    Tier H/project-owner decisions and retained evidence are required.
+  - Linked the specification from `AI_AGENT_IMPLEMENTATION_PLAN.md` and
+    `PHASE1_NEXT_STEPS.md`, adding resolver and QE review requirements without
+    changing source behavior.
+  - Updated `docs/course_of_action.md` to identify the specification as a
+    proposed reference and extend the backend decision/parser evidence gates.
+- **Files changed:** `docs/Unified DFT Setup-Add-On Orchestration and Backend
+  Routing Specification.md`, `AI_AGENT_IMPLEMENTATION_PLAN.md`,
+  `PHASE1_NEXT_STEPS.md`, `docs/course_of_action.md`, and this handoff.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** Content is transcribed from the
+  supplied PDF. No resolver behavior, QE version, UPF set, cutoff, functional,
+  add-on capability, routing trigger, unit conversion, tensor convention, data
+  source, or scientific protocol was approved or implemented.
+- **Tests run and results:** `git diff --check` passed; a local Markdown-link
+  check confirmed all local links in the four edited Markdown documents resolve.
+- **Tests not run / why:** Documentation-only change; no test suite was needed.
+- **Tests not run / why:** No code or runtime behavior changed; no DFT,
+  scheduler, network, or external database was used.
+- **Known risks:** The source contains proposed technical and numerical claims
+  that have not been independently verified and could be mistaken for approved
+  protocol if the status notice is removed.
+- **Blocked by:** Tier H/project-owner backend/protocol decisions, followed by
+  authorized pilots, retained real outputs, independent expected tensors, and
+  Tier R review.
+- **Recommended next task:** Include the proposed discovery contract, QE
+  pseudopotential/add-on choices, routes, and unit conventions in the
+  versioned backend/protocol decision; explicitly accept, revise, or reject
+  production-relevant items.
+- **Required next-agent tier:** Tier H for protocol decisions; Tier M for
+  implementation of accepted decisions; Tier R for independent evidence
+  acceptance.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5 for Tier H.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5 for Tier H.
+- **Escalation questions for Tier H:** Which executable resolution rules and
+  versions are supported? Which UPFs and convergence settings are approved for
+  each species/target? Which PyZFS/GIPAW contributions are accepted? Which
+  stage/backend routes, unit conversions, tensor conventions, and database
+  sources are validated by retained evidence?
+
+## 2026-12-04: Backend protocol decision draft
+
+- **Task:** Execute the latest handoff's recommended backend/protocol review
+  by producing a versionable Tier H decision proposal and preserving the
+  remaining owner/evidence gates.
+- **Agent tier:** Tier H-style delegated scientific review, integrated by Tier
+  M; no owner approval was made.
+- **Agent model:** The task agent's exact model ID was not exposed by this
+  runtime.
+- **Completed:**
+  - Added `docs/backend_protocol_decision.md` as
+    `DFT-PROTOCOL-DECISION-v0.1-draft`.
+  - Separated existing repository facts from proposed accept/revise/reject
+    dispositions and explicit owner-input items.
+  - Covered executable resolution and versions, backend/target routing,
+    spin-orbit triggers, ORCA geometry/methods, tensor/frame/unit conventions,
+    QE pseudopotentials/add-ons, fallback behavior, provenance, and pilot
+    evidence.
+  - Linked the draft from `docs/course_of_action.md`.
+- **Files changed:** `docs/backend_protocol_decision.md`,
+  `docs/course_of_action.md`, and this handoff.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** All dispositions remain proposed.
+  Exact software capability claims, ORCA syntax, triggers, relativistic
+  settings, pseudopotential compatibility, convergence, units, tensor frames,
+  spin-contamination limits, and mixed DSS/DSO compatibility require external
+  validation or retained pilot evidence.
+- **Validation performed:** `git diff --check` passed; the new decision-record
+  path exists and the local link from `docs/course_of_action.md` was verified.
+- **Tests not run / why:** Documentation-only work; no source or runtime
+  behavior changed, and no live DFT, scheduler, or network operation was
+  performed.
+- **Known risks:** A draft matrix could be mistaken for approved protocol
+  unless the status and approval checklist remain visible.
+- **Blocked by:** Scientific owner/Tier H approval of the matrix, followed by
+  authorized pilots, retained real outputs, independent expected tensors, and
+  Tier R acceptance.
+- **Recommended next task:** Have the scientific owner/Tier H edit the draft
+  record to approve, revise, or reject every row, then implement only accepted
+  rows and first acquire the minimal evidence package for one approved pilot
+  per distinct route.
+- **Required next-agent tier:** Tier H/project owner for decisions; Tier M for
+  accepted implementation; Tier R for independent evidence acceptance.
+- **Escalation questions for Tier H:** Which rows are approved; what exact
+  software/build and UPF matrix applies; which host/defect/spin regimes require
+  `D_SO`; whether periodic `D_SS` may be combined with ORCA `D_SO`; and what
+  VASP/ORCA/QE pilot is authorized first?
+
+## 2026-12-04: Tier H rulings on the backend protocol draft
+
+- **Task:** As Tier H, approve/revise/reject every row of the backend/protocol
+  draft and write instructions for a Tier M implementer.
+- **Agent tier:** Tier H (fallback model).
+- **Agent model:** Claude Sonnet 5.5, at the project owner's request.
+- **Completed:**
+  - Preserved the draft as `docs/backend_protocol_decision_v0.1_draft.md`
+    (marked superseded).
+  - Rewrote `docs/backend_protocol_decision.md` as
+    `DFT-PROTOCOL-DECISION-v0.2`: every row is Approved, Revised, or
+    Revised (data slot); no row was rejected.
+  - Key rulings: ambient `PATH` lookup off by default and no backend
+    substitution; VASP hyperfine/EFG/ZFS-`D_SS` and ORCA EFG/hyperfine are
+    pilot candidates; VASP and standard QE tools are never `D_SO` routes;
+    ORCA ZFS and all QE/GIPAW/PyZFS work stay blocked and outside the first
+    wave; spin strain is periodic-only; defects with an explicit spin-orbit
+    flag are out of Phase-1 production scope and fail closed; `implemented`
+    means fixture-conditioned; Cartesian tensor combination only.
+  - Wrote Tier M instructions M-1 to M-9 (evidence level, executable
+    resolver, backend profile loader, production manifest fields, non-production
+    marking, tensor-combination helpers, regime guard, documentation sync, pilot
+    checklist) with ground rules, validation commands, and stop conditions.
+  - Updated `docs/course_of_action.md` to point at v0.2.
+- **Files changed:** `docs/backend_protocol_decision.md`,
+  `docs/backend_protocol_decision_v0.1_draft.md`, `docs/course_of_action.md`, and
+  this handoff.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** No new value, version, threshold,
+  pseudopotential, or protocol parameter was introduced. Rows needing owner data
+  are recorded as empty, fail-closed slots. Source-document claims remain
+  unvalidated until retained pilot evidence exists.
+- **Validation performed:** Documentation only; repository code was inspected
+  to align the instructions with `BackendCapability`, `_tool_available`, and
+  `zfs_to_scalars`.
+- **Tests not run / why:** No source or behavior changed; no DFT, scheduler, or
+  network use.
+- **Known risks:** Tier H rulings were made by a fallback-tier model and the
+  project owner has not yet ratified the data slots. Tier M must not treat the
+  record as authorization to run calculations.
+- **Blocked by:** Owner ratification and data slots (ED-02, TR-06, TM-11,
+  UN-03, relevant OR/QE rows), then authorized pilots and Tier R acceptance.
+- **Recommended next task:** Tier M implements M-1 to M-8 offline from
+  `docs/backend_protocol_decision.md`; in parallel the owner fills the data
+  slots needed for a first VASP periodic pilot and one ORCA EFG cluster pilot.
+- **Required next-agent tier:** Tier M for M-1 to M-9; owner for the data
+  slots; Tier R for later evidence acceptance.
+- **Recommended next model:** GPT-6.1 Terra for Tier M.
+- **Escalation questions for the owner:** Which exact VASP/ORCA builds and
+  host/defect/spin states form the first pilots? Which strain points apply?
+  Which defects carry a spin-orbit review flag? Is the Tier H fallback-model
+  ruling acceptable, or should a primary Tier H model re-review it?
+
+## 2026-12-04: Owner amendment — Quantum ESPRESSO as primary route
+
+- **Task:** Apply the owner's direction that QE, already installed, is the main
+  periodic target rather than VASP.
+- **Agent tier:** Tier H (fallback model), Claude Sonnet 5.5.
+- **Completed:**
+  - Raised `docs/backend_protocol_decision.md` to
+    `DFT-PROTOCOL-DECISION-v0.3`, recording owner ratification of v0.2 with
+    this single amendment.
+  - Route priority is now QE periodic, then ORCA cluster, then VASP (deferred;
+    TM-01 to TM-03 revised, rule text retained). TM-08, TM-09, TM-11, and PG-01
+    now make QE-GIPAW (hyperfine/EFG), DSS-only QE-PyZFS (ZFS), and QE
+    relaxation the primary periodic candidates.
+  - Updated ED-02 with the owner-declared QE 7.6 `pw.x` candidate; QE-01 (UPFs)
+    is the top-priority owner data. Adjusted M-2, M-3, M-5, M-8, and M-9 and
+    ground rules 5 and 6 for QE-first work.
+- **Verified facts (read-only):** the site module
+  `quantum-espresso/7.6/...fftw-3.3.10` provides `pw.x` but **no `gipaw.x`**;
+  `pyzfs` is not installed; no VASP executable is visible; ORCA 6.0.1, 6.1.0,
+  and 6.1.1 modules exist; `ESPRESSO_PSEUDO` is unset; the module sets
+  `QUES_BIN`, not `QE_BIN`.
+- **Files changed:** `docs/backend_protocol_decision.md`,
+  `docs/course_of_action.md`, and this handoff.
+- **Public API added/changed:** None. Tests not run (documentation only).
+- **Known risks:** QE is the primary route, but hyperfine, EFG, and ZFS on QE
+  cannot be validated until `gipaw.x` (compatible with 7.6) and PyZFS are
+  installed and UPFs are approved. Until then those targets stay
+  `prepared_unsupported`; the Tier M work in M-1 to M-8 is unaffected.
+- **Blocked by:** Owner/ops installing `gipaw.x` and PyZFS; owner supplying
+  QE-01, QE-04, TR-06, TM-11, and UN-03 values; then authorized pilots and Tier
+  R acceptance.
+- **Recommended next task:** Tier M implements M-1 to M-8 (QE-first) offline;
+  the owner installs the QE add-ons and chooses a GIPAW-compatible UPF set.
+- **Required next-agent tier:** Tier M for M-1 to M-9; owner/ops for
+  installation and data slots.
+
+## 2026-12-04: Tier M backend protocol implementation (M-1 to M-8)
+
+- **Task:** Execute the latest QE-first handoff by implementing the offline
+  Tier M instructions M-1 through M-8 in
+  `DFT-PROTOCOL-DECISION-v0.3`, while preserving all owner data slots and
+  evidence boundaries.
+- **Agent tier:** Tier M implementation and documentation synchronization.
+- **Agent model:** Copilot SDK model using the Python fact-grounded coding
+  skill; exact model ID was not exposed by this runtime.
+- **Completed:**
+  - Added `BackendEvidenceLevel` and fail-closed production guards to backend
+    capabilities. `implemented` now explicitly defaults to
+    `fixture_conditioned`, and no production capability can be constructed in
+    this release.
+  - Added an injectable executable resolver, `BackendNotFoundError`,
+    `ResolvedExecutable`, strict versioned backend-profile loading, and an empty
+    `profiles: {}` configuration. QE tool checks now route through the resolver;
+    ambient lookup is opt-in and there is no backend/version substitution.
+  - Extended parser-fixture manifests with evidence and optional production
+    blocks. Synthetic fixtures remain compatible; a production declaration is
+    rejected even when it supplies all required PF-02 fields.
+  - Marked prepared QE, VASP, and ORCA inputs/manifests as non-production
+    scaffolding without changing numerical presets or caller values.
+  - Added in-memory ZFS contribution provenance, proper Cartesian frame
+    transforms, symmetric-traceless projection, Cartesian-only combination, and
+    a DSS-only total-ZFS guard.
+  - Added the pure TR-04 regime classifier and wired its fail-closed ZFS checks
+    into backend preparation without inferring flags from elements, uncertainty,
+    or SCF state.
+  - Added focused resolver, profile, manifest, regime, non-production, and
+    tensor-combination tests. Existing adversarial parser tests cover missing,
+    truncated, duplicate, wrong-unit, non-finite, and wrong-atom-order cases
+    that are expressible with current synthetic fixtures.
+  - Synchronized `README.md`, provenance, compatibility, course of action,
+    pipeline specification, Phase-1 Step 2, and the v0.3 approval checklist.
+- **Files changed:** `spinham_ml/dft_backends/base.py`,
+  `spinham_ml/dft_backends/resolver.py`, `spinham_ml/dft_backends/qe.py`,
+  `spinham_ml/dft_backends/vasp.py`, `spinham_ml/dft_backends/orca.py`,
+  `spinham_ml/dft_backends/__init__.py`, `spinham_ml/physics.py`,
+  `spinham_ml/__init__.py`, `configs/dft_backends.yaml`,
+  `spinham_ml/resources/dft_backends.yaml`, focused backend/physics tests,
+  `docs/backend_protocol_decision.md`, and the required status documents.
+- **Public API added/changed:** Added evidence-level, resolver/profile, regime,
+  and in-memory ZFS helper APIs. `prepare_calculation` accepts an optional
+  explicit `tr04_flags` sequence with a backwards-compatible default. Canonical
+  records, units, masks, and parser scopes were not changed.
+- **Scientific assumptions and references:** No data slot was populated. No
+  backend version, UPF, cutoff, k-mesh, strain point, regime threshold, ORCA
+  method, unit/sign convention, or tensor-contribution compatibility was
+  inferred. QE remains `prepared_unsupported` for all three targets; VASP is
+  deferred; VASP ZFS, ORCA hyperfine, and ORCA ZFS remain unsupported.
+- **Tests run and results:** Python 3.14.1 full offline suite: 264 passed, with
+  two existing PyTorch deprecation warnings. Focused backend/physics suite:
+  49 passed. `ruff check .`, `python -m compileall -q spinham_ml tests`,
+  `git diff --check`, and Pylance/VS Code diagnostics all passed.
+- **Tests not run / why:** No live DFT, executable/version probe, scheduler,
+  network operation, software installation, module load, real retained output,
+  or production parser/pilot was run. All resolver behavior was mocked.
+- **Known risks:** The empty profile file is deliberately unusable. Real QE
+  readiness still requires `gipaw.x` and PyZFS, while all owner data slots and
+  production evidence remain absent. Current VASP/ORCA parser evidence is still
+  synthetic and fixture-conditioned.
+- **Cases needing real retained data:** Complete real VASP/ORCA/QE outputs for
+  backend/version banners, unit/sign/component order, truncation and duplicate
+  blocks, failed SCF/spin collapse, species/atom/cap mapping, finite-value
+  validation, contribution separation, and independently checked expected
+  tensors. Existing synthetic cases cannot validate software-version semantics.
+- **Blocked by:** Owner data and approved installations (ED-02, QE-01, QE-04,
+  TR-06, TM-11, UN-03), followed by authorized pilots, retained outputs,
+  independent tensors, and Tier R evidence acceptance.
+- **Recommended next task:** Do not implement a QE parser yet. Have the owner
+  supply the M-9 pilot request checklist below and install/fill approved
+  evidence; then prepare one QE hyperfine/EFG periodic request offline before a
+  separate authorized pilot/parser-evidence task.
+- **Required next-agent tier:** Owner/ops for data and software; Tier M for
+  accepted pilot request preparation; Tier R for later evidence acceptance.
+- **Owner pilot checklist (M-9, no execution):**
+  1. **QE periodic hyperfine/EFG:** QE 7.6-compatible `gipaw.x`; GIPAW-compatible
+     UPFs with hashes; host, defect, charge, spin, relaxed geometry; approved
+     cutoffs, k-mesh, smearing, SCF thresholds, and hybrid settings.
+  2. **QE periodic `D_SS` ZFS:** installed PyZFS version and wavefunction
+     interface; an eligible `S >= 1`, collinear defect with no TR-04 flag.
+  3. **ORCA EFG cluster:** selected 6.0.1/6.1.0/6.1.1 build, cluster carve/cap
+     map, approved method, and basis. VASP pilots are not requested.

@@ -341,6 +341,93 @@ def symmetrize_traceless(
     return symmetric - trace[..., np.newaxis, np.newaxis] * np.eye(3)
 
 
+@dataclass(frozen=True)
+class ZFSContributions:
+    """In-memory ZFS contributions; intentionally not a schema field."""
+
+    d_ss: npt.NDArray[np.float64]
+    frame: str
+    provenance: str
+    d_so: npt.NDArray[np.float64] | None = None
+    total: npt.NDArray[np.float64] | None = None
+
+    def __post_init__(self) -> None:
+        d_ss = np.array(
+            _validated_symmetric_traceless("D_SS", self.d_ss, _RTOL, _ATOL),
+            copy=True,
+        )
+        d_so = None
+        if self.d_so is not None:
+            d_so = np.array(
+                _validated_symmetric_traceless("D_SO", self.d_so, _RTOL, _ATOL),
+                copy=True,
+            )
+        total = None
+        if self.total is not None:
+            total = np.array(
+                _validated_symmetric_traceless(
+                    "total ZFS", self.total, _RTOL, _ATOL
+                ),
+                copy=True,
+            )
+        if not isinstance(self.frame, str) or not self.frame.strip():
+            raise PhysicsValidationError("ZFS contribution frame must be non-empty")
+        if not isinstance(self.provenance, str) or not self.provenance.strip():
+            raise PhysicsValidationError(
+                "ZFS contribution provenance must be non-empty"
+            )
+        d_ss.setflags(write=False)
+        if d_so is not None:
+            d_so.setflags(write=False)
+        if total is not None:
+            total.setflags(write=False)
+        object.__setattr__(self, "d_ss", d_ss)
+        object.__setattr__(self, "d_so", d_so)
+        object.__setattr__(self, "total", total)
+
+    def require_total(self) -> npt.NDArray[np.float64]:
+        """Return an explicitly supplied total and reject DSS-only shorthand."""
+        if self.total is None:
+            raise PhysicsValidationError(
+                "D_SS-only contribution set must not be presented as total ZFS"
+            )
+        return self.total.copy()
+
+
+def transform_cartesian_zfs(
+    tensor: npt.ArrayLike,
+    rotation: npt.ArrayLike,
+) -> npt.NDArray[np.float64]:
+    """Apply a proper frame rotation and project the result to symmetric traceless."""
+    matrix = _real_array("ZFS tensor", tensor)
+    if matrix.shape != (3, 3):
+        raise PhysicsValidationError("ZFS tensor must have shape (3, 3)")
+    frame = _real_array("rotation", rotation)
+    if frame.shape != (3, 3):
+        raise PhysicsValidationError("rotation must have shape (3, 3)")
+    if not np.allclose(frame.T @ frame, np.eye(3), rtol=_RTOL, atol=_ATOL):
+        raise PhysicsValidationError("rotation must be orthogonal")
+    determinant = float(np.linalg.det(frame))
+    if not np.isclose(determinant, 1.0, rtol=_RTOL, atol=_ATOL):
+        raise PhysicsValidationError("rotation must be proper with determinant +1")
+    transformed = frame @ matrix @ frame.T
+    return symmetrize_traceless(transformed)
+
+
+def combine_zfs_tensors(
+    d_ss: npt.ArrayLike,
+    d_so: npt.ArrayLike,
+) -> npt.NDArray[np.float64]:
+    """Add Cartesian ZFS contributions; scalar D/E inputs are rejected."""
+    ss = _real_array("D_SS", d_ss)
+    so = _real_array("D_SO", d_so)
+    if ss.shape != (3, 3) or so.shape != (3, 3):
+        raise PhysicsValidationError(
+            "ZFS combination accepts only Cartesian tensors with shape (3, 3)"
+        )
+    return symmetrize_traceless(ss + so)
+
+
 def zfs_to_scalars(
     tensor: npt.ArrayLike,
     *,

@@ -8,7 +8,10 @@ import numpy as np
 import pytest
 
 from spinham_ml.dft_backends import (
+    BackendCapability,
     BackendCapabilityStatus,
+    BackendEvidenceLevel,
+    BackendNotFoundError,
     DFTConfigError,
     DFTParseError,
     ORCABackend,
@@ -19,6 +22,10 @@ from spinham_ml.dft_backends import (
     QEStaticSettings,
     StructureData,
     VASPBackend,
+    ZFSRegimeDecision,
+    classify_zfs_request,
+    load_backend_profiles,
+    resolve_executable,
 )
 from spinham_ml.schema import Fidelity, Source
 
@@ -93,6 +100,135 @@ def _qe_backend(
 
 
 @pytest.mark.unit
+def test_executable_resolver_precedence_collisions_and_failures(
+    tmp_path: Path,
+) -> None:
+    checksum = "a" * 64
+    explicit = tmp_path / "explicit-pw.x"
+    profile = tmp_path / "profile-pw.x"
+    ambient = tmp_path / "ambient-pw.x"
+    for path in (explicit, profile, ambient):
+        path.write_text(path.name)
+    arguments = {
+        "is_executable": lambda path: path.is_file(),
+        "hash_file": lambda path: checksum,
+    }
+
+    result = resolve_executable(
+        "pw.x",
+        explicit_path=explicit,
+        profile={"tools": {"pw.x": str(profile)}},
+        allow_ambient_lookup=True,
+        which=lambda tool: str(ambient),
+        **arguments,
+    )
+    assert result.path == explicit
+    assert result.source == "explicit path"
+
+    with pytest.raises(DFTConfigError, match="conflicting resolutions"):
+        resolve_executable(
+            "pw.x",
+            profile={"tools": {"pw.x": str(profile)}},
+            allow_ambient_lookup=True,
+            which=lambda tool: str(ambient),
+            **arguments,
+        )
+    with pytest.raises(BackendNotFoundError, match="pw.x.*not found"):
+        resolve_executable(
+            "pw.x",
+            allow_ambient_lookup=False,
+            which=lambda tool: str(ambient),
+            **arguments,
+        )
+    with pytest.raises(BackendNotFoundError, match="unavailable"):
+        resolve_executable(
+            "pw.x",
+            profile={"tools": {"pw.x": str(tmp_path / "missing")}},
+            **arguments,
+        )
+
+    probed = tmp_path / "probed"
+    probed.write_text("binary")
+    versioned = resolve_executable(
+        "pw.x",
+        explicit_path=probed,
+        is_executable=lambda path: path.is_file(),
+        version_probe=lambda path: "reviewed-version",
+        hash_file=lambda path: checksum,
+    )
+    assert versioned.version == "reviewed-version"
+    assert versioned.command == str(probed)
+    assert versioned.sha256 == checksum
+
+
+@pytest.mark.unit
+def test_backend_profile_loader_is_empty_and_strict(tmp_path: Path) -> None:
+    assert load_backend_profiles() == {}
+    valid = tmp_path / "valid.yaml"
+    valid.write_text(
+        "schema_version: 1\n"
+        "profiles:\n"
+        "  qe-reviewed:\n"
+        "    backend: qe\n"
+        "    version: reviewed\n"
+        "    tools:\n"
+        "      pw.x: /absolute/pw.x\n"
+        "      gipaw.x: null\n"
+        "    module: reviewed/module\n"
+        "    pseudopotentials:\n"
+        "      C:\n"
+        "        name: C.UPF\n"
+        "        source: reviewed source\n"
+        "        sha256: " + "a" * 64 + "\n"
+    )
+    profiles = load_backend_profiles(valid)
+    assert profiles["qe-reviewed"].version == "reviewed"
+    assert profiles["qe-reviewed"].tools["gipaw.x"] is None
+
+    bad_hash = tmp_path / "bad-hash.yaml"
+    bad_hash.write_text(valid.read_text().replace("a" * 64, "not-a-sha256"))
+    with pytest.raises(DFTConfigError, match="sha256"):
+        load_backend_profiles(bad_hash)
+
+    duplicate = tmp_path / "duplicate.yaml"
+    duplicate.write_text("schema_version: 1\nprofiles: {}\nprofiles: {}\n")
+    with pytest.raises(DFTConfigError, match="duplicate"):
+        load_backend_profiles(duplicate)
+
+
+@pytest.mark.unit
+def test_zfs_regime_uses_only_explicit_spin_and_flags() -> None:
+    assert classify_zfs_request(2) is ZFSRegimeDecision.NO_ZFS_TARGET
+    assert classify_zfs_request(
+        3, tr04_flags=("transition_metal",)
+    ) is ZFSRegimeDecision.REQUIRES_SO_REVIEW
+    assert classify_zfs_request(3) is ZFSRegimeDecision.ELIGIBLE_DSS_PILOT
+    with pytest.raises(DFTConfigError, match="unknown TR-04"):
+        classify_zfs_request(3, tr04_flags=("atomic_number_82",))
+
+    backend = _qe_backend()
+    singlet_like = StructureData(
+        structure_id="contract-doublet",
+        atomic_numbers=np.array([82], dtype=np.int64),
+        positions=np.zeros((1, 3)),
+        cell=np.eye(3) * 10.0,
+        is_periodic=True,
+        charge=0,
+        spin_multiplicity=2,
+        defect_center=np.zeros(3),
+    )
+    with pytest.raises(DFTConfigError, match="S < 1"):
+        backend.prepare_calculation(
+            singlet_like,
+            0,
+            2,
+            Fidelity.HIGH,
+            ("zfs",),
+            Path("unused"),
+        )
+
+
+@pytest.mark.unit
 def test_capability_matrix_distinguishes_implemented_and_prepared_targets() -> None:
     vasp = VASPBackend()
     orca = ORCABackend()
@@ -111,6 +247,38 @@ def test_capability_matrix_distinguishes_implemented_and_prepared_targets() -> N
     )
     assert vasp.capability("efg").retained_output_requirements
     assert qe.capability("zfs").independent_reference_requirements
+    assert vasp.capability("efg").evidence_level is (
+        BackendEvidenceLevel.FIXTURE_CONDITIONED
+    )
+    assert qe.capability("zfs").evidence_level is (
+        BackendEvidenceLevel.PILOT_PENDING
+    )
+
+
+@pytest.mark.unit
+def test_capability_evidence_level_is_strict_and_never_production() -> None:
+    base = {
+        "target": "efg",
+        "status": BackendCapabilityStatus.IMPLEMENTED,
+        "preparation_scope": "fixture",
+        "parser_scope": "fixture",
+        "reason": "test",
+    }
+    assert BackendCapability(**base).evidence_level.value == "fixture_conditioned"
+    with pytest.raises(DFTConfigError, match="invalid capability evidence"):
+        BackendCapability(**{**base, "evidence_level": "imagined"})
+    with pytest.raises(DFTConfigError, match="production capability"):
+        BackendCapability(
+            **{**base, "evidence_level": BackendEvidenceLevel.PRODUCTION}
+        )
+    with pytest.raises(DFTConfigError, match="production capability"):
+        BackendCapability(
+            **{
+                **base,
+                "status": BackendCapabilityStatus.PREPARED_UNSUPPORTED,
+                "evidence_level": BackendEvidenceLevel.PRODUCTION,
+            }
+        )
 
 
 @pytest.mark.unit
@@ -183,6 +351,42 @@ def test_parser_fixture_manifest_requires_versioned_provenance_and_references() 
     for invalid in invalid_manifests:
         with pytest.raises(DFTConfigError, match="manifest|artifact"):
             ParserFixtureManifest.from_dict(invalid)
+
+    production = {
+        field: "synthetic value"
+        for field in (
+            "input_files",
+            "geometry_hash",
+            "charge_spin",
+            "source_atom_map_and_caps",
+            "executable_identity",
+            "command_mpi_scheduler",
+            "pseudopotentials",
+            "functional_basis_relativity",
+            "requested_blocks",
+            "units_frame",
+            "contributions",
+            "calculation_status",
+            "parser_version",
+            "approved_profile",
+        )
+    }
+    with pytest.raises(DFTConfigError, match="missing required fields"):
+        ParserFixtureManifest.from_dict(
+            {
+                **manifest.to_dict(),
+                "evidence_level": "production",
+                "production": {"approved_profile": "reviewed"},
+            }
+        )
+    with pytest.raises(DFTConfigError, match="not accepted"):
+        ParserFixtureManifest.from_dict(
+            {
+                **manifest.to_dict(),
+                "evidence_level": "production",
+                "production": production,
+            }
+        )
 
 
 @pytest.mark.unit
@@ -336,6 +540,7 @@ def test_qe_prepares_only_blocked_offline_layout_and_cleans_for_retry(
     assert metadata["offline_plan"] is True
     assert metadata["execution"] == "blocked"
     assert metadata["provenance"]["parser_status"] == "blocked"
+    assert metadata["production_status"] == "non-production scaffolding"
     assert commands["execution"] == "blocked"
     assert all(command["execution"] == "blocked" for command in commands["commands"])
     with pytest.raises(DFTConfigError, match="not empty"):

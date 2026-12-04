@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
@@ -75,7 +76,11 @@ def test_vasp_prepare_honors_presets_user_overrides_and_tensor_tags(
     assert "LEFG = .TRUE." in incar
     assert "LDMATRIX" not in incar
     assert "C\n" in poscar
-    assert (output / "spinham_ml_calculation.json").is_file()
+    manifest = json.loads(
+        (output / "spinham_ml_calculation.json").read_text(encoding="utf-8")
+    )
+    assert manifest["production_status"] == "non-production scaffolding"
+    assert "NON-PRODUCTION" in incar
     with pytest.raises(DFTConfigError, match="unsupported VASP tensor"):
         backend.prepare_calculation(
             _structure(), 0, 3, Fidelity.HIGH, ("zfs",), tmp_path / "bad"
@@ -169,6 +174,10 @@ def test_orca_prepare_and_fixture_parse(tmp_path: Path) -> None:
 
     assert input_text.startswith("! UKS TEST-METHOD")
     assert "Nuclei = all { q }" in input_text
+    manifest = json.loads(
+        (output / "spinham_ml_calculation.json").read_text(encoding="utf-8")
+    )
+    assert manifest["production_status"] == "non-production scaffolding"
 
     shutil.copyfile(
         Path(__file__).parent / "fixtures" / "orca.out", tmp_path / "orca.out"

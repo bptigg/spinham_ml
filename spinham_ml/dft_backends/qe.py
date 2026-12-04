@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shutil
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,12 +17,16 @@ from spinham_ml.dft_backends.base import (
     DFTConfigError,
     DFTParseError,
     StructureData,
+    ZFSRegimeDecision,
+    classify_zfs_request,
     read_backend_metadata,
     validate_fidelity,
     validate_tensor_targets,
     write_json_atomic,
 )
 from spinham_ml.schema import Fidelity, Source, SpinHamRecord
+
+from .resolver import BackendProfile, ResolvedExecutable, resolve_executable
 
 _TARGET_CONTRACTS = {
     "zfs": "pyzfs-dss-only-unvalidated",
@@ -207,6 +211,8 @@ class QEBackend(BaseDFTBackend):
         tool_probe: Callable[[str], bool] | None = None,
         pseudopotential_probe: Callable[[Path], bool] | None = None,
         scheduler_probe: Callable[[], bool] | None = None,
+        profile: BackendProfile | Mapping[str, object] | None = None,
+        allow_ambient_lookup: bool = False,
     ) -> None:
         if not isinstance(settings, QEStaticSettings):
             raise DFTConfigError("QE settings must be a QEStaticSettings instance")
@@ -236,7 +242,9 @@ class QEBackend(BaseDFTBackend):
         if scheduler not in {"none", "dry-run"}:
             raise DFTConfigError("QE scheduler must be 'none' or 'dry-run'")
         self._scheduler = scheduler
-        self._tool_probe = tool_probe or _tool_available
+        self._tool_probe = tool_probe
+        self._profile = profile
+        self._allow_ambient_lookup = allow_ambient_lookup
         self._pseudopotential_probe = (
             pseudopotential_probe or (lambda path: path.is_file())
         )
@@ -261,6 +269,7 @@ class QEBackend(BaseDFTBackend):
         fidelity: Fidelity | str,
         compute_tensors: tuple[str, ...],
         work_dir: str | Path,
+        tr04_flags: Sequence[str] = (),
     ) -> Path:
         fidelity_value = validate_fidelity(fidelity)
         if not structure.is_periodic or structure.cell is None:
@@ -273,13 +282,24 @@ class QEBackend(BaseDFTBackend):
                 "requested charge and spin must match the StructureData contract"
             )
         targets = set(validate_tensor_targets(compute_tensors))
+        if "zfs" in targets:
+            regime = classify_zfs_request(
+                spin_multiplicity, tr04_flags=tr04_flags
+            )
+            if regime is ZFSRegimeDecision.NO_ZFS_TARGET:
+                raise DFTConfigError("QE ZFS target is excluded for spin S < 1")
+            if regime is ZFSRegimeDecision.REQUIRES_SO_REVIEW:
+                raise DFTConfigError(
+                    "QE ZFS target requires spin-orbit review for explicit "
+                    "TR-04 flags"
+                )
         for target in sorted(targets):
             capability = self.capability(target)
             if capability.status is not BackendCapabilityStatus.PREPARED_UNSUPPORTED:
                 raise DFTConfigError(
                     f"QE target {target!r} is not available for offline preparation"
                 )
-        self._validate_tools(targets)
+        resolved_tools = self._validate_tools(targets)
         self._validate_pseudopotentials(structure, targets)
 
         output = Path(work_dir)
@@ -354,11 +374,22 @@ class QEBackend(BaseDFTBackend):
                     )
                 },
                 "provenance": {
-                    "tool_availability": "explicit probe passed",
+                    "tool_availability": {
+                        tool: {
+                            "path": str(resolved.path),
+                            "source": resolved.source,
+                            "version": resolved.version,
+                            "sha256": resolved.sha256,
+                        }
+                        for tool, resolved in resolved_tools.items()
+                    },
                     "pseudopotential_availability": "explicit probe passed",
                     "scientific_status": "unvalidated offline plan",
                     "parser_status": "blocked",
+                    "preset_status": "non-production scaffolding",
                 },
+                "evidence_level": "pilot_pending",
+                "production_status": "non-production scaffolding",
             },
         )
         return output
@@ -399,17 +430,40 @@ class QEBackend(BaseDFTBackend):
         except OSError:
             pass
 
-    def _validate_tools(self, targets: set[str]) -> None:
+    def _validate_tools(self, targets: set[str]) -> dict[str, ResolvedExecutable]:
         required = {"pw.x"}
         if targets & {"hyperfine", "efg"}:
             required.add("gipaw.x")
         if "zfs" in targets:
             required.add("pyzfs")
+        resolved: dict[str, ResolvedExecutable] = {}
         for tool in sorted(required):
             executable = self._executables[tool]
-            if not self._tool_probe(executable):
-                raise DFTConfigError(f"required QE tool {tool!r} is unavailable")
-        if self._mpi_command and not self._tool_probe(self._mpi_command[0]):
+            probe = self._tool_probe
+            if probe is not None:
+                resolved[tool] = resolve_executable(
+                    tool,
+                    explicit_path=executable,
+                    is_executable=lambda path, probe=probe: probe(str(path)),
+                    hash_file=lambda path: "0" * 64,
+                )
+            else:
+                try:
+                    resolved[tool] = resolve_executable(
+                        tool,
+                        explicit_path=(
+                            executable if Path(executable).parent != Path(".") else None
+                        ),
+                        profile=self._profile,
+                        allow_ambient_lookup=self._allow_ambient_lookup,
+                    )
+                except DFTConfigError as exc:
+                    raise DFTConfigError(
+                        f"required QE tool {tool!r} is unavailable: {exc}"
+                    ) from exc
+        if self._mpi_command and not (
+            self._tool_probe or _tool_available
+        )(self._mpi_command[0]):
             raise DFTConfigError(
                 f"requested MPI launcher {self._mpi_command[0]!r} is unavailable"
             )
@@ -417,6 +471,7 @@ class QEBackend(BaseDFTBackend):
             self._scheduler_probe is None or not self._scheduler_probe()
         ):
             raise DFTConfigError("requested QE dry-run scheduler is unavailable")
+        return resolved
 
     def _validate_pseudopotentials(
         self, structure: StructureData, targets: set[str]
@@ -468,7 +523,8 @@ class QEBackend(BaseDFTBackend):
             }.items()
         )
         lines = [
-            "! OFFLINE REQUEST ONLY: execution and scientific validity are blocked",
+            "! NON-PRODUCTION SCAFFOLDING: execution and scientific validity "
+            "are blocked",
             "&CONTROL",
             "  calculation = 'scf'",
             f"  pseudo_dir = '{self._settings.pseudo_dir}'",

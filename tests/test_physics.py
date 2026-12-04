@@ -11,6 +11,8 @@ from spinham_ml.physics import (
     MHZ_TO_RAD_PER_NS,
     IsotopeProperties,
     PhysicsValidationError,
+    ZFSContributions,
+    combine_zfs_tensors,
     contract_spin_strain,
     efg_to_isotope_scalars,
     efg_to_molspin_tensor,
@@ -29,6 +31,7 @@ from spinham_ml.physics import (
     strain_to_engineering_voigt,
     symmetrize_traceless,
     tensor_to_voigt,
+    transform_cartesian_zfs,
     vasp_efg_to_v_m2,
     vasp_hyperfine_to_mhz,
     vasp_ngyromag_to_g_n,
@@ -54,6 +57,62 @@ def test_symmetrize_traceless_projects_batched_tensors() -> None:
     np.testing.assert_allclose(np.trace(projected, axis1=-2, axis2=-1), 0.0)
     np.testing.assert_allclose(projected[0, 0, 1], 2.0)
     np.testing.assert_allclose(projected[1], np.zeros((3, 3)))
+
+
+@pytest.mark.unit
+def test_zfs_contribution_frame_and_cartesian_combination_guards() -> None:
+    d_ss = np.diag([2.0, -1.0, -1.0])
+    d_so = np.diag([-0.5, 0.25, 0.25])
+    angle = 0.37
+    rotation = np.array(
+        [
+            [np.cos(angle), -np.sin(angle), 0.0],
+            [np.sin(angle), np.cos(angle), 0.0],
+            [0.0, 0.0, 1.0],
+        ]
+    )
+    source = d_ss.copy()
+    transformed = transform_cartesian_zfs(d_ss, rotation)
+    np.testing.assert_allclose(
+        transform_cartesian_zfs(transformed, rotation.T),
+        d_ss,
+        atol=1e-12,
+    )
+    np.testing.assert_allclose(d_ss, source)
+    np.testing.assert_allclose(
+        combine_zfs_tensors(d_ss, d_so),
+        d_ss + d_so,
+    )
+    assert np.trace(transformed) == pytest.approx(0.0)
+    np.testing.assert_allclose(transformed, transformed.T)
+
+    with pytest.raises(PhysicsValidationError, match="determinant"):
+        transform_cartesian_zfs(d_ss, np.diag([-1.0, 1.0, 1.0]))
+    with pytest.raises(PhysicsValidationError, match="orthogonal"):
+        transform_cartesian_zfs(d_ss, np.diag([2.0, 1.0, 1.0]))
+    with pytest.raises(PhysicsValidationError, match="Cartesian tensors"):
+        combine_zfs_tensors(2.0, 1.0)
+
+    contributions = ZFSContributions(
+        d_ss=d_ss,
+        frame="source",
+        provenance="fixture",
+    )
+    with pytest.raises(PhysicsValidationError, match="D_SS-only"):
+        contributions.require_total()
+    total = combine_zfs_tensors(d_ss, d_so)
+    complete = ZFSContributions(
+        d_ss=d_ss,
+        d_so=d_so,
+        total=total,
+        frame="source",
+        provenance="fixture",
+    )
+    np.testing.assert_allclose(complete.require_total(), total)
+    traceless = np.diag([-1.0, 0.0, 1.0])
+    assert zfs_to_scalars(traceless)[0] == pytest.approx(
+        1.5 * traceless[2, 2]
+    )
 
 
 @pytest.mark.unit

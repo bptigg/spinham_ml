@@ -391,6 +391,20 @@ Requirements:
   GIPAW/PAW pseudopotentials for every species, ASE/pymatgen structure and
   unit handling, optional scheduler/provider integration, and representative
   retained outputs with independently checked tensors and units.
+- The candidate six-tier executable-resolution precedence, QE
+  pseudopotential/add-on setup, backend-routing table, and unit/export proposals
+  are transcribed in [the unified DFT setup and routing specification](docs/Unified%20DFT%20Setup-Add-On%20Orchestration%20and%20Backend%20Routing%20Specification.md).
+  Treat these as design input only: the current capability ledger and approved
+  backend/protocol decision take precedence. Do not copy its scientific
+  settings, element/spin triggers, or conversion values into production without
+  Tier H/project-owner approval and retained evidence.
+- For any future resolver implementation, preserve the proposed precedence:
+  explicit binary path, install prefix, persistent profile, environment
+  variables, optional environment module, then ambient `PATH`. Pre-flight
+  checks must verify file existence and execute permission; failures should
+  report attempted sources. Keep VASP available through explicit paths even
+  when it is absent from a site module tree. Test all of this with mocked
+  environment/configuration and no live module dependency.
 - The QE backend must expose target-level capabilities. Standard QE-GIPAW and
   PyZFS routes must not be represented as providing the spin-orbit contribution
   to ZFS or every near-nuclear core correction; requests requiring a reviewed
@@ -414,6 +428,14 @@ Requirements:
   properties, use a reviewed core-property basis, and preserve cap/source atom
   mapping. A completed SCF is not sufficient: requested blocks must exist and
   be complete.
+- Keep Stage 1 periodic; ORCA is a candidate Stage 3 escalation backend, not a
+  routine prior-generation path. The candidate deterministic heavy-SOC,
+  transition-metal/rare-earth, and multireference bypass rules are summarized
+  in [the ORCA SO-ZFS escalation proposal](docs/ORCA%20Spin-Orbit%20Escalation%20Rules.md).
+  They are not approved routing policy: do not infer triggers, ORCA ZFS support,
+  or an SO-capable QE route from the proposal. Require the Tier H/project-owner
+  backend/protocol decision, retained real outputs, independent expected
+  tensors, and Tier R acceptance before enabling those routes.
 
 Structure generation:
 
@@ -701,6 +723,10 @@ Requirements:
   specification: calibrated epistemic uncertainty, rough-DFT/SCF or spin
   collapse failure, and a target/backend physics-regime mismatch. Each reason
   and every skipped or blocked route must be persisted.
+- A physics-regime mismatch may require a deterministic SO-ZFS bypass rather
+  than waiting for ensemble uncertainty, but only after its approved trigger
+  matrix is encoded. The Stage 2 model must not be presented as predicting
+  `D_SO` when its accepted training targets contain only spin-spin ZFS.
 - Thresholds are task/target-specific and configured from validation data.
 - A dry-run planner must be testable without scheduler or DFT credentials.
 - DFT job launch, completion parsing, record append, and retraining are separate

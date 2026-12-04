@@ -51,10 +51,13 @@ redistribution permission for any copied quotation or figure.
 
 ## Current release limitations
 
-1. **Backend scope:** VASP currently implements and fixture-tests hyperfine and
-   EFG. ORCA currently implements and fixture-tests EFG. QE is an offline,
-   guarded preparation contract. Other backend names in comparison documents
-   are routing references, not implemented parser claims.
+1. **Backend scope:** [DFT-PROTOCOL-DECISION-v0.3](backend_protocol_decision.md)
+   is the current route and evidence rule. `implemented` means
+   fixture-conditioned only: VASP hyperfine/EFG and ORCA EFG have no production
+   evidence. QE is the primary periodic route, but GIPAW hyperfine/EFG and
+   DSS-only PyZFS ZFS are all `prepared_unsupported`; VASP is deferred; VASP
+   ZFS, ORCA hyperfine, and ORCA ZFS remain unsupported. No capability is
+   production-supported.
 2. **Parser evidence:** retained snippets are synthetic control-flow fixtures.
    Production parser acceptance requires complete outputs from supported
    versions plus independent expected tensors and controlled pilot runs.
@@ -84,6 +87,11 @@ redistribution permission for any copied quotation or figure.
 8. **Scientific completion:** no real Phase-1 DFT campaign, real-data
    checkpoint ensemble, approved calibration population, or live
    scheduler/DFT validation is supplied by the offline package.
+
+The open v0.3 data slots are backend/add-on identities, QE-01 UPFs, QE-04
+calculation settings, TR-06 regime data, TM-11 strain data, and UN-03
+unit/sign/component evidence. Empty slots fail closed and must not be populated
+from implementation defaults.
 
 These limitations must remain synchronized with the implemented capabilities in
 [README.md](../README.md), [the compatibility matrix](compatibility.md), and

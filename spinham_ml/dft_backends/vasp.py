@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -128,6 +128,7 @@ class VASPBackend(BaseDFTBackend):
         fidelity: Fidelity | str,
         compute_tensors: tuple[str, ...],
         work_dir: str | Path,
+        tr04_flags: Sequence[str] = (),
     ) -> Path:
         fidelity_value = validate_fidelity(fidelity)
         if not structure.is_periodic or structure.cell is None:
@@ -140,7 +141,10 @@ class VASPBackend(BaseDFTBackend):
                 "requested charge and spin must match the StructureData contract"
             )
         targets = self.require_implemented_targets(
-            compute_tensors, operation="calculation preparation"
+            compute_tensors,
+            operation="calculation preparation",
+            spin_multiplicity=spin_multiplicity,
+            tr04_flags=tr04_flags,
         )
         settings = dict(self._settings[fidelity_value])
         if charge != 0 and "NELECT" not in settings:
@@ -211,6 +215,12 @@ class VASPBackend(BaseDFTBackend):
                     target: _TARGET_CONTRACTS[target] for target in targets
                 },
                 "targets": sorted(targets),
+                "evidence_level": "fixture_conditioned",
+                "production_status": "non-production scaffolding",
+                "provenance": {
+                    "preset_status": "non-production scaffolding",
+                    "scientific_status": "fixture-conditioned only",
+                },
             },
         )
         return output
@@ -348,7 +358,10 @@ def _write_incar(path: Path, settings: Mapping[str, object]) -> None:
         return str(value)
 
     path.write_text(
-        "".join(f"{name} = {render(settings[name])}\n" for name in sorted(settings)),
+        "# NON-PRODUCTION SCAFFOLDING: preset settings are not approved\n"
+        + "".join(
+            f"{name} = {render(settings[name])}\n" for name in sorted(settings)
+        ),
         encoding="utf-8",
     )
 

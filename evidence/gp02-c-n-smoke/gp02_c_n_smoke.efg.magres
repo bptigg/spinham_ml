@@ -1,0 +1,44 @@
+#$magres-abinitio-v1.0
+
+[calculation]
+calc_code              QE-GIPAW
+calc_code_version      7.6
+calc_code_version_git  02e76b670b7c298c2f9be6bae87a9094d13225c9
+calc_name              
+calc_prefix            gp02_c_n_smoke
+calc_xcfunctional      PBE
+calc_xcfunctional_long SLA  PW   PBX  PBC
+calc_cutoffenergy           44.00 Ry
+calc_cutoffenergy_rho      326.00 Ry
+calc_pspot             C.pbe-n-kjpaw_psl.1.0.0.UPF
+calc_pspot             N.pbe-n-kjpaw_psl.1.0.0.UPF
+calc_kpoint_mp_grid         1      1      1
+calc_kpoint_mp_offset    0.00   0.00   0.00
+[/calculation]
+[atoms]
+  units lattice Angstrom
+  lattice     3.566825    0.000000    0.000000    0.000000    3.566825    0.000000    0.000000    0.000000    3.566825
+
+  units atom Angstrom
+  atom N  N        1      0.000000    0.000000    0.000000
+  atom C  C        2      0.000000    1.783412    1.783412
+  atom C  C        3      1.783412    0.000000    1.783412
+  atom C  C        4      1.783412    1.783412    0.000000
+  atom C  C        5      0.891706    0.891706    0.891706
+  atom C  C        6      0.891706    2.675119    2.675119
+  atom C  C        7      2.675119    0.891706    2.675119
+  atom C  C        8      2.675119    2.675119    0.891706
+[/atoms]
+
+[magres]
+  units efg au
+  efg N        1        0.0000     -0.0000      0.0000     -0.0000      0.0000      0.0000      0.0000      0.0000     -0.0000
+  efg C        2       -0.0051      0.0000      0.0000      0.0000      0.0025      0.0000      0.0000      0.0000      0.0025
+  efg C        3        0.0026      0.0000      0.0000      0.0000     -0.0051      0.0000      0.0000      0.0000      0.0025
+  efg C        4        0.0026     -0.0000     -0.0000     -0.0000      0.0026      0.0000     -0.0000      0.0000     -0.0051
+  efg C        5        0.0000      0.1507      0.1507      0.1507     -0.0000      0.1507      0.1507      0.1507      0.0000
+  efg C        6        0.0000     -0.1507     -0.1507     -0.1507     -0.0000      0.1507     -0.1507      0.1507      0.0000
+  efg C        7        0.0000     -0.1507      0.1507     -0.1507     -0.0000     -0.1507      0.1507     -0.1507      0.0000
+  efg C        8        0.0000      0.1507     -0.1507      0.1507     -0.0000     -0.1507     -0.1507     -0.1507      0.0000
+[/magres]
+

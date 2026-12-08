@@ -3368,3 +3368,993 @@ substitute a Tier L model for a Tier H task.
 - **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
 - **Escalation questions for Tier H:** None; package compatibility and
   remediation are operational rather than scientific decisions.
+
+## 2026-12-07: HTTK usage audit
+
+- **Task:** Trace HTTK references and determine whether it is used by runtime
+  code or required for ADAQ ingestion.
+- **Agent tier:** Tier L audit.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Confirmed that HTTK appears in executable code only as a `data`-group
+    bootstrap dependency and as specialized installation failure guidance.
+  - Confirmed that `ingest_adaq` does not import HTTK; its default adapter reads
+    cached JSON, and transport changes are isolated behind `ADAQAdapter`.
+  - Identified that `--install --group data` and `--install --group all` attempt
+    `pip install httk`; strict audits also report missing HTTK, while the
+    normal audit treats only the base group as required.
+  - Confirmed that `pyproject.toml` does not declare HTTK, so normal package
+    installation does not attempt to install it.
+- **Files changed:** `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** None. This audit only traces
+  dependency and adapter usage.
+- **Tests run and results:** No tests run; read-only source and configuration
+  tracing was sufficient.
+- **Tests not run / why:** No runtime behavior was changed.
+- **Known risks:** Removing HTTK from the bootstrap without updating docs and
+  tests would leave stale claims that `--group data` installs a live ADAQ
+  client. A live HTTK adapter is not currently implemented.
+- **Blocked by:** None for avoiding HTTK in the current cached-JSON workflow.
+- **Recommended next task:** Remove or disable HTTK in the `data` bootstrap
+  group if direct HTTK access is not required, and update the associated
+  bootstrap guide and test expectations together.
+- **Required next-agent tier:** Tier M for dependency-bootstrap cleanup.
+- **Recommended next model:** MAI Code 2 or GPT-5.3-Codex.
+- **Fallback next model:** GPT-6.1 Terra or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** Confirm whether a direct/live HTTK ADAQ
+  adapter is planned; the existing codebase only supports cached JSON.
+
+## 2026-12-07: HTTK bootstrap removal
+
+- **Task:** Remove HTTK from dependency bootstrap, tests, and active
+  operational documentation while retaining cached-JSON ADAQ ingestion.
+- **Agent tier:** Tier M integration.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Removed the HTTK dependency specification, so `--group data` now installs
+    only `jarvis-tools`.
+  - Removed HTTK-specific installation remediation.
+  - Updated bootstrap tests, including a regression test for the actual data
+    group install targets.
+  - Updated dependency, ingestion, provenance, pipeline, and calibration docs
+    to describe cached-JSON ADAQ input rather than an HTTK client.
+- **Files changed:** `scripts/bootstrap_dependencies.py`,
+  `tests/test_bootstrap_dependencies.py`, `AI_AGENT_IMPLEMENTATION_PLAN.md`,
+  `docs/**`, and `HANDOFFS.md`.
+- **Public API added/changed:** None. ADAQ ingestion continues through the
+  existing `ADAQAdapter` protocol and cached-JSON default adapter.
+- **Scientific assumptions and references:** None; no tensor or source-unit
+  semantics changed.
+- **Tests run and results:**
+  - `python -m pytest tests/test_bootstrap_dependencies.py -q`: 15 passed.
+- **Tests not run / why:** Full suite was not needed for the dependency
+  registry and documentation-only change.
+- **Known risks:** Generated `build/lib` artifacts can retain the pre-change
+  bootstrap copy until a package rebuild; they are not source files and were
+  not edited directly.
+- **Blocked by:** None.
+- **Recommended next task:** Rebuild package artifacts if the workspace's
+  generated `build/` tree is distributed or inspected by tooling.
+- **Required next-agent tier:** Tier L for generated-artifact rebuild.
+- **Recommended next model:** GPT-6 Luna or Claude Haiku 5.5.
+- **Fallback next model:** MAI Code 2 Flash.
+- **Escalation questions for Tier H:** None.
+
+## 2026-12-07: Independent QE-GIPAW executable discovery
+
+- **Task:** Allow the dependency bootstrap and `spinham-ml doctor` to find
+  `gipaw.x` when it cannot be installed beside `pw.x`.
+- **Agent tier:** Tier M integration.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Added `--gipaw-bin` and `GIPAW_BIN` support to the standalone bootstrap and
+    the read-only `spinham-ml doctor` wrapper.
+  - Kept `pw.x` resolution restricted to its explicit `--qe-bin`/QE environment
+    candidate, while resolving `gipaw.x` independently from an explicit path,
+    the `pw.x` sibling directory, or ambient `PATH`, in that order.
+  - Added independent resolved executable paths to JSON results and generated
+    profile drafts, including explicit `null` output for undiscovered tools.
+  - Updated bootstrap documentation and regression coverage for explicit,
+    co-located, environment, and `PATH` GIPAW discovery.
+- **Files changed:** `scripts/bootstrap_dependencies.py`, `spinham_ml/cli.py`,
+  `tests/test_bootstrap_dependencies.py`,
+  `docs/spinham_ml External Dependency Bootstrap & Installation Guide.md`,
+  and `HANDOFFS.md`.
+- **Public API added/changed:** The bootstrap and doctor commands now accept
+  `--gipaw-bin PATH`; `CheckResult` JSON may include a `resolved_paths` mapping.
+- **Scientific assumptions and references:** No compatibility is inferred from
+  executable discovery. Operators still must verify that QE and QE-GIPAW are
+  compatible builds and provide approved GIPAW pseudopotentials and protocol
+  data.
+- **Tests run and results:**
+  - `python -m pytest tests/test_bootstrap_dependencies.py
+    tests/test_compatibility.py -q`: 41 passed, with two existing PyTorch
+    deprecation warnings.
+  - `ruff check` on changed Python files, `compileall`, `git diff --check`, and
+    Pylance diagnostics passed.
+- **Tests not run / why:** No DFT executable, module, network, or licensed
+  software was run; the audit's discovery logic is covered with mocked or
+  temporary paths.
+- **Known risks:** `PATH` discovery records the selected executable and digest
+  but cannot prove its QE build compatibility; the profile remains
+  non-production and requires Tier H review.
+- **Blocked by:** Owner/ops supply and compatibility verification for a real
+  QE 7.6/GIPAW pair and the remaining approved scientific data slots.
+- **Recommended next task:** Exercise the doctor command against the site
+  installation and retain the resulting non-production JSON/profile artifacts
+  for Tier H review.
+- **Required next-agent tier:** Tier M for site validation; Tier H for scientific
+  compatibility and profile approval.
+- **Recommended next model:** MAI Code 2 for integration validation or GPT-6.2
+  Sol for scientific review.
+- **Fallback next model:** GPT-6.1 Terra for integration or Claude Sonnet 5.5 for
+  scientific review.
+- **Escalation questions for Tier H:** Are the separately resolved QE and
+  QE-GIPAW builds an approved compatible pair for the first pilot profile?
+
+## 2026-12-07: Site dependency doctor validation
+
+- **Task:** Exercise `spinham-ml doctor` against the available QE 7.6 site
+  module and retain non-production discovery artifacts for review.
+- **Agent tier:** Tier M site validation.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Ran the doctor audit in the configured Python 3.14.1 environment with HPC
+    module discovery enabled.
+  - Loaded the available
+    `quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10`
+    site module transiently and resolved its `pw.x` explicitly.
+  - Verified the discovered `pw.x` SHA-256 as
+    `ccd7ece5facf9315bcaba0939fee4502db9956c6108f87c7c05309802ab78e3a`.
+  - Confirmed the QE doctor result is `PARTIAL`: `pw.x` is present, but no
+    `gipaw.x` is exposed by the module, the QE binary directory, or ambient
+    `PATH`.
+  - Retained a JSON audit and a non-production profile draft under the current
+    session's `files/site-doctor/` directory.
+  - Confirmed that the loaded-site result leaves `gipaw.x` as `null`, keeps
+    `production_enabled: false`, and leaves all Tier H data slots unresolved.
+- **Files changed:** `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** Discovery proves only that the
+  site `pw.x` exists and matches the recorded digest. It does not prove a
+  compatible QE-GIPAW pair or approve the module, pseudopotentials, cutoffs,
+  k-points, or scientific protocol.
+- **Tests run and results:**
+  - `python -m pytest tests/test_bootstrap_dependencies.py
+    tests/test_compatibility.py -q`: 41 passed, with two existing PyTorch
+    deprecation warnings.
+  - `ruff check` on the changed Python files and `git diff --check` passed.
+- **Tests not run / why:** No DFT calculation, executable version invocation,
+  network access, or licensed backend was run. This package validates discovery
+  and artifact generation only.
+- **Known risks:** The default doctor exit is successful because all required
+  base Python dependencies are installed, even though optional scientific
+  backends remain partial or missing. The generated profile must not be treated
+  as a production profile.
+- **Blocked by:** Site operations or the owner must provide an approved
+  `gipaw.x` location and GIPAW-enabled pseudopotentials. Tier H must verify QE
+  and QE-GIPAW build compatibility and approve the remaining scientific data
+  slots.
+- **Recommended next task:** Locate/provide the site QE-GIPAW build, then rerun
+  doctor with separate `--qe-bin` and `--gipaw-bin` values and submit the
+  resulting artifacts for Tier H approval.
+- **Required next-agent tier:** Tier M for site integration follow-up; Tier H
+  for QE/GIPAW compatibility and profile approval.
+- **Recommended next model:** MAI Code 2 for integration or GPT-6.2 Sol for
+  scientific review.
+- **Fallback next model:** GPT-6.1 Terra for integration or Claude Sonnet 5.5
+  for scientific review.
+- **Escalation questions for Tier H:** Is the discovered QE 7.6 site build
+  approved for the pilot once a separately located GIPAW build is supplied?
+
+## 2026-12-07: Corrected QE and pseudopotential site paths
+
+- **Task:** Recheck the site QE paths supplied in the operator environment
+  screenshot and supersede the prior partial doctor result.
+- **Agent tier:** Tier M site validation correction.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Confirmed `GIPAW_BIN=$HOME/software/qe-gipaw/bin/gipaw.x` resolves through a
+    symlink to `$HOME/software/qe-gipaw/src/gipaw.x`.
+  - Confirmed `ESPRESSO_PSEUDO=$HOME/software/qe-pseudo` contains 103 UPF files
+    and a `SHA256SUMS` manifest.
+  - Verified all 103 pseudopotential manifest entries with `sha256sum -c`.
+  - Reran doctor with the QE site module, explicit `--gipaw-bin`, and explicit
+    `--pseudo-dir`.
+  - Confirmed doctor now reports `quantum-espresso` and `qe-pseudopotentials`
+    as `installed`, superseding the earlier `PARTIAL` QE result.
+  - Recorded the GIPAW SHA-256 as
+    `12ef40a91a37c7701e2983ec505e5be624d20b4700c32634779be8886a220d35`.
+- **Files changed:** `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** The updated audit proves path
+  discovery and file integrity only. It does not prove that the separately
+  built GIPAW is ABI/source compatible with the site QE build, nor that the
+  supplied pseudopotentials are approved for the target pilot. The profile
+  remains non-production.
+- **Tests run and results:**
+  - Updated doctor run completed successfully for the required base group.
+  - `sha256sum -c`: 103 entries verified, exit 0.
+- **Tests not run / why:** No GIPAW calculation or executable version probe was
+  run; only read-only discovery and integrity verification were required.
+- **Known risks:** Symlink resolution records the canonical
+  `$HOME/software/qe-gipaw/src/gipaw.x` path rather than the supplied bin
+  symlink. Compatibility and GIPAW `PP_GIPAW` validation remain separate.
+- **Blocked by:** Tier H scientific compatibility and pseudopotential approval.
+- **Recommended next task:** Tier H review of the now-complete non-production
+  QE/GIPAW discovery artifacts, including compatibility and pseudopotential
+  requirements, before any production profile is enabled.
+- **Required next-agent tier:** Tier H for scientific approval.
+- **Recommended next model:** GPT-6.2 Sol for scientific review.
+- **Fallback next model:** Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** Are this QE 7.6 site `pw.x`, separate
+  GIPAW build, and 103-file UPF collection an approved compatible pilot set?
+
+## 2026-12-07: Tier H review of the QE/GIPAW/UPF pilot set
+
+- **Task:** Tier H scientific review of the non-production QE/GIPAW discovery
+  artifacts and the supplied pseudopotential collection.
+- **Agent tier:** Tier H scientific review.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Wrote [QE-PILOT-SET-REVIEW-v0.1](docs/qe_pilot_set_tier_h_review.md) and
+    added row QE-01a to `docs/backend_protocol_decision.md`.
+  - Ruled the site QE 7.6 `pw.x` plus the separately built `gipaw.x` a
+    **conditionally approved pilot candidate** (GP-01): same version string,
+    compiler (GCC 14.2.0) and MPI (OpenMPI 4.1.6); no HDF5 in the site build;
+    GIPAW commit pinned at `02e76b67`. Not production-approved, because GIPAW
+    was linked against a separate local QE 7.6 tree, not the site build.
+  - Found that the 103-file UPF set is **not approved as a set**. Only 46 of
+    103 files carry `PP_GIPAW`; of the host-relevant elements only **C, O and Mg**
+    do. **N, Si, B, H and P do not.** So NV, SiV, VSi and hBN hyperfine/EFG
+    pilots are blocked, and only MgO or C/Mg/O-only defects can be piloted.
+  - Static reading of `gipaw_setup.f90` shows a species without `PP_GIPAW`
+    silently loses its reconstruction (no error path). Ruled that every
+    species in the cell must be GIPAW-capable (GP-04), which matches the
+    existing check in `spinham_ml/dft_backends/qe.py`.
+  - Recorded the QE tarball SHA-256, the GIPAW commit, and that `gipaw.x` and
+    `pw.x` both need the site module for `libopenblas`. The draft profile has
+    `module: null`, which GP-03 says is insufficient.
+- **Files changed:** `docs/qe_pilot_set_tier_h_review.md` (new),
+  `docs/backend_protocol_decision.md`, `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** `PP_GIPAW` presence is necessary,
+  not sufficient; reconstruction quality is unvalidated. No cutoffs, k-mesh,
+  tolerances or tensor conventions were chosen. Mixed `psl` generator versions
+  are accepted for the pilot only, with exact files recorded.
+- **Tests run and results:** No code changed.
+  `python -m pytest tests/test_dft_backend_contracts.py
+  tests/test_dft_backends.py tests/test_compatibility.py -q`: 46 passed;
+  `git diff --check` passed.
+- **Tests not run / why:** No `pw.x`/`gipaw.x` run, `module load`, or network
+  access, per the M-9 no-execution rule. The pair is therefore unverified
+  end to end (gate GP-02).
+- **Known risks:** The pw.x/gipaw.x pairing rests on static evidence only.
+  Silent missing-reconstruction behavior was read from source, not observed.
+  `gipaw.x` is at an untagged upstream master commit.
+- **Blocked by:** Owner choice of an all-C/Mg/O pilot defect and QE-04 values;
+  owner authorization of the GP-02 smoke run; GIPAW-enabled UPFs for N/Si/B if
+  those hosts are required.
+- **Recommended next task:** Tier M adds a read-only, offline preflight that
+  derives `gipaw_compatible` from `PP_GIPAW` in each UPF, fails closed on a
+  missing `libopenblas`, and records module name, GIPAW commit and QE tarball
+  hash in the profile draft. Then Tier R reviews the review record.
+- **Required next-agent tier:** Tier M for the preflight; Tier R for review.
+- **Recommended next model:** MAI Code 2 (Tier M); GPT-6.2 Sol or Claude Opus
+  5.5 (Tier R, different family from this reviewer where practical).
+- **Fallback next model:** GPT-6.1 Terra (Tier M); GPT-6.1 Sol or Claude
+  Sonnet 5.5 (Tier R).
+- **Escalation questions for Tier H:** None open. Owner decisions: pilot
+  defect, QE-04 values, and the source of N/Si/B GIPAW data.
+
+## 2026-12-07: Tier H review of the regenerated PSlibrary PAW/GIPAW UPF set
+
+- **Task:** Read the handoffs and scientifically review the new 154-file UPF set
+  in `$ESPRESSO_PSEUDO` produced by the updated bootstrap script.
+- **Agent tier:** Tier H scientific review.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Wrote [QE-UPF-SET-REVIEW-v0.2](docs/qe_upf_set_v2_tier_h_review.md), added
+    row QE-01b to `docs/backend_protocol_decision.md`, and marked the UPF part
+    of v0.1 as superseded.
+  - Verified integrity (`sha256sum -c`: 154/154), a single generator
+    (`ld1.x` 7.6, pslibrary `835dd647`), UPF 2.0.1, all PAW, PBE,
+    scalar-relativistic, H to Am coverage, and `PP_GIPAW` in all 154 files
+    (now including N, Si, B, H, P). This resolves the v0.1 gaps and the mixed
+    generator concern.
+  - **Rejected the set as built** for two generator defects:
+    - UPF-B1: all 154 `PP_GIPAW_ORBITAL` radii are 0.0. `gipaw.x`
+      `init_gipaw_1.f90` computes `nrc = COUNT(r <= rc)` and aborts if
+      `nrc < 1` (static reading; unconfirmed by execution).
+    - UPF-B2: 110/154 GIPAW core-orbital blocks are invalid. A valence AE
+      orbital is written as core (bit-identical for Si, P, Al, H, Na, Rb,
+      Mg-`spnl`), some real core shells are missing, and `Cs.pbe-spnl` has
+      `z_valence=-5` and an all-zero core orbital. This feeds the
+      Fermi-contact core relaxation that `hyperfine.f90` always adds to the
+      total.
+  - Identified the root cause: the bootstrap sets only
+    `lgipaw_reconstruction`; QE's own PAW+GIPAW reference also sets
+    `use_paw_as_gipaw=.true.`, which restores `core_state` and takes the radii
+    from the PAW projectors.
+  - Showed that the current doctor gate reports `installed` for the defective
+    set.
+- **Files changed:** `docs/qe_upf_set_v2_tier_h_review.md` (new),
+  `docs/backend_protocol_decision.md`, `docs/qe_pilot_set_tier_h_review.md`,
+  `HANDOFFS.md`.
+- **Public API added/changed:** None. No code was changed.
+- **Scientific assumptions and references:** QE 7.6 `atomic/src`
+  (`export_upf.f90`, `run_test.f90`, `ld1_readin.f90`), `read_upf_new.f90`,
+  and the pinned qe-gipaw `02e76b67` (`gipaw_setup.f90`, `init_gipaw_1.f90`,
+  `hyperfine.f90`). `PP_GIPAW` presence remains necessary, not sufficient.
+  No cutoffs, k-mesh or tolerances were chosen; header cutoffs are generator
+  minima only.
+- **Tests run and results:** Read-only audit scripts over all 154 files (kept
+  in the session `files/` directory, not committed); `sha256sum -c` passed.
+  `python -c` call of `check_pseudopotentials` returned `installed` (the gap).
+- **Tests not run / why:** No `ld1.x`, `pw.x` or `gipaw.x` run (M-9). The
+  pytest suite was not run because no code changed.
+- **Known risks:** UPF-B1 is a static conclusion and needs the GP-02 smoke run.
+  The regenerated set may differ from `psl.1.0.0` reference behavior in
+  details not examined here (reconstruction quality, ghost states).
+- **Blocked by:** Bootstrap fix and regeneration (Tier M); owner approval of the
+  GP-02 smoke run.
+- **Recommended next task:** In `scripts/bootstrap_dependencies.py`, add
+  `use_paw_as_gipaw=.true.` to `_enable_gipaw_reconstruction`; add the UP-03
+  and UP-04 gates (positive radii, core occupancy `Σ2(2l+1) = Z - z_valence`,
+  `z_valence > 0`, no zero or duplicated-valence core orbital, surface
+  `failed_inputs`) with tests that use the defects above as fixtures;
+  regenerate the set and rerun the doctor.
+- **Required next-agent tier:** Tier M for the fix; Tier R for review.
+- **Recommended next model:** MAI Code 2 (Tier M); GPT-6.2 Sol or Claude Opus
+  5.5 (Tier R).
+- **Fallback next model:** GPT-6.1 Terra (Tier M); GPT-6.1 Sol or Claude Sonnet
+  5.5 (Tier R).
+- **Escalation questions for Tier H:** None open. Owner decisions: authorize the
+  GP-02 smoke run (preferably a C-only or C/N cell), pilot defect, and QE-04
+  values.
+
+## 2026-12-08: UP-02 through UP-04 implementation and UPF regeneration
+
+- **Task:** Implement the Tier M bootstrap recipe and doctor gates from
+  `QE-UPF-SET-REVIEW-v0.2`, regenerate the PSlibrary set, and retain validation
+  evidence.
+- **Agent tier:** Tier M implementation.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - `_enable_gipaw_reconstruction` now sets both
+    `lgipaw_reconstruction=.true.` and `use_paw_as_gipaw=.true.`, including
+    replacement of existing false-valued entries and idempotent regeneration.
+  - UP-03 now parses each UPF structurally. It fails closed for non-positive
+    explicit GIPAW radii, non-positive PAW projector radii used by
+    `paw_as_gipaw`, non-positive `z_valence`, incorrect core occupancy, zero
+    core orbitals, malformed/missing reconstruction arrays, and core arrays
+    that duplicate valence all-electron arrays. Missing `PP_GIPAW` alone is no
+    longer accepted.
+  - UP-04 now reads `PSLIBRARY_BUILD_REPORT.json`; a non-empty
+    `failed_inputs` list makes the whole pseudopotential doctor result partial
+    and names the affected elements and input files.
+  - Added regression coverage for all rejected-set fixtures plus valid explicit
+    and `paw_as_gipaw` representations.
+  - Regenerated `$HOME/software/qe-pseudo`: 154 UPFs, 154 manifest entries,
+    `paw_as_gipaw="true"` in all 154, the embedded
+    `use_paw_as_gipaw=.true.` recipe in all 154, no explicit `PP_GIPAW_ORBITALS`
+    blocks (QE sources reconstruction from PAW projectors), and no zero PAW
+    projector cutoff radii.
+  - `sha256sum -c SHA256SUMS` verified all 154 entries.
+  - Doctor now correctly returns a partial pseudopotential result rather than
+    `installed`: 88/154 files pass the UP-03 structural gate and 66 files fail
+    it. Host-relevant C, N, O, B, Si, P, H, and Mg-`spn` pass; Mg-`spnl` still
+    fails the core-occupancy invariant. The report also surfaces the two
+    failed Au inputs.
+- **Files changed:** `scripts/bootstrap_dependencies.py`,
+  `tests/test_bootstrap_dependencies.py`, and `HANDOFFS.md`. Generated artifacts
+  were retained outside the repository in `$HOME/software/qe-pseudo`, including
+  `SHA256SUMS` and `PSLIBRARY_BUILD_REPORT.json`.
+- **Public API added/changed:** No public Python API changed. Internal
+  pseudopotential inspection now supports explicit GIPAW data and QE's
+  `paw_as_gipaw` representation, and doctor reports UP-03/UP-04 details.
+- **Scientific assumptions and references:** Bound by
+  `QE-UPF-SET-REVIEW-v0.2`. No QE-04 cutoff, k-mesh, smearing, SCF, Fock-mesh,
+  magnetization, tolerance, or charged-cell value was selected. QE 7.6
+  `upflib/read_upf_new.f90` was followed for the PAW-as-GIPAW representation:
+  `gipaw_wfs_nchannels = nbeta`, projector radii come from `PP_BETA`, and PAW
+  all-electron arrays come from `PP_FULL_WFC`.
+- **Tests run and results:**
+  - Exact full regeneration command:
+    `bash -lc 'module load quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10; /users/staff/juft2450/miniconda3/envs/spinham_env/bin/python scripts/bootstrap_dependencies.py --install --group base --pseudo-dir /users/staff/juft2450/software/qe-pseudo --pseudo-source pslibrary --pseudo-elements all --pslibrary-dir /users/staff/juft2450/software/pslibrary-build/pslibrary --ld1-bin /shared/apps/qc_software/quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10/install/bin/ld1.x --qe-bin /shared/apps/qc_software/quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10/install/bin/pw.x'`;
+    completed with retained output. Non-empty UP-03/UP-04 findings make the
+    post-install doctor component `PARTIAL`.
+  - `cd $HOME/software/qe-pseudo && sha256sum -c SHA256SUMS`: 154/154 OK,
+    exit 0.
+  - Exact doctor command:
+    `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m spinham_ml.cli doctor --qe-bin /shared/apps/qc_software/quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10/install/bin/pw.x --gipaw-bin /users/staff/juft2450/software/qe-gipaw/bin/gipaw.x --pseudo-dir /users/staff/juft2450/software/qe-pseudo --json-report /users/staff/juft2450/.copilot/session-state/85dbcd36-3282-474a-a2b5-acfd343f8aa0/files/up-03-doctor.json`:
+    non-strict exit 0, `qe-pseudopotentials` status `PARTIAL`, 66 UP-03 file
+    failures plus two UP-04 Au failures. Retained logs: `up-03-doctor.log`,
+    `up-03-doctor.json`, `up-03-upf-regeneration.log`, and
+    `up-03-sha256-check.log` in the session `files/` directory.
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m pytest -q`:
+    291 passed, 2 warnings.
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/b  python -m spinham_ml.cli doctor \
+    --pseudo-dir "$HOME/software/qe-pseudo" \
+    --qe-bin "$QE_BIN" \
+    --gipaw-bin "$GIPAW_BIN"in/python -m ruff check scripts/bootstrap_dependencies.py tests/test_bootstrap_dependencies.py`:
+    passed.
+  - `git diff --check`: passed.
+- **Tests not run / why:** No GP-02 `pw.x` -> `gipaw.x` smoke execution was
+  run because explicit separate owner authorization is still required. No
+  GP-07 reconstruction-quality validation against all-electron references was
+  run because it remains an independent scientific task.
+- **Known risks:** The regenerated set is not approved as a whole. It is a
+  partial set after UP-03: 66 files still violate the approved core-occupancy
+  or positive-`z_valence` rules, and two Au inputs remain absent. The 88 passing
+  files, including the named host candidates above, are only structurally
+  eligible; reconstruction quality and end-to-end QE/GIPAW compatibility are
+  not established.
+- **Blocked by:** GP-07 reconstruction-quality validation; owner authorization
+  for GP-02; Tier R review of the implementation and retained regenerated set.
+- **Recommended next task:** Tier R independently review UP-03/UP-04 semantics,
+  PAW representation handling, fixture coverage, and the retained 154-file
+  doctor evidence. Then perform GP-07 on approved all-electron references and
+  run GP-02 only after the owner authorizes the smoke calculation.
+- **Required next-agent tier:** Tier R.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5, different from
+  the Tier M implementer.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:**
+  1. How should the 66 generated variants that still violate UP-03 be handled:
+     reject at set level, pin only passing per-element variants, or source
+     corrected generator inputs from outside this pinned PSlibrary checkout?
+  2. Which retained all-electron reference tensors define GP-07 acceptance
+     criteria for the passing host variants?
+
+## 2026-12-08: Best-effort fail-closed per-element UPF resolution
+
+- **Task:** Implement trusted-source per-element UPF resolution in the
+  bootstrap module without relaxing `QE-UPF-SET-REVIEW-v0.2` UP-03 or UP-04,
+  and add focused regression coverage.
+- **Agent tier:** Tier M implementation under
+  `QE-UPF-SET-REVIEW-v0.2`.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Added trusted-source metadata for PSlibrary, SSSP, the Ceresoli GIPAW
+    repository and collection, PseudoDojo, and GBRV.
+  - Added `resolve_element_upfs`, which scans the configured primary directory
+    and operator-supplied `extra_dirs`, re-runs `_inspect_upf`, rejects any
+    candidate with UP-03 or required PBE/PAW/UPF-2.0.1 defects, and ranks
+    passing PSlibrary variants deterministically.
+  - Added fail-closed per-element results with selected path, SHA-256, inferred
+    source, source directory, GIPAW compatibility, and explicit rejection
+    reasons. Missing or invalid elements never silently return an invalid file.
+  - Added opt-in, best-effort installation fallback. Default installations are
+    isolated below `.resolved-upfs/<source>` so a targeted install cannot erase
+    unrelated valid files, and all resulting files are rescanned through
+    `_inspect_upf` before selection.
+  - Kept `check_pseudopotentials` fail-closed for per-file UP-03 issues and a
+    non-empty `PSLIBRARY_BUILD_REPORT.json` `failed_inputs` list. Unreadable
+    UPFs now become explicit inspection issues and keep the directory
+    `partial`.
+  - Added tests for deterministic passing/invalid multi-variant ranking,
+    trusted staging `extra_dirs`, explicit bad-candidate reasons, unavailable
+    elements, and post-install revalidation.
+- **Files changed:** `scripts/bootstrap_dependencies.py`,
+  `tests/test_bootstrap_dependencies.py`, and `HANDOFFS.md`.
+- **Public API added/changed:** Added `ResolvedUpfCandidate`,
+  `TRUSTED_UPF_SOURCES`, and `resolve_element_upfs`. The CLI and
+  `install_pseudopotentials` interface are unchanged.
+- **Scientific assumptions and references:** Bound by
+  `QE-UPF-SET-REVIEW-v0.2`. Positive radii, positive `z_valence`, exact
+  core-orbital occupancy, and non-zero/non-duplicated valence-AE core orbitals
+  remain mandatory UP-03 gates. PBE/PAW and UPF 2.0.1 remain required for
+  resolver acceptance. No QE-04 cutoff, k-mesh, smearing, SCF, tolerance,
+  Fock-mesh, magnetization, or charged-cell value was invented.
+- **Tests run and results:**
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m pytest -q`:
+    296 passed, 2 warnings, exit 0.
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m ruff check
+    scripts/bootstrap_dependencies.py tests/test_bootstrap_dependencies.py`:
+    `All checks passed!`, exit 0.
+  - `git --no-pager diff --check`: no output, exit 0.
+- **Tests not run / why:** No `pw.x` -> `gipaw.x` or other GP-02 execution was
+  run; separate owner authorization is still required. No QE-04 convergence
+  study or GP-07 reconstruction-quality validation was run.
+- **Known risks:** Resolver acceptance establishes only the implemented static
+  UP-03 and format-family gates. It does not prove reconstruction quality,
+  all-electron agreement, or end-to-end QE/GIPAW compatibility. A local staging
+  directory without a recognizable PSlibrary/SSSP/Ceresoli/PseudoDojo/GBRV
+  name is recorded as `local:<source_dir>`, because local directory provenance
+  cannot be authenticated from filenames alone.
+- **Blocked by:** Owner authorization for GP-02 and Tier H/owner scientific
+  decisions for GP-07 and QE-04. UPF sets with incomplete UP-03 or UP-04
+  evidence remain partial.
+- **Recommended next task:** Tier R review the resolver's selection precedence,
+  source inference, installation isolation, and fail-closed reasons, then
+  integrate selected per-element paths and hashes only into an approved
+  pilot-specific profile workflow.
+- **Required next-agent tier:** Tier R for implementation review; Tier H/owner
+  for scientific acceptance and GP-02 authorization.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5 for Tier R.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** Does one-variant-per-element ranking need
+  a preferred PSlibrary valence partition when multiple variants all pass
+  UP-03, or should that remain pilot/physics-policy-specific?
+
+## 2026-12-08: Bootstrap CLI per-element source fallback chain
+
+- **Task:** Expose fail-closed per-element UPF resolution, local backup
+  directories, ordered automatic retries, and assembled output through the
+  bootstrap CLI.
+- **Agent tier:** Tier M implementation under `QE-UPF-SET-REVIEW-v0.2`.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Added `--pseudo-resolve`, repeatable `--pseudo-extra-dir`, repeatable
+    `--pseudo-install-source`, and `--pseudo-output-dir`.
+  - Added `install_resolved_pseudopotentials`: it checks the existing primary
+    set and local backups first, installs only unresolved elements into
+    isolated `.resolved-upfs/<source>` staging directories, rechecks all new
+    candidates with `_inspect_upf`, and advances to the next source.
+  - Default automatic source order in resolution mode is PSlibrary then SSSP.
+    Ceresoli, PseudoDojo, and GBRV collections are supported as
+    operator-supplied `--pseudo-extra-dir` directories; no unapproved download
+    URL was invented.
+  - Writes an assembled directory containing only UP-03-passing selections,
+    `SHA256SUMS`, and `UPF_RESOLUTION_REPORT.json`. The report records every
+    selected or unavailable element and every source attempt, including errors.
+  - The final doctor audit targets the assembled output. Any unavailable
+    requested element makes the installation command return nonzero even when
+    the successfully selected subset is retained for inspection.
+  - Added source-chain and CLI argument-flow tests. Repeated output assembly
+    stages valid files before removing previous resolved UPFs, so a candidate
+    selected from an earlier output is not deleted before copying.
+- **Files changed:** `scripts/bootstrap_dependencies.py`,
+  `tests/test_bootstrap_dependencies.py`, and `HANDOFFS.md`.
+- **Public API added/changed:** Added `install_resolved_pseudopotentials` and
+  the CLI flags listed above. Existing non-resolution `--install` behavior is
+  unchanged.
+- **Scientific assumptions and references:** Still bound by
+  `QE-UPF-SET-REVIEW-v0.2`; all UP-03 and UP-04 gates remain fail-closed.
+  No QE-04 values, reconstruction-quality acceptance criteria, or GP-02
+  execution were added.
+- **Tests run and results:**
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m pytest -q`:
+    298 passed, 2 warnings, exit 0.
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m ruff check
+    scripts/bootstrap_dependencies.py tests/test_bootstrap_dependencies.py`:
+    `All checks passed!`, exit 0.
+  - `git --no-pager diff --check`: no output, exit 0.
+- **Tests not run / why:** No external PSlibrary/SSSP network download and no
+  `ld1.x`, `pw.x`, or `gipaw.x` execution were run. Network/source behavior is
+  unit-tested only; GP-02 still requires separate owner authorization.
+- **Known risks:** PSlibrary and SSSP automatic installation can leave requested
+  elements unavailable if all candidates fail UP-03. Local collection source
+  labels are inferred from filenames/directories and remain operator provenance
+  assertions, not cryptographic source authentication.
+- **Blocked by:** Owner authorization for GP-02; Tier H/owner acceptance for
+  pilot-specific variant policy and GP-07. Approved automatic download
+  endpoints would be needed before adding unattended Ceresoli/PseudoDojo/GBRV
+  acquisition.
+- **Recommended next task:** Exercise the CLI against approved local backup
+  directories and retain `UPF_RESOLUTION_REPORT.json` for Tier R review. Do not
+  enable a production profile from static resolution alone.
+- **Required next-agent tier:** Tier M for a site collection exercise; Tier R
+  for review; Tier H/owner for scientific acceptance.
+- **Recommended next model:** MAI Code 2 or GPT-6.1 Terra for Tier M;
+  GPT-6.2 Sol or Claude Opus 5.5 for review.
+- **Fallback next model:** GPT-5.3-Codex for Tier M; GPT-6.1 Sol for review.
+- **Escalation questions for Tier H:** Should PSlibrary remain the preferred
+  source before local backup collections, or should an explicitly ordered
+  local-source family override its deterministic filename ranking?
+
+## 2026-12-08: Trusted-source automatic UPF downloads
+
+- **Task:** Extend resolution-mode bootstrap to download each trusted fallback
+  automatically rather than requiring Ceresoli, PseudoDojo, or GBRV local
+  staging directories.
+- **Agent tier:** Tier M implementation under `QE-UPF-SET-REVIEW-v0.2`.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Added automatic Ceresoli download via a shallow clone of the official
+    `dceresoli/gipaw-pseudopotentials` repository.
+  - Added PseudoDojo download of the official
+    `paw-sr-11_pbe_standard_upf.tgz` archive and GBRV download of the official
+    `all_pbe_UPF_v1.5.tar.gz` archive.
+  - Resolution mode now defaults, in order, to PSlibrary, SSSP, Ceresoli,
+    PseudoDojo, and GBRV. Only elements still unresolved after UP-03 advance
+    to the next source.
+  - Downloaded archives are checked for path traversal, extracted into
+    temporary staging, copied into isolated `.resolved-upfs/<source>`
+    directories, hashed, and immediately inspected by the existing UP-03
+    resolver. Ceresoli filename collisions fail that source rather than
+    overwriting candidates silently.
+  - `--pseudo-source` and `--pseudo-install-source` now accept all five
+    sources. `UPF_RESOLUTION_REPORT.json` continues to record completed and
+    failed source attempts.
+- **Files changed:** `scripts/bootstrap_dependencies.py`,
+  `tests/test_bootstrap_dependencies.py`, and `HANDOFFS.md`.
+- **Public API added/changed:** `install_pseudopotentials` supports
+  `ceresoli`, `pseudodojo`, and `gbrv` in addition to PSlibrary and SSSP.
+  Resolution defaults expanded to all five trusted sources.
+- **Scientific assumptions and references:** Download availability does not
+  imply scientific acceptance. PseudoDojo and GBRV candidates are deliberately
+  subject to the same PBE/PAW/GIPAW and UP-03 filters and may be rejected after
+  download. No QE-04 value or GP-02 result was introduced.
+- **Tests run and results:**
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m pytest -q`:
+    300 passed, 3 warnings, exit 0.
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m ruff check
+    scripts/bootstrap_dependencies.py tests/test_bootstrap_dependencies.py`:
+    `All checks passed!`, exit 0.
+  - `git --no-pager diff --check`: no output, exit 0.
+- **Tests not run / why:** The full external archives were not downloaded in
+  the test suite; adapter and safe extraction behavior is covered with mocked
+  archives. No `ld1.x`, `pw.x`, or `gipaw.x` run was performed.
+- **Known risks:** A trusted library download can contain files that fail the
+  approved PBE/PAW/GIPAW UP-03 gate, especially USPP or non-GIPAW families.
+  Such files remain rejected and the source attempt continues to the next
+  provider. Source URLs can also change upstream without changing this pinned
+  CLI version.
+- **Blocked by:** Owner authorization for GP-02; Tier H decisions on scientific
+  acceptance and variant-family policy.
+- **Recommended next task:** Run resolution mode on an approved host-element
+  list, retain the source-attempt report, and submit the selected path/SHA pairs
+  for Tier R and Tier H review.
+- **Required next-agent tier:** Tier M site collection exercise; Tier R/H
+  review of resulting set.
+- **Recommended next model:** MAI Code 2 for the exercise; GPT-6.2 Sol or Claude
+  Opus 5.5 for scientific review.
+- **Fallback next model:** GPT-6.1 Terra for the exercise; GPT-6.1 Sol for
+  review.
+- **Escalation questions for Tier H:** Are non-GIPAW PseudoDojo/GBRV downloads
+  still desired as recorded diagnostics, or should downloads be skipped when
+  the resolver is in `gipaw_required=True` mode?
+
+## 2026-12-08: Resolution-mode all-element expansion
+
+- **Task:** Make `--pseudo-elements all` perform H through Og resolution in
+  the bootstrap CLI rather than aborting on the legacy PSlibrary sentinel.
+- **Agent tier:** Tier M integration.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Added the 118-symbol `PERIODIC_ELEMENTS` list and a separate H-Am
+    `PSLIBRARY_SUPPORTED_ELEMENTS` subset.
+  - In `--pseudo-resolve` mode, `all` now requests every periodic-table
+    element. PSlibrary receives only its supported H-Am subset; SSSP, Ceresoli,
+    PseudoDojo, and GBRV archives are still attempted for all elements still
+    unresolved.
+  - Elements absent from every source or failing UP-03 are retained as explicit
+    unavailable entries in `UPF_RESOLUTION_REPORT.json`; they do not abort
+    processing of the rest of the table.
+  - Preserved existing direct, non-resolution PSlibrary `--pseudo-elements all`
+    behavior.
+- **Files changed:** `scripts/bootstrap_dependencies.py`,
+  `tests/test_bootstrap_dependencies.py`, and `HANDOFFS.md`.
+- **Public API added/changed:** `resolve_element_upfs` and
+  `install_resolved_pseudopotentials` now accept the `all` sentinel as H-Og in
+  resolution mode.
+- **Scientific assumptions and references:** No full periodic-table GIPAW
+  coverage is claimed. Every candidate remains subject to UP-03 and the
+  PBE/PAW/GIPAW checks; unavailable elements are reported fail-closed.
+- **Tests run and results:**
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m pytest -q`:
+    301 passed, 3 warnings, exit 0.
+  - `/users/staff/juft2450/miniconda3/envs/spinham_env/bin/python -m ruff check
+    scripts/bootstrap_dependencies.py tests/test_bootstrap_dependencies.py`:
+    `All checks passed!`, exit 0.
+  - `git --no-pager diff --check`: no output, exit 0.
+- **Tests not run / why:** No full live download exercise or DFT executable run
+  was performed.
+- **Known risks:** No trusted source is expected to provide a passing
+  GIPAW-capable UPF for every H-Og element. The all-element command can
+  therefore complete most downloads but return nonzero for unavailable
+  elements.
+- **Blocked by:** Tier H source/family policy for elements not covered by the
+  PSlibrary and trusted fallbacks.
+- **Recommended next task:** Run the command with `--pseudo-elements all`, then
+  inspect `unavailable_elements` and `source_attempts` in the resolution
+  report for targeted Tier H follow-up.
+- **Required next-agent tier:** Tier M for site execution; Tier H for uncovered
+  element decisions.
+- **Recommended next model:** MAI Code 2 for execution; GPT-6.2 Sol for review.
+- **Fallback next model:** GPT-6.1 Terra for execution; Claude Opus 5.5 for
+  review.
+- **Escalation questions for Tier H:** Which elements beyond current trusted
+  GIPAW source coverage are scientifically required for any pilot?
+
+## 2026-12-08: Owner acceptance and GP-02 next-task decision
+
+- **Task:** Review the completed UPF-resolution work with the project owner,
+  record the owner's manual acceptance, and verify the next gated task.
+- **Agent tier:** Handoff maintenance; no implementation or scientific review.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - The project owner manually checked the implementation through the
+    resolution-mode all-element expansion and reported that they are happy
+    with it.
+  - Double-checked the handoff chain against the QE/GIPAW review gates. The
+    next task should be the **GP-02 retained smoke run**, not an all-element
+    live-download exercise: a minimal C-only smoke is sufficient to test the
+    site `pw.x` to separately built `gipaw.x` save-directory interchange, and
+    regenerated C candidates already pass the implemented UP-03 structural
+    gate.
+  - The owner's redirection to the smoke test is recorded as authorization in
+    principle for the controlled GP-02 pilot. This entry does not claim that
+    any `pw.x` or `gipaw.x` process has been run or that a tensor is approved.
+- **Files changed:** `HANDOFFS.md`.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** Bound by
+  `docs/qe_pilot_set_tier_h_review.md` and
+  `docs/qe_upf_set_v2_tier_h_review.md`. The smoke must use one exact
+  UP-03-passing C UPF, retain the species order and atom count, show finite
+  hyperfine/EFG blocks, and terminate normally. It remains an interchange test,
+  not production, convergence, or GP-07 reconstruction-quality approval.
+- **Tests run and results:** Handoff/document review only.
+- **Tests not run / why:** No GP-02 calculation was requested or run in this
+  handoff-update task.
+- **Known risks:** A broader resolution report is still useful for source-policy
+  review, but it is not required to validate the QE/GIPAW executable pair.
+  GP-02 success would not approve the full 154-file set or fill the blocked
+  QE-04 and GP-07 scientific gates.
+- **Blocked by:** Before execution, the next agent needs an explicit minimal
+  C-only smoke input with owner-approved smoke-scoped QE-04 values, plus the
+  pinned C UPF path/SHA-256, `pw.x`/`gipaw.x` paths and hashes, module name,
+  GIPAW commit, and QE tarball hash required by GP-03.
+- **Recommended next task:** Tier M prepares the minimal C-only GP-02 run
+  manifest and preflight, runs `pw.x` followed by `gipaw.x`, and retains the
+  complete inputs, environment, stdout/stderr, save-directory metadata, output
+  tensors, and hashes. Any read/format/version failure rejects the executable
+  pair. Tier R then reviews the retained evidence.
+- **Required next-agent tier:** Tier M for execution; Tier R for evidence
+  review. Escalate any Tensor/scientific interpretation question to Tier H.
+- **Recommended next model:** MAI Code 2 for execution; GPT-6.2 Sol or Claude
+  Opus 5.5 for independent review.
+- **Fallback next model:** GPT-6.1 Terra for execution; GPT-6.1 Sol or Claude
+  Sonnet 5.5 for review.
+- **Escalation questions for Tier H:** None for interchange testing, provided
+  the smoke is labelled non-production and its numeric tensor values are not
+  used as scientific acceptance evidence. Owner input is still required for
+  the concrete smoke-scoped QE-04 values if they have not already been fixed.
+
+## 2026-12-08: Retained GP-02 C/N interchange smoke run
+
+- **Task:** Prepare and execute the owner-authorized minimal GP-02
+  `pw.x`-to-`gipaw.x` interchange smoke and retain its evidence.
+- **Agent tier:** Tier M execution.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Prepared an eight-atom conventional diamond cell with one nitrogen
+    substitution (seven C, one N), spin-polarized SCF, C-13/N-14 response
+    constants, and a 1x1x1 automatic Gamma grid.
+  - Used UP-03-passing regenerated `C.pbe-n-kjpaw_psl.1.0.0.UPF` and
+    `N.pbe-n-kjpaw_psl.1.0.0.UPF` files. Their retained SHA-256 values are
+    `6c5a5cd54e82806fb56432609c50e8296c2b0c862332314410c325878ad1b448` and
+    `a2b53b7cdb916338035f169a88190f063c787ab3448d342d68e5643440c89e1b`.
+  - Ran the pinned site QE 7.6 `pw.x`
+    (`ccd7ece5facf9315bcaba0939fee4502db9956c6108f87c7c05309802ab78e3a`)
+    under module
+    `quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10`.
+    SCF converged in 18 iterations and ended with `JOB DONE`.
+  - Ran the separately built GIPAW 7.6 executable
+    (`12ef40a91a37c7701e2983ec505e5be624d20b4700c32634779be8886a220d35`) at
+    commit `02e76b670b7c298c2f9be6bae87a9094d13225c9`. Both hyperfine and EFG
+    jobs read the saved `pw.x` data, emitted finite blocks for all eight atoms,
+    and ended with `JOB DONE`.
+  - Verified the save XML retained two species in C/N order and eight atoms.
+    No NaN/Inf tokens or `CRASH` file were found, and runtime library
+    preflight passed after loading the QE module.
+  - Retained the inputs, manifest, preflight, full stdout/stderr, save
+    directory, GIPAW XML/magres outputs, summary, and `SHA256SUMS` under
+    the current session's `files/gp02-smoke/` directory; all 22 listed hashes
+    verify.
+- **Files changed:** `HANDOFFS.md`. Retained calculation artifacts are outside
+  the repository in the current session `files/gp02-smoke/` directory.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** GP-01 through GP-04 from
+  `docs/qe_pilot_set_tier_h_review.md` and UP-02/UP-03 from
+  `docs/qe_upf_set_v2_tier_h_review.md`. The cutoffs 44/326 Ry, 1x1x1 grid,
+  1e-8 SCF threshold, mixing, magnetization, N substitution, and isotopic
+  response settings are smoke-only choices, not converged or production QE-04
+  approval. Tensor values were used only to check finite output, not
+  scientific acceptance.
+- **Tests run and results:**
+  - `pw.x` SCF: exit 0, 18 iterations, 8 atoms/2 types, convergence and normal
+    termination.
+  - `gipaw.x` hyperfine: exit 0, finite total dipolar and Fermi-contact blocks
+    for atoms 1-8, normal termination.
+  - `gipaw.x` EFG: exit 0, finite total EFG blocks for atoms 1-8, normal
+    termination.
+  - `sha256sum -c SHA256SUMS`: 22/22 OK.
+  - Runtime preflight: no missing shared libraries for either executable in
+    the pinned module environment.
+- **Tests not run / why:** No convergence, all-electron reconstruction-quality,
+  independent expected-tensor, charged-cell, or production validation was run;
+  those are separate QE-04, GP-07, and production gates. No Python test suite
+  was run because no repository code changed.
+- **Known risks:** The GIPAW build rejects QE's `K_POINTS gamma` representation
+  because that selects `gamma_only`; the first failed attempt is retained. The
+  successful rerun used automatic 1x1x1 0 0 0 at the same Gamma point. The
+  pass demonstrates format interchange, not scientific correctness or
+  convergence. EFG is nonzero around C sites but N has a nearly symmetric
+  zero tensor in this constructed cell.
+- **Blocked by:** Tier R review of the retained evidence; Tier H/owner QE-04
+  convergence settings and GP-07 independent reconstruction-quality criteria
+  for any scientific or production use.
+- **Recommended next task:** Tier R independently reviews the manifest, paths
+  and hashes, preflight, corrected input, save XML species/atom metadata, full
+  logs, tensor finiteness, and rejection evidence. The next execution should
+  not be treated as QE-04 or GP-07 approval.
+- **Required next-agent tier:** Tier R for evidence review; Tier H for tensor,
+  convergence, or reconstruction-scientific interpretation.
+- **Recommended next model:** GPT-6.2 Sol or Claude Opus 5.5 for independent
+  review.
+- **Fallback next model:** GPT-6.1 Sol or Claude Sonnet 5.5.
+- **Escalation questions for Tier H:** What numerical cutoffs, k-point,
+  smearing, SCF, magnetization, defect geometry, and independent tensor
+  references define the first scientifically meaningful QE pilot? This smoke
+  intentionally does not answer those questions.
+
+## 2026-12-08: Tier H/R review of the retained GP-02 C/N smoke evidence
+
+- **Task:** Independent evidence review of the GP-02 smoke run recorded above,
+  performed in the Tier H/R role at the owner's request.
+- **Agent tier:** Tier H/R review (no code or calculation changes).
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime. Reviewer independence from the Tier M executor therefore
+  cannot be verified from the model name; the review re-derived every claim
+  from the retained files instead of trusting the summary.
+- **Verdict:** **GP-02 ACCEPTED, conditionally, as a non-production
+  interchange pass for this pair only.** The site QE 7.6 `pw.x` plus the
+  separately built `gipaw.x` (commit `02e76b67`) is retained as the
+  provisional pilot pair (GP-01). No tensor value, QE-04 setting, GP-07 item
+  or UPF-set approval is granted.
+- **Independently verified:**
+  - `sha256sum -c SHA256SUMS`: 22/22 OK; only `SHA256SUMS` itself is unlisted.
+    Live `pw.x`, `gipaw.x`, and both UPF hashes match `manifest.json`;
+    `git rev-parse HEAD` in the GIPAW tree is `02e76b67`. The only tree
+    modification is the build-generated `src/gipaw_version.f90` revision
+    string, which makes the binary report the pinned commit. Acceptable.
+  - Both UPFs pass the repo's `_inspect_upf` (no issues). `PP_GIPAW` present,
+    `paw_as_gipaw=true`, `use_paw_as_gipaw=.true.` in the generation header,
+    one clean `1S` core orbital each (2 = Z - z_valence), array sizes equal
+    `mesh_size`. GP-04 is met: every species is GIPAW-capable.
+  - Species order C, N and 8 atoms agree in the input, the `pw.x` save XML
+    (`lsda=true`, `gamma_only=false`), the GIPAW log, and the magres file.
+    Electron count 33 (17 up, 16 down) matches 7 C + 1 N; total magnetization
+    1.00; SCF converged in 18 iterations; both programs end in `JOB DONE`.
+  - No NaN/Inf in any log, magres or GIPAW XML; no `CRASH` file.
+  - UPF-B1 is empirically resolved: `gipaw.x` reports non-zero
+    reconstruction radii (C 1.2/1.4, N 1.3/1.35 bohr) and does not abort. This
+    confirms the `use_paw_as_gipaw` fix (UP-02) for these two files. The
+    core-relaxation term is small (N -0.07 MHz, C about -1.1 MHz), consistent
+    with a sane core block (UPF-B2 fixed for C and N).
+  - Physical self-consistency (not accuracy): N dipolar and EFG are zero at
+    the Td site; the four nearest-neighbour C atoms (5-8) are equivalent and
+    their dipolar tensors are axial along the N-C bond (principal value 21.26
+    MHz along [111]); atoms 2-4 are equivalent; EFG tensors are traceless;
+    13C `g_n` 1.404824 and 14N `g_n` 0.403761 match the nuclear moments and
+    are applied by species index as intended.
+  - The gamma-only rejection is retained and is a GIPAW input restriction
+    (`Cannot run GIPAW with gamma_only == .true.`), not a save-format error.
+    `spinham_ml/dft_backends/qe.py` already emits `K_POINTS automatic`, never
+    `K_POINTS gamma`.
+- **Findings (none reject the pair):**
+  1. *Warnings omitted from the evidence summary.* The logs contain: GIPAW
+     `spline_ps is deprecated ... set to .false.` (the smoke input requested
+     `.true.`) with "expect some extrapolation errors"; "projs nearly linearly
+     dependent" for the `l=1` projectors (overlap 0.9995 for C and 0.9991 for
+     N); "core-relaxation is an experimental feature"; `pw.x` message "the
+     system is metallic, specify occupations" (run used default fixed
+     occupations with fixed total magnetization); "wavefunction(s) renormalized"
+     and a -1.4e-5 negative core charge. These are quality flags for GP-07, not
+     interchange failures.
+  2. *Owner approval of smoke QE-04 values is undocumented.* The preceding
+     handoff made owner-approved smoke values a precondition for execution.
+     The run used header-minimum values (44/326 Ry, 1x1x1 Gamma). Because they
+     are disclaimed, this is a process deviation, not a scientific defect. The
+     owner should confirm after the fact.
+  3. *The Q-scaling and Cq path was not exercised.* 14N Cq is 0 by symmetry and
+     13C has Q = 0, so the smoke validates EFG tensor finiteness only. No
+     hyperfine magres file is written; the hyperfine result exists only in the
+     log.
+  4. *The 640.9 MHz 14N Fermi contact is not a physical prediction.* It comes
+     from an unrelaxed Td N0 in an 8-atom cell at one k-point. It must not be
+     compared with the P1-centre experimental constants or stored as a label.
+  5. *Evidence is not durable.* It lives only in the Copilot session-state
+     directory
+     (`/users/staff/juft2450/.copilot/session-state/1c81a7f4-fc77-4b6e-b510-a3c115a78263/files/gp02-smoke/`),
+     which is outside the repository and may be pruned. The empty `pseudo/`
+     directory is harmless (UPF copies exist in the save directory).
+- **Files changed:** `HANDOFFS.md` only.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** Bound by GP-01 to GP-04 and
+  UP-02/UP-03/UP-05. GP-07 (all-electron reconstruction quality) and QE-04
+  (convergence settings) remain open and are not advanced by this review.
+- **Tests run and results:** `python -m pytest -q`: 301 passed, 3 warnings.
+  Evidence re-verification as listed above (hashes, UPF inspection, log and
+  XML/magres reading).
+- **Tests not run / why:** No DFT executable was rerun; no independent tensor
+  comparison was performed (no reference is available for this cell).
+- **Known risks:** Findings 1 to 5. In addition, the gipaw pair has been shown
+  to work only for a spin-polarized, single-k-point, collinear cell with PBE
+  PAW C/N; other species, k-grids, charged cells and larger systems are
+  untested.
+- **Blocked by:** Owner decisions for QE-04 and the first pilot defect; GP-07
+  independent reference tensors.
+- **Recommended next task:** (a) Copy the GP-02 evidence directory to a durable
+  project location and record its SHA-256 manifest. (b) Add a GIPAW input
+  contract to the QE backend: no `K_POINTS gamma`, no `spline_ps`, and
+  `gipaw_log` warning capture (including the projector-dependence and
+  core-relaxation notices) into the run record. (c) Owner and Tier H fix QE-04
+  for the first scientifically meaningful pilot (a relaxed NV or P1-type
+  defect with a reference tensor set) and decide how fixed-occupation
+  spin-polarized runs are specified (smearing versus fixed magnetization).
+- **Required next-agent tier:** Tier M for (a) and (b); Tier H with owner input
+  for (c).
+- **Recommended next model:** MAI Code 2 for (a)/(b); GPT-6.2 Sol or Claude
+  Opus 5.5 for (c).
+- **Fallback next model:** GPT-6.1 Terra for (a)/(b); GPT-6.1 Sol or Claude
+  Sonnet 5.5 for (c).
+- **Escalation questions for Tier H:** (1) Should GP-07 treat the near-linearly
+  dependent `l=1` GIPAW projectors (overlap above 0.999) as a pass criterion
+  or a rejection criterion? (2) Should the production recipe use fixed total
+  magnetization or smearing for open-shell defects, given the `pw.x`
+  "system is metallic" message?
+
+## 2026-12-08: Durable retention of GP-02 C/N smoke evidence
+
+- **Task:** Complete only item (a) from the preceding handoff by copying the
+  retained GP-02 evidence from session storage into the repository and
+  recording its checksum manifest.
+- **Agent tier:** Tier M execution.
+- **Agent model:** Copilot SDK coding model; exact model ID was not exposed by
+  this runtime.
+- **Completed:**
+  - Copied the complete retained bundle to
+    `evidence/gp02-c-n-smoke/` (23 files, 5.0 MB), including all inputs, logs,
+    save-directory data, XML/magres outputs, `manifest.json`,
+    `EVIDENCE_SUMMARY.md`, and `SHA256SUMS`.
+  - Ran `sha256sum -c SHA256SUMS` from the copied directory; all 22 manifested
+    payloads passed.
+  - Recorded the retained manifest file's own SHA-256 separately as
+    `5fddb9a1473510456334743fb2c226b8b6f0f80a890360dbc4457d431eccbd35`;
+    `SHA256SUMS` is intentionally not self-listed.
+- **Files changed:** `HANDOFFS.md` and the new `evidence/gp02-c-n-smoke/`
+  evidence bundle.
+- **Public API added/changed:** None.
+- **Scientific assumptions and references:** Unchanged from the preceding
+  retained-run and Tier H/R handoffs. Copying the evidence grants no QE-04,
+  GP-07, tensor-accuracy, defect-model, or production approval.
+- **Tests run and results:** `sha256sum -c SHA256SUMS`: 22/22 OK in the
+  repository copy. No rerun or code test was required for byte-for-byte
+  evidence retention.
+- **Tests not run / why:** No DFT executable was rerun and no Python suite was
+  run because this task only retained existing evidence.
+- **Known risks:** The evidence remains valid only for the scoped,
+  non-production interchange pass described in `EVIDENCE_SUMMARY.md` and the
+  preceding handoff findings.
+- **Blocked by:** None for item (a). Items (b) and (c) from the preceding
+  handoff remain intentionally untouched.
+- **Recommended next task:** Proceed to item (b), adding the GIPAW input
+  contract and warning capture to the QE backend, with separate focused
+  tests.
+- **Required next-agent tier:** Tier M for item (b); Tier H with owner input
+  for item (c).
+- **Recommended next model:** MAI Code 2 for (b); GPT-6.2 Sol or Claude Opus
+  5.5 for (c).
+- **Fallback next model:** GPT-6.1 Terra for (b); GPT-6.1 Sol or Claude
+  Sonnet 5.5 for (c).
+- **Escalation questions for Tier H:** None for this retention-only task;
+  the two scientific questions from the preceding handoff remain open.

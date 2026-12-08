@@ -1,0 +1,36 @@
+{
+  "gate": "GP-02",
+  "purpose": "Retained non-production pw.x to gipaw.x interchange smoke test only",
+  "scientific_acceptance": false,
+  "system": {
+    "description": "Eight-atom conventional diamond cell with one N substitution, C-13/N-14 response settings",
+    "atom_count": 8,
+    "species_order": ["C", "N"],
+    "qe04_status": "smoke-only values derived from passing pseudopotential header minima; not convergence or production approval",
+    "ecutwfc_rydberg": 44.0,
+    "ecutrho_rydberg": 326.0,
+    "k_points": "automatic 1 1 1 0 0 0",
+    "conv_thr": 1e-8,
+    "nspin": 2,
+    "tot_magnetization": 1
+  },
+  "executables": {
+    "module": "quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10",
+    "pw_x": "/shared/apps/qc_software/quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10/install/bin/pw.x",
+    "pw_x_sha256": "ccd7ece5facf9315bcaba0939fee4502db9956c6108f87c7c05309802ab78e3a",
+    "gipaw_x": "/users/staff/juft2450/software/qe-gipaw/bin/gipaw.x",
+    "gipaw_x_sha256": "12ef40a91a37c7701e2983ec505e5be624d20b4700c32634779be8886a220d35",
+    "gipaw_commit": "02e76b670b7c298c2f9be6bae87a9094d13225c9",
+    "qe_source_tarball_sha256": "945c8f16ab330c8f0b30f4de1a9a088b85038476fcd819394e641f4d2d8b7d51"
+  },
+  "pseudopotentials": {
+    "C.pbe-n-kjpaw_psl.1.0.0.UPF": {
+      "path": "/users/staff/juft2450/software/qe-pseudo/C.pbe-n-kjpaw_psl.1.0.0.UPF",
+      "sha256": "6c5a5cd54e82806fb56432609c50e8296c2b0c862332314410c325878ad1b448"
+    },
+    "N.pbe-n-kjpaw_psl.1.0.0.UPF": {
+      "path": "/users/staff/juft2450/software/qe-pseudo/N.pbe-n-kjpaw_psl.1.0.0.UPF",
+      "sha256": "a2b53b7cdb916338035f169a88190f063c787ab3448d342d68e5643440c89e1b"
+    }
+  }
+}

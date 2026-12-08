@@ -205,7 +205,7 @@ current `spinham_ml` support.
 ### Open databases
 
 - QPOD: local ASE SQLite records.
-- ADAQ: adapter-based HTTK/project ingestion.
+- ADAQ: adapter-based cached JSON ingestion.
 - JARVIS-EFG: retained JARVIS EFG records.
 - QuantumDefects.com: no bulk public API is assumed and it is excluded.
 

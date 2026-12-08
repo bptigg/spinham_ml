@@ -23,7 +23,7 @@ to retain or redistribute third-party scientific data.
 | Package code | Python modules under `spinham_ml/` and tests | Repository-owned for this project and covered by `LICENSE`, subject to retained-history attribution. |
 | Isotope metadata | `configs/isotopes.yaml`, `spinham_ml/resources/isotopes.yaml` | Numeric values are attributed in YAML to IAEA nuclear-moment reports. They are scientific reference data, not a claim that the IAEA reports or an entire database can be redistributed under the package license. |
 | QPOD | `tests/fixtures/minimal_qpod.db` | Purpose-built ASE-SQLite-shaped fixture with synthetic values. It is not a QPOD row and its named parser format is not source evidence. |
-| ADAQ | `tests/fixtures/adaq/records.json` | Purpose-built synthetic adapter input. No ADAQ/HTTK project data is retained. |
+| ADAQ | `tests/fixtures/adaq/records.json` | Purpose-built synthetic adapter input. No upstream ADAQ project data is retained. |
 | JARVIS-EFG | `tests/fixtures/jarvis_efg/records.json` | Purpose-built synthetic adapter input. No JARVIS project data is retained. |
 | VASP/ORCA parser evidence | `tests/fixtures/vasp_OUTCAR.txt`, `tests/fixtures/orca.out` | Hand-authored minimal format snippets. They are not retained production outputs and provide no production parser or scientific validation evidence. |
 | Host structures | `configs/hosts/*.yaml` | Placeholders only. No reviewed host structure or third-party crystal geometry is included. |

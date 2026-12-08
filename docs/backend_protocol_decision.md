@@ -130,6 +130,8 @@ owner confirms an executable and licence and amends this record.
 | ID | Ruling | Binding rule |
 | --- | --- | --- |
 | QE-01 | Revised (data slot) | The UPF family, species mass, functional, scalar/relativistic variant, GIPAW/PyZFS compatibility, source, and license per species are blocked data slots. They are now the **highest-priority owner data**, because `ESPRESSO_PSEUDO` is unset and no UPF set is approved. |
+| QE-01a | Amended 2026-12-07 | See [QE-PILOT-SET-REVIEW-v0.1](qe_pilot_set_tier_h_review.md). The site `pw.x` plus the separately built `gipaw.x` is a conditionally approved pilot candidate pending a retained smoke run. Only C, O and Mg among the host elements have `PP_GIPAW`; N, Si and B do not, so NV, SiV, VSi and hBN hyperfine/EFG pilots stay blocked. Every species in the cell must be GIPAW-capable. |
+| QE-01b | Amended 2026-12-07 | See [QE-UPF-SET-REVIEW-v0.2](qe_upf_set_v2_tier_h_review.md). The regenerated 154-file PSlibrary set (all with `PP_GIPAW`) is rejected as built: every GIPAW reconstruction radius is 0 and 110 files have an invalid GIPAW core-orbital block. The generator must also set `use_paw_as_gipaw=.true.`, and the doctor gate must validate radii and core occupancy before the set is reconsidered. |
 | QE-02 | Approved | An approved profile binds each pseudopotential's filename, source, and SHA-256. Changed or unlisted files are rejected. |
 | QE-03 | Approved | Universal `ecutrho/ecutwfc` ratios are initialization hints only, never acceptance rules. |
 | QE-04 | Revised (data slot) | Target-specific cutoffs, k-mesh, smearing, SCF, hybrid/Fock q-mesh, magnetization, and charged-cell protocol are blocked data slots. |

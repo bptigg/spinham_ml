@@ -304,7 +304,7 @@ and inference. Across all targets:
     • strain_regime separates linear_elastic_le_0p01 (kεkF ≤ 0.01, matching Phase-1 ±0.5% and
       ±1.0% Voigt sweeps) from nonlinear_gt_0p01 (kεkF > 0.01).
 
-Open pretraining datasets—QPOD (qpod.db), ADAQ (httk), and JARVIS-EFG—are excluded from Phase-1
+Open pretraining datasets—QPOD (qpod.db), ADAQ (cached JSON), and JARVIS-EFG—are excluded from Phase-1
 supported_strata because bulk or 2D PBE pretraining distributions are not exchangeable with Phase-1
 HSE06 doped-supercell calibration streams. Likewise, MgO is omitted from Phase-1 spin_strain_M.supported_stra
 (routing to human_review) until 25 MgO Voigt-strained defect families are computed, because available

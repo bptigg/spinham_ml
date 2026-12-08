@@ -1,0 +1,82 @@
+
+     Program GIPAW v.7.6 starts on  8Dec2026 at 21:31:43 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on     1 processors
+
+     MPI processes distributed on     1 nodes
+     66498 MiB available memory on the printing compute node when the environment starts
+
+
+     ***** This is GIPAW git revision 02e76b670b7c298c2f9be6bae87a9094d13225c9 *****
+     ***** you can cite: N. Varini et al., Comp. Phys. Comm. 184, 1827 (2013)  *****
+     ***** in publications or presentations arising from this work.            *****
+
+     Parallelizing q-star over 1 images
+     Reading input from c-n-smoke-hyperfine.in
+     *** warning: spline_ps is deprecated and it will be removed ***
+     *** warning: spline_ps is now set to .false.                ***
+
+     ------------------- Input file: --------------------
+&inputgipaw
+    job = 'hyperfine'
+    prefix = 'gp02_c_n_smoke'
+    tmp_dir = '/users/staff/juft2450/.copilot/session-state/1c81a7f4-fc77-4b6e-b510-a3c115a78263/files/gp02-smoke/out/'
+    restart_mode = 'from_scratch'
+    verbosity = 'high'
+    spline_ps = .true.
+    hfi_output_unit = 'MHz'
+    hfi_nuclear_g_factor(1) = 1.4048236
+    hfi_nuclear_g_factor(2) = 0.4037610
+/
+
+
+     Reading xml data from directory:
+
+     /users/staff/juft2450/.copilot/session-state/1c81a7f4-fc77-4b6e-b510-a3c115a78263/files/gp02-smoke/out/gp02_c_n_smoke.save/
+     file C.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file N.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S renormalized
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum        1185     641    161                30551    12053    1503
+
+     Using Slab Decomposition
+
+
+     Check: negative core charge=   -0.000014
+     Reading collected, re-writing distributed wavefunctions
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+     Error in routine gipaw_main (1):
+     Cannot run GIPAW with gamma_only == .true.
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+     stopping ...
+--------------------------------------------------------------------------
+MPI_ABORT was invoked on rank 0 in communicator MPI_COMM_WORLD
+with errorcode 1.
+
+NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.
+You may or may not see output from other processes, depending on
+exactly when Open MPI kills them.
+--------------------------------------------------------------------------

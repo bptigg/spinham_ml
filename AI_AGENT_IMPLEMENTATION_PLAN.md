@@ -603,7 +603,8 @@ Requirements:
   eigenvalue-target field or separate masked task rather than padding zero
   off-diagonal entries and treating them as complete matrices.
 - JARVIS EFG labels and units must be verified on fixture records.
-- ADAQ access must be adapter-based because the HTTP/HTTK API may differ.
+- ADAQ access must remain adapter-based; the current implementation consumes
+  cached JSON without a live external client.
 - Handle missing targets atom-by-atom. Do not fabricate spin-strain labels from
   elasticity tensors without an explicit scientifically justified mapping.
 - Use cached fixtures and optional live smoke tests marked separately.

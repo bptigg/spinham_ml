@@ -31,9 +31,9 @@ script must remain separate from the `spinham_ml` runtime import graph.
 | Core and ML extras: `numpy`, `h5py`, `PyYAML`, `torch`, `e3nn`, `torch_geometric`, `ase`, `pymatgen` | Auto-installable Python | `importlib.metadata.version`, then `importlib.util.find_spec` | With `--install`, install only the requested group. Mention CPU/CUDA wheel compatibility for PyTorch. |
 | Development tools: `pytest`, `ruff` | Auto-installable Python | Distribution metadata and import sanity probe | Install with `--install --group dev`. |
 | PyZFS and prerequisites | Auto-installable Python | Module specification and optional CLI discovery | With `--install --group qe-addons`, install `mpi4py`, `h5py`, and PyZFS from the official MICCoM repository. Without opt-in, print pip and MPI build guidance. |
-| Open databases: `jarvis-tools`, `httk`, local `qpod.db` | Python packages and local data | Module and explicit file/path checks | Install Python clients with `--group data`. `qpod.db` must be supplied locally; QuantumDefects.com has no bulk API in this workflow. |
+| Open databases: `jarvis-tools`, local ADAQ JSON, local `qpod.db` | Python package and local data | Module and explicit file/path checks | Install `jarvis-tools` with `--group data`. ADAQ data must be supplied as cached JSON and `qpod.db` must be supplied locally; QuantumDefects.com has no bulk API in this workflow. |
 | Downstream simulators: `pycce`, `qutip`, MolSpin | Partial auto-install | Module checks; `MOLSPIN_BIN` or MolSpin on `PATH` | Install PyCCE and QuTiP with `--group dynamics`. MolSpin remains a manual build, using the approved `big_merge-1` branch. |
-| Quantum ESPRESSO: `pw.x` and `gipaw.x` | System/HPC compiled | Explicit `--qe-bin`, then `QUES_BIN` or `QE_BIN` only | Never compile inside Python. Require co-located `pw.x` and matching QE 7.6-compatible `gipaw.x`; otherwise print module/build steps. |
+| Quantum ESPRESSO: `pw.x` and `gipaw.x` | System/HPC compiled | Explicit `--qe-bin`, then `QUES_BIN` or `QE_BIN`; `gipaw.x` from `--gipaw-bin`/`GIPAW_BIN`, its QE sibling, or `PATH` | Never compile inside Python. Allow `gipaw.x` to be installed separately from `pw.x`, but require operator verification that the QE 7.6 and GIPAW builds are compatible; otherwise print module/build steps. |
 | QE pseudopotentials (`.UPF`) | Opt-in data archive | `--pseudo-dir` or `ESPRESSO_PSEUDO`, recursive UPF discovery, SHA-256 manifest | With `--install --pseudo-dir DIR`, fetch the curated official SSSP PBE archive, extract safely, and record a manifest. GIPAW-specific PAW sets require owner approval and manual installation. |
 | ORCA 6.0.1/6.1.0/6.1.1 plus OpenMPI | Licensed/EULA | Explicit `--orca-bin` or `ORCA_BIN` | Never download. Direct the operator to FACCTs/ORCA forum registration or an approved site module; OpenMPI compatibility remains operator-verified. |
 | VASP `vasp_std` and `vasp_gam` | Proprietary/licensed | Explicit `--vasp-bin` or `VASP_BIN` | Never download. VASP is deferred by protocol v0.3 and requires site licensing/owner approval. |
@@ -58,6 +58,7 @@ Supported flags:
 | `--strict` | Fail if any audited component is not fully installed. |
 | `--fail-fast` | During `--install`, stop after the first failed package rather than the default attempt-all behavior. |
 | `--qe-bin PATH` | Inspect an explicit QE executable or bin directory. |
+| `--gipaw-bin PATH` | Inspect an explicit `gipaw.x` executable or bin directory, independently of `pw.x`. |
 | `--orca-bin PATH` | Inspect an explicit ORCA executable or bin directory. |
 | `--vasp-bin PATH` | Inspect an explicit VASP executable or bin directory. |
 | `--pseudo-dir PATH` | Inspect or explicitly populate a pseudopotential directory. |
@@ -89,10 +90,13 @@ below the repository minimum, report `VERSION_MISMATCH`.
 
 ### Quantum ESPRESSO
 
-Resolve an explicit directory from `--qe-bin`, then `QUES_BIN`, then `QE_BIN`.
-Do not fall back to ambient `PATH`. `pw.x` and `gipaw.x` must be files in the
-same directory. Hash each discovered binary with SHA-256. A directory containing
-`pw.x` without `gipaw.x` is `PARTIAL`, preserving the known site gap.
+Resolve `pw.x` from `--qe-bin`, then `QUES_BIN`, then `QE_BIN`. Do not search
+ambient `PATH` for `pw.x`. Resolve `gipaw.x` independently from
+`--gipaw-bin`, then `GIPAW_BIN`, then the `pw.x` directory, and finally ambient
+`PATH`. An explicit GIPAW setting is authoritative when supplied. Hash each
+discovered binary with SHA-256 and retain both resolved paths. A discovery with
+only one binary remains `PARTIAL`; a complete discovery records both paths
+without claiming binary-level build compatibility.
 
 ### ORCA and VASP
 
@@ -173,7 +177,11 @@ The JSON report is a machine-readable audit artifact containing:
       "resolved_path": "/absolute/path/to/pw.x",
       "sha256": "64-hex-digest",
       "remediation": "Actionable manual steps.",
-      "digests": {}
+      "digests": {},
+      "resolved_paths": {
+        "pw.x": "/absolute/path/to/pw.x",
+        "gipaw.x": "/separate/path/to/gipaw.x"
+      }
     }
   ],
   "hpc_modules": []
@@ -203,7 +211,8 @@ Required focused coverage:
 
 1. Read-only default behavior.
 2. Missing, partial, and version-mismatched Python packages.
-3. QE `pw.x`/`gipaw.x` co-location and no ambient `PATH` fallback.
+3. QE `pw.x` discovery plus co-located, explicit separate, `GIPAW_BIN`, and
+   `PATH`-discovered `gipaw.x`.
 4. Manual ORCA/VASP boundaries.
 5. Selected-group pip installation only.
 6. Filtered, read-only module probing.

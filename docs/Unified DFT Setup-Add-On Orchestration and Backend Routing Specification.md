@@ -117,7 +117,8 @@ require explicit scientific review before implementation or use.
   ASE.
 - **JARVIS-EFG:** Fetch on demand using
   `jarvis.db.figshare.data("efg")`.
-- **ADAQ:** Ingest through `httk` (`httk_read_project`).
+- **ADAQ:** Ingest cached JSON records through the swappable
+  `ADAQAdapter` interface.
 - **QuantumDefects.com:** The source says not to scrape it because it has no
   bulk API.
 

@@ -165,6 +165,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     doctor.add_argument("--strict", action="store_true")
     doctor.add_argument("--qe-bin")
+    doctor.add_argument("--gipaw-bin")
     doctor.add_argument("--orca-bin")
     doctor.add_argument("--vasp-bin")
     doctor.add_argument("--pseudo-dir")
@@ -342,6 +343,7 @@ def _doctor(args: argparse.Namespace) -> int:
     )
     value_flags = (
         ("qe_bin", "--qe-bin"),
+        ("gipaw_bin", "--gipaw-bin"),
         ("orca_bin", "--orca-bin"),
         ("vasp_bin", "--vasp-bin"),
         ("pseudo_dir", "--pseudo-dir"),

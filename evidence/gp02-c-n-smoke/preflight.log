@@ -1,0 +1,38 @@
+2026-12-08T20:31:01Z
+
+-- module list --
+Currently Loaded Modulefiles:
+ 1) gcc/14.2.0 <aL>                                                                       
+ 2) openmpi/4.1.6/gcc/14.2.0 <aL>                                                         
+ 3) openblas/3.30/gcc/14.2.0 <aL>                                                         
+ 4) scalapack/2.2.0/gcc-14.2.0_ompi-4.1.6_openblas-3.30 <aL>                              
+ 5) fftw/3.3.10/gcc-14.2.0_ompi-4.1.6 <aL>                                                
+ 6) quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10  
+
+Key:
+<module-tag>  <aL>=auto-loaded  
+
+-- executables --
+/shared/apps/qc_software/quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10/install/bin/pw.x
+/users/staff/juft2450/software/qe-gipaw/src/gipaw.x
+
+-- hashes --
+ccd7ece5facf9315bcaba0939fee4502db9956c6108f87c7c05309802ab78e3a  /shared/apps/qc_software/quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10/install/bin/pw.x
+12ef40a91a37c7701e2983ec505e5be624d20b4700c32634779be8886a220d35  /users/staff/juft2450/software/qe-gipaw/bin/gipaw.x
+6c5a5cd54e82806fb56432609c50e8296c2b0c862332314410c325878ad1b448  /users/staff/juft2450/software/qe-pseudo/C.pbe-n-kjpaw_psl.1.0.0.UPF
+a2b53b7cdb916338035f169a88190f063c787ab3448d342d68e5643440c89e1b  /users/staff/juft2450/software/qe-pseudo/N.pbe-n-kjpaw_psl.1.0.0.UPF
+
+-- missing shared libraries --
+pw.x: none
+gipaw.x: none
+
+-- UPF structural markers --
+/users/staff/juft2450/software/qe-pseudo/C.pbe-n-kjpaw_psl.1.0.0.UPF
+paw_as_gipaw="true"
+z_valence="4.0000000000000000"
+/users/staff/juft2450/software/qe-pseudo/N.pbe-n-kjpaw_psl.1.0.0.UPF
+paw_as_gipaw="true"
+z_valence="5.0000000000000000"
+
+-- GIPAW source pin --
+02e76b670b7c298c2f9be6bae87a9094d13225c9

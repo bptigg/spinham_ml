@@ -1,0 +1,11 @@
+&inputgipaw
+    job = 'hyperfine'
+    prefix = 'gp02_c_n_smoke'
+    tmp_dir = '/users/staff/juft2450/.copilot/session-state/1c81a7f4-fc77-4b6e-b510-a3c115a78263/files/gp02-smoke/out/'
+    restart_mode = 'from_scratch'
+    verbosity = 'high'
+    spline_ps = .true.
+    hfi_output_unit = 'MHz'
+    hfi_nuclear_g_factor(1) = 1.4048236
+    hfi_nuclear_g_factor(2) = 0.4037610
+/

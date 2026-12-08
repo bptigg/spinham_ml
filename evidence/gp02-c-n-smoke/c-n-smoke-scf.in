@@ -1,0 +1,45 @@
+&control
+    calculation = 'scf'
+    restart_mode = 'from_scratch'
+    prefix = 'gp02_c_n_smoke'
+    pseudo_dir = '/users/staff/juft2450/software/qe-pseudo/'
+    outdir = '/users/staff/juft2450/.copilot/session-state/1c81a7f4-fc77-4b6e-b510-a3c115a78263/files/gp02-smoke/out/'
+    tprnfor = .false.
+    tstress = .false.
+    verbosity = 'high'
+/
+&system
+    ibrav = 1
+    celldm(1) = 6.740322
+    nat = 8
+    ntyp = 2
+    ecutwfc = 44.0
+    ecutrho = 326.0
+    nspin = 2
+    tot_magnetization = 1
+    nosym = .true.
+/
+&electrons
+    diagonalization = 'david'
+    conv_thr = 1.0d-8
+    mixing_mode = 'plain'
+    mixing_beta = 0.3
+    electron_maxstep = 100
+/
+
+ATOMIC_SPECIES
+C  12.0107  C.pbe-n-kjpaw_psl.1.0.0.UPF
+N  14.0067  N.pbe-n-kjpaw_psl.1.0.0.UPF
+
+ATOMIC_POSITIONS crystal
+N  0.00  0.00  0.00
+C  0.00  0.50  0.50
+C  0.50  0.00  0.50
+C  0.50  0.50  0.00
+C  0.25  0.25  0.25
+C  0.25  0.75  0.75
+C  0.75  0.25  0.75
+C  0.75  0.75  0.25
+
+K_POINTS automatic
+1 1 1  0 0 0

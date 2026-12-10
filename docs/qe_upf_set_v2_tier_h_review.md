@@ -12,6 +12,14 @@
   (`$HOME/software/qe-gipaw`, commit `02e76b67`). No `ld1.x`, `pw.x` or
   `gipaw.x` was run (rule M-9).
 
+> **Subsequent status:** UP-02/03/04 were implemented and tested, then the
+> 154-file set was regenerated. The recorded result is partial: 88 files pass
+> the structural gate, 66 fail it, and two Au inputs failed generation. Later,
+> a separate GP-02 C/N smoke passed for non-production executable interchange
+> only. Neither result approves this full set or validates GP-07. See the
+> [current handoff](../HANDOFFS.md) and
+> [current next steps](next_steps.md).
+
 ## Verdict
 
 **Not approved for production use, and not approved for any hyperfine/EFG
@@ -87,7 +95,7 @@ because its gate checks only for the presence of `PP_GIPAW`.
 | UP-02 | Required fix | Generate with `lgipaw_reconstruction=.true.` and `use_paw_as_gipaw=.true.`. Regenerate the full set (or at least the pilot hosts) and recompute `SHA256SUMS`. |
 | UP-03 | Required gate | `check_pseudopotentials` must fail closed unless, per file: every GIPAW radius is > 0; Σ 2(2l+1) of core orbitals equals `Z - z_valence`; `z_valence > 0`; no core orbital is zero or duplicates a valence AE orbital. A missing `PP_GIPAW` is no longer sufficient. |
 | UP-04 | Required gate | A non-empty `failed_inputs` list in the build report must be surfaced by the doctor as a partial result for the affected elements. |
-| UP-05 | Approved in principle | After UP-02 and UP-03 pass, the PBE `psl.1.0.0` family is an acceptable pilot candidate set, per species. Reconstruction quality is still unvalidated (GP-07), and the GP-02 smoke run is still required. |
+| UP-05 | Approved in principle | After UP-02 and UP-03 pass, the PBE `psl.1.0.0` family is an acceptable pilot candidate set, per species. Reconstruction quality is still unvalidated (GP-07). The later GP-02 C/N smoke passed for non-production interchange only; it does not approve the full family or set. |
 | UP-06 | Approved | One-variant-per-element rule: the profile must pin the exact file and SHA-256 per species (several elements have `n`/`nl`, `spn`/`spnl` variants). |
 
 ## Host-relevant status

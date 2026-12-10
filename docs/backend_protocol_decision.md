@@ -23,6 +23,14 @@ and the earlier v0.2 rulings, which made VASP the first periodic pilot route.
   sets `QUES_BIN`, not the `QE_BIN` name proposed in the source specification,
   and `pw.x` is only on `PATH` after the module is loaded. Hyperfine, EFG, and
   ZFS on QE therefore require add-ons that are not yet installed.
+- **Subsequent status (2026-12-10):** explicit-path inspection finds the
+  QE 7.6 `pw.x` and separately built QE-GIPAW 7.6 `gipaw.x`. Their pair passed
+  GP-02 interchange for the retained C/N smoke and is conditionally accepted
+  for that non-production purpose only. The current `$ESPRESSO_PSEUDO` tree is
+  partial; no approved per-species production profile, independent expected
+  tensor, QE-04 protocol, or GP-07 reconstruction validation exists. See the
+  [current handoff](../HANDOFFS.md) for the distinction between the root UPF
+  set and additional nested candidates.
 - **What this record does:** fixes the rules Tier M may implement offline.
 - **What it does not do:** it does not authorize live DFT, scheduler submission,
   data acquisition, or any production-support claim. Production support requires
@@ -40,12 +48,13 @@ and the earlier v0.2 rulings, which made VASP the first periodic pilot route.
 | Revised (data slot) | The rule is binding; the required owner data is absent. The route is blocked until an amendment fills the slot. |
 | Rejected | The v0.1 row itself is not adopted. No row received this ruling. |
 
-## Current evidence baseline (unchanged)
+## Current evidence boundary (updated 2026-12-10)
 
 - VASP hyperfine and EFG parse against a representative fixture; ORCA cluster
   preparation and EFG parsing against a representative fixture.
-- Quantum ESPRESSO (`pw.x`, GIPAW, DSS-only PyZFS) is offline planning only. Its
-  execution and all three target parsers are blocked.
+- QE target execution remains blocked for production use, and all three target
+  parsers remain unaccepted. The one retained GP-02 `pw.x`-to-`gipaw.x` smoke
+  is a non-production interchange exception, not parser or target validation.
 - VASP/ORCA ZFS and ORCA hyperfine are unsupported.
 - `implemented` in `BackendCapabilityStatus` means **fixture-conditioned parser
   implemented**, not production supported (see ruling PF-05).
@@ -57,7 +66,7 @@ and the earlier v0.2 rulings, which made VASP the first periodic pilot route.
 | ID | Ruling | Binding rule |
 | --- | --- | --- |
 | ED-01 | Revised | Resolution order is: (1) explicit executable path in the request; (2) a named, versioned site profile; (3) environment/module/`PATH` lookup **only when explicitly enabled**. Ambient `PATH` lookup is disabled by default. The winning source is recorded. Two sources that resolve to different files are an error, not a precedence tie-break, unless the higher-precedence source is an explicit path. |
-| ED-02 | Revised (data slot, partly filled) | Supported builds are data in a versioned backend profile; an empty or absent profile means no production capability. **Filled by the owner:** QE 7.6 `pw.x` from the site module named in the status section is the primary periodic candidate. Its profile entry must use the explicit absolute `bin` path (the resolver never runs `module load` and must not rely on `QE_BIN`/`QUES_BIN`), and must record the module name and the version banner from the first retained output. **Still open:** a `gipaw.x` build compatible with QE 7.6, the PyZFS version and its wavefunction interface, MPI settings, the ORCA build to use among 6.0.1/6.1.0/6.1.1, and any VASP build. |
+| ED-02 | Revised (data slot, partly filled) | Supported builds are data in a versioned backend profile; an empty or absent profile means no production capability. **Filled by the owner:** QE 7.6 `pw.x` from the site module named in the status section is the primary periodic candidate. Its profile entry must use the explicit absolute `bin` path (the resolver never runs `module load` and must not rely on `QE_BIN`/`QUES_BIN`), and must record the module name and the version banner from the first retained output. A separately built QE-GIPAW 7.6 `gipaw.x` has passed the GP-02 interchange smoke for one C/N case only. **Still open:** the production profile and evidence for the GIPAW build, PyZFS version/interface, MPI settings, the ORCA build to use among 6.0.1/6.1.0/6.1.1, and any VASP build. |
 | ED-03 | Approved | Resolution records source, version/banner, binary hash where practical, module/runtime environment, command, and selected capability profile. Production parsing is rejected when version identity is unavailable. |
 | ED-04 | Approved | Never substitute another backend, version, or method after a missing or unsupported executable. Return a structured not-found error. A route change requires a new explicit request against an approved capability. |
 
@@ -77,7 +86,7 @@ owner confirms an executable and licence and amends this record.
 | TM-05 | Approved | ORCA EFG is a restricted cluster route, not a replacement for periodic EFG. It requires an approved geometry bridge, complete `%eprnmr` output, property frame, nucleus/cap map, and cluster-convergence evidence. |
 | TM-06 | Approved | ORCA hyperfine is a restricted cluster pilot candidate. It remains unsupported until an approved version, method, isotope identity, relativistic settings, requested blocks, and complete retained output exist. |
 | TM-07 | Revised | ORCA ZFS is the candidate route for `D_SO` and multireference ZFS, but **no Phase-1 production label may use it** until the trigger matrix (TR-06), method (OR-06 to OR-08), and combination compatibility (TZ-03) are filled and a pilot is accepted. Implementing a parser for it is out of scope for the first Tier M wave. |
-| TM-08 | Revised | QE-GIPAW hyperfine and EFG are the **primary periodic route** for those targets. They stay `prepared_unsupported` until a `gipaw.x` build compatible with QE 7.6 is installed (it is absent from the site module), GIPAW-compatible UPFs are approved (QE-01), and complete retained `pw.x` plus `gipaw.x` outputs with independent expected tensors exist. GIPAW is hyperfine/EFG only. |
+| TM-08 | Revised | QE-GIPAW hyperfine and EFG are the **primary periodic route** for those targets. They stay `prepared_unsupported` until GIPAW-compatible UPFs are approved (QE-01), and complete retained `pw.x` plus `gipaw.x` outputs with independent expected tensors exist. The available separate GIPAW build has only the non-production GP-02 interchange result, not an independent expected tensor. GIPAW is hyperfine/EFG only. |
 | TM-09 | Revised | QE-PyZFS `D_SS` is the **primary periodic ZFS route**, DSS-only and never total `D`. It stays `prepared_unsupported` until PyZFS is installed, its version and wavefunction interface (for example `qeh5`/HDF5 or cube) are recorded, and complete retained outputs with an independent expected tensor exist. It carries no on-site-reconstruction or `D_SO` claim. |
 | TM-10 | Approved | Standard QE-GIPAW/PyZFS is not a `D_SO` route. |
 | TM-11 | Revised | Spin strain is restricted to **periodic relaxed** routes. A finite ORCA cluster never produces bulk spin-strain labels. The first pilot backend is QE `pw.x` (relaxation) with the QE add-ons above for the strained targets. The strain points, relaxation constraints, and target-combination rule are data slots filled per host/defect family by the owner; Tier M must not introduce new strain values. |
@@ -129,9 +138,10 @@ owner confirms an executable and licence and amends this record.
 
 | ID | Ruling | Binding rule |
 | --- | --- | --- |
-| QE-01 | Revised (data slot) | The UPF family, species mass, functional, scalar/relativistic variant, GIPAW/PyZFS compatibility, source, and license per species are blocked data slots. They are now the **highest-priority owner data**, because `ESPRESSO_PSEUDO` is unset and no UPF set is approved. |
-| QE-01a | Amended 2026-12-07 | See [QE-PILOT-SET-REVIEW-v0.1](qe_pilot_set_tier_h_review.md). The site `pw.x` plus the separately built `gipaw.x` is a conditionally approved pilot candidate pending a retained smoke run. Only C, O and Mg among the host elements have `PP_GIPAW`; N, Si and B do not, so NV, SiV, VSi and hBN hyperfine/EFG pilots stay blocked. Every species in the cell must be GIPAW-capable. |
+| QE-01 | Revised (data slot) | The UPF family, species mass, functional, scalar/relativistic variant, GIPAW/PyZFS compatibility, source, and license per species are blocked data slots. They remain the **highest-priority owner data**: `$ESPRESSO_PSEUDO` is configured, but its generated root set is partial and no per-species production profile is approved. |
+| QE-01a | Amended 2026-12-07 | See [QE-PILOT-SET-REVIEW-v0.1](qe_pilot_set_tier_h_review.md). The site `pw.x` plus the separately built `gipaw.x` is a conditionally approved pilot candidate. Only C, O and Mg among the original 103-file host set had `PP_GIPAW`; the later 154-file set is addressed in QE-01b and QE-01c. Every species in a cell must be GIPAW-capable. |
 | QE-01b | Amended 2026-12-07 | See [QE-UPF-SET-REVIEW-v0.2](qe_upf_set_v2_tier_h_review.md). The regenerated 154-file PSlibrary set (all with `PP_GIPAW`) is rejected as built: every GIPAW reconstruction radius is 0 and 110 files have an invalid GIPAW core-orbital block. The generator must also set `use_paw_as_gipaw=.true.`, and the doctor gate must validate radii and core occupancy before the set is reconsidered. |
+| QE-01c | Status update 2026-12-10 | UP-02/03/04 have since been implemented and the root 154-file set regenerated. A static recheck found 88 UP-03 passes and 66 failing variants across 55 elements; two Au inputs failed generation. Additional nested fallback collections make the recursive aggregate doctor result partial. No whole set is approved. The GP-02 C/N run was conditionally accepted for non-production interchange only; QE-04 and GP-07 remain open. See [the current handoff](../HANDOFFS.md) and [next steps](next_steps.md). |
 | QE-02 | Approved | An approved profile binds each pseudopotential's filename, source, and SHA-256. Changed or unlisted files are rejected. |
 | QE-03 | Approved | Universal `ecutrho/ecutwfc` ratios are initialization hints only, never acceptance rules. |
 | QE-04 | Revised (data slot) | Target-specific cutoffs, k-mesh, smearing, SCF, hybrid/Fock q-mesh, magnetization, and charged-cell protocol are blocked data slots. |

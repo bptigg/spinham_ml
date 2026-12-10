@@ -1,5 +1,11 @@
 # Offline-Safe Phase 1 Work Plan
 
+> Historical plan notice (2026-12-10): the offline software plan is retained
+> for its detailed work-package history, but its original sequencing and
+> proposed work may be completed or superseded. Follow
+> [HANDOFFS.md](HANDOFFS.md) and [docs/next_steps.md](docs/next_steps.md) for
+> current status and next actions.
+
 ## Purpose and boundary
 
 This document identifies all work that can be completed without:

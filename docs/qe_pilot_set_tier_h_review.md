@@ -11,6 +11,13 @@ executed: no `module load`, no `pw.x`/`gipaw.x` run, no network.
 This record rules on the escalation question left by the site-validation
 handoffs. It invents no cutoff, k-mesh, tolerance, or tensor convention.
 
+> **Subsequent status:** The GP-02 smoke was run and reviewed on 2026-12-08.
+> Its retained C/N evidence is conditionally accepted for non-production
+> executable interchange only. It does not validate tensor accuracy,
+> convergence, GP-07, QE-04, or the full UPF set. See
+> [the current handoff](../HANDOFFS.md) and
+> [the retained evidence](../evidence/gp02-c-n-smoke/EVIDENCE_SUMMARY.md).
+
 ## Evidence examined
 
 | Item | Observation |

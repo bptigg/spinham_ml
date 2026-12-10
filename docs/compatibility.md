@@ -44,6 +44,9 @@ backend target is production compatible. The binding route is
 - QE is the primary periodic route, but GIPAW hyperfine/EFG and DSS-only PyZFS
   ZFS remain `prepared_unsupported` until approved profiles, add-ons, real
   outputs, independent tensors, and Tier R acceptance exist.
+- A retained GP-02 QE/GIPAW smoke is conditionally accepted for non-production
+  executable interchange on its C/N case only; it does not close those target
+  acceptance gates.
 - VASP is deferred; its hyperfine/EFG parsers are fixture-conditioned and VASP
   ZFS remains unsupported.
 - ORCA EFG is fixture-conditioned and restricted to the cluster route; ORCA

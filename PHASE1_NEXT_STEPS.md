@@ -1,8 +1,11 @@
 # Phase 1 Completion Plan
 
-> Status notice (2026-12-03): the current, dependency-gated source of truth is
-> [docs/course_of_action.md](docs/course_of_action.md). The latest handoffs
-> supersede historical completion counts and “next task” wording in this file.
+> Historical plan notice (2026-12-10): this detailed inventory is not the
+> current task queue. Use [HANDOFFS.md](HANDOFFS.md) for reconciled status,
+> [docs/next_steps.md](docs/next_steps.md) for actionable work, and
+> [docs/course_of_action.md](docs/course_of_action.md) for the dependency and
+> release boundary. Historical step ordering and completion counts below may
+> be stale.
 
 ## 1. Purpose and phase boundary
 
@@ -230,8 +233,10 @@ slots before a pilot request can be prepared:
 
 The remaining owner slots are ED-02 add-ons/builds, QE-01 UPFs, QE-04
 calculation settings, TR-06 regimes, TM-11 strain data, and UN-03
-unit/sign/component conventions. `gipaw.x` and PyZFS are absent, so no QE
-parser may be written and no production label is available.
+unit/sign/component conventions. At the time this historical plan was written,
+`gipaw.x` and PyZFS were absent. Later external builds and the scoped GP-02
+smoke are recorded in [HANDOFFS.md](HANDOFFS.md); no QE production parser or
+label is accepted by that smoke.
 
 Official capability references:
 

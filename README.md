@@ -4,13 +4,14 @@
 solid-state defect spin-Hamiltonian quantities from atomic structures and
 optional low-fidelity DFT priors.
 
-For the current reconciled status and dependency-gated course of action, see
-[docs/course_of_action.md](docs/course_of_action.md). The detailed historical
-Phase-1 work inventory remains in
-[PHASE1_NEXT_STEPS.md](PHASE1_NEXT_STEPS.md).
-For the dependency-ordered work that can proceed without DFT software or
-production calibration, see
-[OFFLINE_SAFE_WORK_PLAN.md](OFFLINE_SAFE_WORK_PLAN.md).
+For current ground-truth status, see [HANDOFFS.md](HANDOFFS.md); it links to
+the preserved chronological history in [HANDOFFS_OLD.md](HANDOFFS_OLD.md).
+The actionable, dependency-ordered queue is
+[docs/next_steps.md](docs/next_steps.md), with policy boundaries in
+[docs/course_of_action.md](docs/course_of_action.md). The older
+[PHASE1_NEXT_STEPS.md](PHASE1_NEXT_STEPS.md) and
+[OFFLINE_SAFE_WORK_PLAN.md](OFFLINE_SAFE_WORK_PLAN.md) are historical plans,
+not the current task queue.
 
 Scientific and production references:
 
@@ -19,6 +20,12 @@ Scientific and production references:
 - [DFT Software Comparison & Scientific Reference](docs/dft_comparison.md)
 - [Production Pipeline, Backend Rules, & Active-Learning
   Specification](docs/pipeline_spec.md)
+
+The offline software path is tested, but the scientific Phase-1 model and
+production DFT gates are not complete. A retained QE 7.6 / GIPAW 7.6 run
+demonstrates non-production executable interchange for one C/N smoke case
+only ([evidence](evidence/gp02-c-n-smoke/EVIDENCE_SUMMARY.md)); it does not
+validate tensor accuracy, convergence, UPF-set quality, or a production route.
 
 This implementation covers T0/T1, T2 physics, the T3 integration scaffold, and
 T4-T9 data, graph, model, training, inference, and open-database ingestion
@@ -147,7 +154,7 @@ these paths is connected to the job orchestrator or production DFT submission.
 The editable
 [calibration policy questionnaire](configs/calibration_policy_questionnaire.yaml)
 and the supplied
-[Phase-1 conformal calibration policy study](Spinhamml%20Conformal%20Calibration%20Policy%20Study.md),
+[Phase-1 conformal calibration policy study](docs/Spinhamml%20Conformal%20Calibration%20Policy%20Study.md),
 plus the
 [Tier H calibration-policy review](docs/calibration_policy_tier_h_review.md),
 contain policy decisions and review findings. Copy or edit the questionnaire
@@ -174,8 +181,9 @@ that still needs an answer.
 
 ## Installation
 
-Python 3.10 or newer is supported. The base installation is CPU-safe and does
-not require PyTorch, VASP, ORCA, or network access.
+Python 3.10 through 3.14 is the documented CI-tested range. The base
+installation is CPU-safe and does not require PyTorch, VASP, ORCA, or network
+access.
 
 ```bash
 python -m pip install -e .
@@ -317,13 +325,18 @@ means fixture-conditioned parser implementation, never production support.
 VASP hyperfine/EFG and ORCA EFG have that evidence level only. VASP is deferred.
 VASP ZFS, ORCA hyperfine, and ORCA ZFS remain unsupported.
 
-QE is the primary periodic route, but all three targets remain
-`prepared_unsupported`: no compatible `gipaw.x`, PyZFS installation, retained
-real output, or accepted pilot exists. QE preparation records execution as
-blocked and its presets as non-production scaffolding. Requested targets must
-produce at least one eligible source atom, parser failures identify the
-file/block, and invalid charged VASP requests require an explicit `NELECT`
-setting.
+QE is the primary periodic route. The retained GP-02 smoke run shows that the
+pinned site `pw.x` and separately built `gipaw.x` can exchange save data for
+that C/N case; its evidence is explicitly non-production. QE target
+capabilities remain `prepared_unsupported`: no independent expected tensor,
+convergence study, approved QE-04 protocol, or GP-07 reconstruction validation
+exists, and the external UPF directory is partial rather than an approved
+profile. PyZFS availability depends on the Python environment, and its
+version/interface and independent `D_SS` evidence remain open. QE preparation
+records execution as blocked and its presets as non-production scaffolding.
+Requested targets must produce at least one eligible source atom, parser
+failures identify the file/block, and invalid charged VASP requests require an
+explicit `NELECT` setting.
 
 These are limitations of the current backend implementation, not of VASP or
 ORCA. VASP provides hyperfine (`LHYPERFINE`), EFG (`LEFG`), and a spin-spin ZFS

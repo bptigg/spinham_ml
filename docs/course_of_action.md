@@ -1,12 +1,20 @@
 # spinham_ml course of action
 
-Last reconciled: 2026-12-04
+Last reconciled: 2026-12-10
+
+> **Current status update:** The QE/GIPAW GP-02 smoke run is now retained and
+> conditionally accepted for non-production executable interchange only. UP-02
+> through UP-04 are implemented, but the external UPF set is still partial and
+> the production/scientific gates remain open. See the current
+> [handoff](../HANDOFFS.md) and [action queue](next_steps.md); this document's
+> older task ordering is superseded where it conflicts with those current
+> records.
 
 ## 1. Decision
 
-The repository has completed and independently reviewed the offline software
-gate at commit `9706f0f`. Its hosted CI passed on 2026-12-03 and the latest
-local offline suite reported 259 passing tests. This is an implementation
+The repository completed and independently reviewed the offline software gate
+at checkpoint `9706f0f`; its hosted CI passed on 2026-12-03. The current local
+full test suite reports 301 passed with 3 warnings. This is an implementation
 milestone, not scientific completion of Phase 1.
 
 The project should now change modes: stop expanding the generic software
@@ -46,14 +54,22 @@ implementation.
 - Packaging, compatibility, provenance, limitations, local validation, and
   hosted multi-version CI for the offline gate.
 - Exact ordered-geometry deduplication and its adversarial test matrix.
+- UP-02/UP-03/UP-04 bootstrap and doctor behavior, with focused tests. The
+  external generated 154-file set is only partially UP-03 passing (88 pass,
+  66 fail), and two Au build failures are reported.
+- GP-02 QE/GIPAW executable interchange for one C/N smoke case, retained in
+  [the evidence bundle](../evidence/gp02-c-n-smoke/). The Tier H/R acceptance
+  is explicitly non-production and pair-specific.
 
 ### Not complete
 
 - Owner/Tier H backend and protocol rulings exist in
   `DFT-PROTOCOL-DECISION-v0.3`; owner data slots remain open, so no route has
-  reached production evidence.
+  reached production evidence. The GP-02 interchange evidence is not an
+  independent tensor reference or a validated production calculation.
 - No complete, retained, real-output parser corpus with independent expected
-  tensors.
+  tensors; the one retained QE/GIPAW smoke is limited to interchange and
+  finite-output checks.
 - No approved calibration or out-of-distribution policy; the questionnaire
   still contains 106 unanswered decisions.
 - No real paired coarse/high-fidelity Phase-1 corpus or reviewed host
@@ -70,15 +86,19 @@ parsers, physical predictions, calibration coverage, or external integrations.
 
 Use evidence in this order when documents disagree:
 
-1. `HANDOFFS.md` for chronological completed work and review evidence.
-2. This document for the current dependency order and next-action status.
-3. `docs/provenance_and_limitations.md` and `docs/compatibility.md` for release
+1. Repository code, tests, and retained evidence for what is present and
+   reproducible.
+2. `HANDOFFS.md` for the reconciled current status; `HANDOFFS_OLD.md` is
+   chronological history, not the current task queue.
+3. [The next-steps document](next_steps.md) for ordered work and acceptance
+   criteria; this course of action records the broader dependency boundary.
+4. `docs/provenance_and_limitations.md` and `docs/compatibility.md` for release
    boundaries.
-4. `docs/calibration_policy_tier_h_review.md` and
+5. `docs/calibration_policy_tier_h_review.md` and
    `docs/structure_equivalence_decision_table.md` for open decision gates.
-5. `docs/dft_comparison.md`, `docs/pipeline_spec.md`, and the root implementation
+6. `docs/dft_comparison.md`, `docs/pipeline_spec.md`, and the root implementation
    plan for scientific/design intent, not proof of implementation.
-6. `docs/ORCA Spin-Orbit Escalation Rules.md`,
+7. `docs/ORCA Spin-Orbit Escalation Rules.md`,
    `docs/Unified DFT Setup-Add-On Orchestration and Backend Routing Specification.md`,
    and PDFs as historical/proposed design references, not approved routing
    policy or execution evidence.
@@ -94,7 +114,7 @@ that synchronization is complete and independently reviewed.
 | --- | --- | --- |
 | VASP | Fixture-conditioned hyperfine/EFG parsing; deferred by v0.3; ZFS unsupported | Owner re-enters VASP with an approved build/licence and complete real-output evidence; until then no pilot is requested |
 | ORCA module | Fixture-conditioned EFG parsing for a restricted cluster route; hyperfine and ZFS unsupported | Owner supplies a build, bridge/cap map, target method and basis, then complete real `%eprnmr` outputs and independent tensors pass review |
-| Quantum ESPRESSO module | Primary periodic route, but `pw.x`/GIPAW/PyZFS preparation is only `prepared_unsupported`; all parsers and execution remain blocked | Compatible `gipaw.x` and PyZFS, approved UPFs/settings, complete real outputs, independent tensors, controlled pilots, and Tier R acceptance exist; DSS-only PyZFS is never labelled total ZFS |
+| Quantum ESPRESSO module | Primary periodic route. GP-02 interchange is conditionally accepted for the retained C/N smoke only; target capabilities remain `prepared_unsupported` | Approved UPFs/settings, independent tensors, GP-07 validation, controlled pilots, and Tier R acceptance exist; PyZFS is DSS-only and never labelled total ZFS |
 | Other DFT packages | Specification or comparison reference only | A module closes the same preparation, parser, provenance, unit, pilot, and review gates |
 | Calibration | Software artifacts and synthetic decision tests only | Tier H approves policy values and data identity, then frozen real labels produce an auditable artifact |
 | Active learning | Offline SQLite lifecycle with caller-supplied decisions | Calibrated production policy, real provider authorization, recoverability, and Tier R acceptance exist |
@@ -115,7 +135,7 @@ that synchronization is complete and independently reviewed.
 - reviewed checkpoint `9706f0f`;
 - hosted CI success for Python 3.10 and 3.14, model/integration lanes, clean
   wheel/source installs, lint, and compilation;
-- local full offline suite: 259 passed;
+- current local full offline suite: 301 passed, 3 warnings (2026-12-10);
 - package, provenance, limitations, and downstream adapter acceptance.
 
 **Rule:** Do not reopen unrelated offline work. Defects found in later stages
@@ -124,36 +144,30 @@ whole scaffold.
 
 ### B. Approve the Phase-1 scientific decision set
 
-**Status:** Immediate blocker; required before production calculations or real
-data acquisition expands.
+**Status:** The protocol decision record exists and establishes the binding
+rules. Its owner data slots and the additional scientific identity/calibration
+decisions remain blockers before production calculations or real-data
+acquisition expands.
 
 **Owner:** Project scientific owner and Tier H. Tier R reviews the resulting
 records.
 
-Create three versioned decision records:
+Complete the open decisions in the existing versioned records; do not recreate
+the already-ratified backend decision. The remaining decision groups are:
 
 1. **Backend and calculation protocol**
-   - name the supported modules from VASP, ORCA, and Quantum ESPRESSO, including
-     the version range, host/defect population, target matrix,
-     k-point/functional/basis/pseudopotential rules, and reference geometry;
-   - decide whether Phase 1 uses ORCA for a specific periodic-to-cluster route
-     and QE/GIPAW or QE/PyZFS for a periodic route, rather than treating their
-     presence in `dft_backends/` as interchangeable validation;
-   - review whether to adopt the candidate binary/module discovery precedence,
-     backend configuration fields, and structured missing-backend behavior
-     transcribed in the [unified DFT setup specification](Unified%20DFT%20Setup-Add-On%20Orchestration%20and%20Backend%20Routing%20Specification.md);
-   - decide the supported QE software/build versions, UPF provenance and
-     compatibility, cutoff/convergence protocol, and whether PyZFS and/or
-     QE-GIPAW is in scope for each target; the converted proposal's
-     pseudopotential, HSE, add-on, routing, and unit claims are not approved by
-     inclusion in the document;
-   - define DSS/DSO ownership for ZFS and the supported hyperfine, EFG, and
-     spin-strain terms;
-   - review the candidate SO-ZFS trigger and ORCA cluster/method/tensor rules
-     in [the ORCA escalation proposal](ORCA%20Spin-Orbit%20Escalation%20Rules.md),
-     explicitly accepting, revising, or rejecting each production-relevant
-     rule; do not infer SO capability from standard PyZFS or QE-GIPAW;
-   - state which broader backend claims are out of Phase 1.
+   - retain the existing v0.3 rulings: QE is the primary periodic route, ORCA
+     is a restricted cluster candidate, and VASP is deferred; change them only
+     through an explicit reviewed amendment;
+   - fill the open ED-02 identities for compatible QE-GIPAW and PyZFS builds
+     and interfaces, and any ORCA build selected for Phase 1;
+   - decide the QE-01 species files, source/licensing, and per-element
+     variants, plus target-specific QE-04 settings and convergence protocol;
+   - complete the TR-06 regime matrix, TM-11 strain protocol, and UN-03
+     unit/sign/component evidence;
+   - decide any ORCA cluster/method/tensor scope from the
+     [ORCA escalation proposal](ORCA%20Spin-Orbit%20Escalation%20Rules.md);
+     do not infer SO capability from standard PyZFS or QE-GIPAW.
 2. **Calibration and OOD policy**
    - resolve all 106 questionnaire values;
    - finalize target/mode/defect-family/host strata, tolerances, sample floors,
@@ -297,35 +311,12 @@ Passing one must not imply passing the others.
 
 ## 6. Immediate action sequence
 
-1. **Tier M:** keep this review and the synchronized status corrections as
-   the next documentation checkpoint.
-2. **Scientific owner/Tier H:** schedule and complete the three decision
-   records in work package B. They can be reviewed in parallel, but all three
-   must close before their dependent implementation begins.
-3. **Tier M/Tier H:** acquire or select one minimal, authorized real pilot for
-   each approved backend route. If both ORCA and Quantum ESPRESSO are in scope,
-   choose target-specific pilots that exercise their distinct cluster and
-   periodic workflows rather than duplicating the same uninformative fixture.
-   Use the pilots to close each parser and calculation protocol before building
-   the corpus.
-4. **Tier R:** accept or reject the pilot parser manifest and independent
-   tensors before corpus-scale execution.
-5. **Project owner:** authorize the real-data corpus only after the pilot,
-   provenance, cost, storage, and rights review.
-6. **Tier M:** implement only accepted schema/canonicalization changes, then
-   generate the frozen corpus and proceed to training/calibration.
-
-The next scientifically useful agent task is therefore the Tier H review of
-work package B, beginning with the existing calibration review and
-structure-equivalence decision table, plus a new backend/protocol decision
-record. [`backend_protocol_decision.md`](backend_protocol_decision.md)
-(`DFT-PROTOCOL-DECISION-v0.3`) now records the Tier H rulings on the v0.1
-draft, ratified by the owner with Quantum ESPRESSO as the primary periodic
-route, and the offline Tier M instructions (M-1 to M-9). QE `pw.x` 7.6 is
-available through a site module, but `gipaw.x` and PyZFS are not installed. It
-is not production policy: the owner must still fill the remaining data slots
-(UPFs, QE protocol values, regime matrix, strain points, add-on versions)
-before any pilot is authorized. Further generic scaffolding is lower priority.
+Follow the current, priority-ordered [next-steps document](next_steps.md).
+Immediate work is Tier R review of the UP-03/UP-04 implementation and generated
+root-set evidence, followed by the owner/Tier H choices and Tier M operational
+work listed there. The GP-02 smoke run has already happened and must not be
+presented as a future task or as production acceptance. The old chronological
+work inventories are linked from [HANDOFFS.md](../HANDOFFS.md).
 
 ## 7. Stop conditions
 

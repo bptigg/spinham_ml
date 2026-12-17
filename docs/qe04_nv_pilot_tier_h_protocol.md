@@ -1,8 +1,12 @@
 # Tier H Decision: QE-04 / Relaxation Protocol for the NV- Pilot
 
-- **Record ID:** QE-04-NV-PILOT-PROTOCOL-v0.2 (revision 4: the six findings of
-  Tier R review 2, the round-3 changes, and the 2026-12-17 Tier H consistency
-  pass; a fresh round-4 Tier R adjudication is required)
+- **Record ID:** QE-04-NV-PILOT-PROTOCOL-v0.2 (revision 9, 2026-12-17:
+  revision 5 (Tier R round-6 fixes and round-7 required changes R7-1..R7-4),
+  the owner decisions in "Owner confirmation (2026-12-17)" (revision 6, which
+  amend NV-14 to stage-level authorization), and the Tier R required changes
+  to that amendment (revisions 7 to 9); Tier R accepted the amendment on
+  2026-12-17; Tier H set `status: tier_h_accepted_offline_render` the same
+  day)
 - **Date:** 2026-12-16
 - **Amends:** [`DFT-PROTOCOL-DECISION-v0.3`](backend_protocol_decision.md) rows
   QE-04, TM-11 (draft only), TR-06 (pilot row) and GP-07 (acceptance ladder).
@@ -12,7 +16,9 @@
   This document wins on any disagreement.
 - **Method:** document and repository reading only. No DFT, scheduler, or
   network access was used, and no UPF, backend profile, or code was changed.
-- **Status:** Tier H *proposed* protocol. It is a **rule-based** protocol: it
+- **Status:** `tier_h_accepted_offline_render` (2026-12-17; owner-confirmed
+  NV-01..NV-17, Tier R accepted). This permits Tier M **offline rendering
+  only**. It is a **rule-based** protocol: it
   fixes the procedure, ladders, tolerances, and lock rule, and it deliberately
   does **not** pre-declare the converged cutoffs, k-mesh, or SCF threshold.
   Those are produced by the retained ladder runs and recorded in a later Tier H
@@ -90,10 +96,10 @@ Non-claims, binding on every artifact derived from this record:
 | NV-11 | **Host-isotope binding (pilot only).** For GIPAW finiteness the C species type reuses the 13C binding retained in GP-02/`gp02b`; its outputs are recorded and are never labels. The only label atom is 14N. Static electronic tensors do not depend on the pw.x mass. This is a technical binding and does not decide canonical isotope identity. |
 | NV-12 | **Acceptance is ab initio vs ab initio (GP-07).** See "GP-07 acceptance ladder". Experimental and literature numbers (including the paper's `D`, `A`, quadrupole inputs) are plausibility notes only. The paper's DFT `h` values are the acceptance reference for spin-strain (NV-15). |
 | NV-13 | **TR-06 pilot row.** Diamond/NV-/`S=1` is classified `eligible_dss_pilot` for the **DSS-only** label provided: only light elements (C, N) carry spin density; no TR-04 flag applies (orbitally non-degenerate triplet ground state is the claim being tested by NV-09, not assumed); and the label is named `D_SS` with `D_SO` not computed. A run failing NV-09 reverts to `requires_so_review`. |
-| NV-14 | **Execution gate.** Every stage needs (a) a rendered matrix whose `matrix_sha256` is computed exactly as in "Canonical serialization and lock-record schemas" below (a byte-defined canonical JSON of the protocol YAML hash, every run's name, rendered-input hashes, geometry IDs, UPF and executable hashes, prerequisite lock-record hashes, and the owner's resource fields); (b) a machine-checkable `REVIEW.json` from Tier R bound to that hash (reviewer label, date, verdict `accept`); (c) an owner `AUTHORIZATION.json` bound to that hash, written only at an interactive TTY after a typed phrase naming the stage and run count (this is a procedural, not cryptographic, identity control: it records intent and blocks accidental or agent-driven launch); (d) explicit run names; (e) owner-supplied resources, with no defaults. `launch` **revalidates every hash at launch time** and refuses on any mismatch, on a missing `REVIEW.json`/`AUTHORIZATION.json`, on a non-TTY, and on **replay**: a ledger records each executed run name and a run executes once per authorization. Tier M may render, check, summarize and implement these refusals; it may not authorize, create a review, submit, or choose resources. |
+| NV-14 | **Execution gate.** Every sub-matrix needs (a) a rendered matrix whose `matrix_sha256` is computed exactly as in "Canonical serialization and lock-record schemas" below (a byte-defined canonical JSON of the protocol YAML hash, the `stage_plan_sha256`, every run's name, rendered-input hashes, geometry IDs, UPF and executable hashes, prerequisite lock-record hashes, and the owner's resource fields); (b) a machine-checkable `REVIEW.json` from Tier R (reviewer label, date, verdict `accept`) bound to the `stage_plan_sha256` of the plan that enumerates the sub-matrix; (c) an owner `AUTHORIZATION.json` bound to the same `stage_plan_sha256`, written only at an interactive TTY after the typed phrase defined in "Stage-level authorization" (this is a procedural, not cryptographic, identity control: it records intent and blocks accidental or agent-driven launch); (d) explicit run names; (e) owner-supplied resources, with no defaults. `launch` **revalidates every hash at launch time** and refuses on any mismatch, on a missing `REVIEW.json`/`AUTHORIZATION.json`, on a non-TTY, and on **replay**: a ledger records each executed run name and a run name executes at most once ("Ledger" in "Stage-level authorization"). Tier M may render, check, summarize and implement these refusals; it may not authorize, create a review, submit, or choose resources. **Granularity (owner, 2026-12-17):** (a) is per sub-matrix; (b) and (c) are given once per plan unit; launch also applies the plan checks and the ledger rules in "Stage-level authorization". |
 | NV-15 | **ZFS-matrix and `h` extraction convention.** The target is the full symmetric `D` matrix of `H = S^T D S` in the NV frame, not the scalar `D`. The `h` mapping follows the paper's Eq. (3) and (B1)-(B2): the `S_z^2` coefficient is `D_zz - (D_xx + D_yy)/2` once the trace (a constant shift, since `S_x^2+S_y^2+S_z^2 = 2`) is dropped; off-diagonal elements enter as `D_ij` with `{S_i,S_j}`. Independent analytic fixtures (not only a round trip, because a wrong forward/inverse pair would round-trip) are required: `h16 = 2 dD_xy/d eps_yz`, `h26 = 2 dD_yz/d eps_yz`, `h15 = 2 dD_xy/d eps_xy`, `h25 = 2 dD_yz/d eps_xy`, `h41` and `h43` from the `S_z^2` coefficient against `eps_xx + eps_yy` and `eps_zz`, plus the round trip from the six Table I values to 1e-9 relative. Tier R verifies the mapping before any fit. PyZFS's matrix convention, units, and frame must be established from a retained run before use. Strain components are `eps_ij = (du_i/dx_j + du_j/dx_i)/2` (tensor shear, not engineering shear); the paper's Voigt stress conversion uses `2 eps_ij`. The repository's `quadrupole_scalar_mhz` is `Cq = e Q V_zz / h`; the paper's `-4.95 MHz` multiplies `I_z^2` and equals `P = 3 Cq / 4` for `I = 1`, so the two must never be compared directly. |
 | NV-16 | **Spin-strain acceptance (proposal).** Each `h` is fit from its series (NV-17). Uncertainty is the least-squares slope standard error combined in quadrature with the half-differences from the cutoff, k-grid and supercell checks. **Hard limits:** the fit uncertainty must be at most 3% of `|h|` (10% for `h43`), otherwise the result is `inconclusive`, never a pass. A pass needs all six signs to agree and each `|h_here - h_paper|` within 10% of `|h_paper|` (20% for `h43`, which carries about 9% uncertainty in the paper); the paper's quoted standard deviations are recorded but do not widen the band. Code, PAW, and cutoff differences are expected; failure is reported with diagnostics, not tuned away. Redundancy checks (`h41` from `eps_xx` vs `eps_yy`, `h26` and `h16` from `eps_xz` vs `eps_yz`) must agree within 5%; this tests that symmetry and the frame were respected. |
-| NV-17 | **Strain series (TM-11 proposal).** Mirrors the paper's method: strain tensors defined in the NV frame, rotated into the cubic supercell frame (my reading of "the matrix `1 + eps` in the cubic reference frame"; Tier R confirms), cell vectors transformed by `1 + eps`, ions-only relaxation (NV-08) in the strained cell, negative = compression. Six single-component series (`eps_xx, eps_yy, eps_zz, eps_xz, eps_yz, eps_xy`), each at `-0.01, -0.005, 0, +0.005, +0.01` (shared `0`). The slope is the least-squares fit over all five points (the paper fit 11). **Linearity** is tested on the *even* residual: `|D(+s) + D(-s) - 2 D(0)| / |D(+s) - D(-s)| <= 0.02` for `s = 0.005` and `0.01`, plus the fit residual; symmetric slopes alone cannot detect curvature. The basis changes with the strained cell, so the slope must also be reproduced at one higher cutoff rung and one higher k rung (`<= 2%`) on all six series at `n = 2` (the paper saw `< 0.6%` between 600 and 1000 eV). **Response and noise are component-wise, in MHz, per extracted quantity** `Q` (definitions, denominator rule and the `inconclusive` condition are in "S7 response, noise and linearity units" below): the response `R_Q` must be at least ten times the zero-strain repeatability noise `N_Q` (the S5 rank-count pair of `D`, not the S2 hyperfine pair). Blocked until the owner confirms. |
+| NV-17 | **Strain series (TM-11 proposal).** Mirrors the paper's method: strain tensors defined in the NV frame, rotated into the cubic supercell frame (my reading of "the matrix `1 + eps` in the cubic reference frame"; Tier R confirms), cell vectors transformed by `1 + eps`, ions-only relaxation (NV-08) in the strained cell, negative = compression. Six single-component series (`eps_xx, eps_yy, eps_zz, eps_xz, eps_yz, eps_xy`), each at `-0.01, -0.005, 0, +0.005, +0.01` (shared `0`). The slope is the least-squares fit over all five points (the paper fit 11). **Linearity** is tested on the *even* residual: `|D(+s) + D(-s) - 2 D(0)| / |D(+s) - D(-s)| <= 0.02` for `s = 0.005` and `0.01`, plus the fit residual; symmetric slopes alone cannot detect curvature. The basis changes with the strained cell, so the slope must also be reproduced at one higher cutoff rung and one higher k rung (`<= 2%`) on all six series at `n = 2` (the paper saw `< 0.6%` between 600 and 1000 eV). **Response and noise are component-wise, in MHz, per extracted quantity** `Q` (definitions, denominator rule and the `inconclusive` condition are in "S7 response, noise and linearity units" below): the response `R_Q` must be at least ten times the zero-strain repeatability noise `N_Q` (the S5 rank-count pair of `D`, not the S2 hyperfine pair). **Owner-confirmed 2026-12-17 as written**, with a gate: S7a may not render until the NV-frame-to-cubic strain rotation and the `1 + eps` cell transform pass the Tier M analytic fixture (Tier M item on strain tooling) **and** a Tier R check of that fixture is retained. `n = 4` cost approval remains separate and open. |
 
 ## Stages, ladders, and the lock rule
 
@@ -209,29 +215,46 @@ QE default or invent a value for any other key.
 A reviewed matrix hashes every rendered input in advance (NV-14), so a run
 whose input depends on a *retained result* of an earlier run cannot share a
 matrix with it. Rule: **each such dependency starts a new sub-matrix** of the
-same stage, with its own `matrix_sha256`, `REVIEW.json` and
-`AUTHORIZATION.json`. Its prerequisites include a Tier H **step record** that
+same stage, with its own `matrix_sha256`, reviewed and authorized under the
+stage plan that enumerates it (see "Stage-level authorization"). Its prerequisites include a Tier H **step record** that
 has the closed `LockRecord` schema, `lock_name` of the form
 `LOCK-<stage>.<step>`, and is written only by Tier H after the report of the
 previous sub-matrix. The report is the **lock-rule report** for ladder steps
 and an **evidence-only report** (convergence flags, final forces, step count,
 geometry ID, no lock-rule evaluation) for `.relax`, `.restart` and `.scf`
-boundaries; either is hashed in `lock_rule_report_sha256`. This is what lets a
+boundaries. **Every other non-ladder boundary** (`.joint`, `.iter<j>`,
+`S2.final`, `.state`, `.gipaw`, `.zfs`, `.sym`, `.rep`) also gets an
+evidence-only report; a lock-rule evaluation that such a boundary feeds (for
+example the joint check) is made only in the next ladder or stage lock record.
+Either kind is hashed in `lock_rule_report_sha256`. This is what lets a
 relaxation record exist before the final SCF that the lock rule needs. Each
 sub-matrix has a unique `stage` name equal to
 the step it implements (`S2.ecutwfc`, `S5.n2n3`, `S5.n4`, ...). Mandatory
 boundaries:
 
 - **Run names and tags.** A run name is `<stage>.<kind>.<tag>` with ASCII
-  characters `[a-z0-9._+-]`, where `kind` is `relax`, `scf`, `gipaw`, `zfs`,
-  `state`, `sym` or `rep`, and `tag` is `<parameter><value>` items joined by
-  `_`: `ecutwfc65`, `k3`, `forc3e-4`, `n3_k2`, `seed20261216`, `sym`, `iter1`,
-  `epszz_p0.005` (strain value, `p`/`m` for sign). One step record covers all
+  characters `[A-Za-z0-9._+-]` (case-sensitive; `<stage>` is the matrix
+  `stage` verbatim, so it keeps its upper-case `S`), where `kind` is `relax`,
+  `scf`, `gipaw`, `zfs`, `state`, `sym` or `rep`, and `tag` is items joined by
+  `_`. An item is `<parameter><value>` or a bare flag; `parameter` is lower-case
+  letters and `value` contains no `_`: `ecutwfc65`, `k3`, `forc3e-4`, `n3_k2`,
+  `seed20261216`, `sym`, `iter1`. A strain item is `eps<ij><sign><magnitude>`
+  with `ij` in `xx, yy, zz, xy, xz, yz`, `sign` `p` or `m`, and `magnitude` a
+  canonical decimal string: `epszzp0.005`, `epsxym0.0025`. **Parse rule:**
+  stage names contain dots and may end in a kind word (`S4.scf`), so a run name
+  is never split on the first dot. Strip the exact `stage` of its matrix
+  object plus one `.`; the next `.`-delimited token is `kind`, and the
+  remainder is `tag`. Example: `S2.ecutwfc.scf.ecutwfc65` in matrix
+  `S2.ecutwfc` gives kind `scf`, tag `ecutwfc65`; `S4.n2.relax.relax.n2` in
+  matrix `S4.n2.relax` gives kind `relax`, tag `n2` (a first-dot or
+  first-kind-word split would fail here). One step record covers all
   runs of its sub-matrix; each geometry that a later run needs appears in its
   `geometries` array with the `run_name` that produced it, which is how a
   dependent run is mapped to its input geometry. A run's `geometry_id` in the
-  `matrix_sha256` object must equal an entry of one of its prerequisite
-  records (or the stage's own construction, for first relaxations).
+  `matrix_sha256` object must equal an entry of one of its **direct**
+  prerequisite records (or the stage's own construction, for first
+  relaxations). The mapping is not transitive; this is why every step record
+  lists its stage's prerequisite locks explicitly (next bullet).
 - **Relax-then-use (general rule).** Any run that needs the *geometry produced
   by a relaxation* (a fresh SCF, state check, `gipaw.x`, `projwfc.x`, PyZFS, a
   joint recheck, or a symmetry/repeatability run) is in a later sub-matrix
@@ -243,9 +266,11 @@ boundaries:
   (`LOCK-S1.relax`, then the state check, then `LOCK-S1`), S3, S4 (per `n`,
   tag `n<k>`), the closure iterations, and S7a/S7b (per strained point).
 - **Prerequisite chain.** A step record's prerequisites are the preceding step
-  record of its stage plus the stage's own prerequisite locks; the YAML lists
-  the named chains (`S0`, `S1`, `S2`, `S2D`) and the stage locks require their
-  last step record. `.relax`, `.restart<k>` and `.iter<j>` records follow
+  record of its stage plus the stage's own prerequisite locks, each listed
+  explicitly (for example `LOCK-S2.dual: [LOCK-S1, LOCK-S2.ecutwfc]`, so an
+  `S2.dual` matrix can reference `G_ref`); the YAML lists the named chains
+  (`S0`, `S1`, `S2`, `S2D`) and the stage locks require their last step
+  record. `.relax`, `.restart<k>` and `.iter<j>` records follow
   this rule without being enumerated.
 - S0: `LOCK-S0.A` (after ladder A, fixes `ecutwfc`), `LOCK-S0.B` (after ladder
   B, fixes the k-grid), `LOCK-S0.joint` (joint recheck and reproducibility
@@ -254,7 +279,14 @@ boundaries:
   symmetry-check run and the repeatability pair are the sub-matrix `S2.final`,
   rendered after `LOCK-S2.k`, and `LOCK-S2` (final) needs its evidence. The
   `D` re-ladder (after PyZFS is available) repeats the same steps as
-  `LOCK-S2D.<step>` (`.ecutwfc`, `.dual`, `.convthr`, `.k`); the later S5
+  `LOCK-S2D.<step>` (`.ecutwfc`, `.dual`, `.convthr`, `.k`). **`S2D` geometry
+  and baseline:** every `S2D` run uses the `n = 2` S2/S3 closure geometry
+  (role `G_closure`, a `geometries` entry of `LOCK-S2S3`, which every `S2D`
+  step record lists), not `G_ref`. The same rungs and order as S2 apply, and the
+  unvaried keys start from the S2 fixed baseline (`ecutrho = 8 x ecutwfc`,
+  `conv_thr = 1e-10`, k `1x1x1`), not from the `LOCK-S2` values. Each later
+  step uses the values locked by the earlier `S2D` steps, and the targets are
+  the six `D` elements only. The later S5
   sub-matrices (`S5.n2n3`, `S5.n4`) use the `D` settings locked by
   `LOCK-S2D.k` and list it as a prerequisite. `LOCK-S2D.*` do not alter the
   GIPAW locks.
@@ -262,7 +294,11 @@ boundaries:
   `LOCK-<stage>.restart<k>` (`k = 1, 2`).
 - S2/S3 closure: each iteration `j = 1, 2` is `LOCK-S2S3.iter<j>` with
   `.relax` and `.joint` sub-matrices as above.
-- S4: relaxation sub-matrix, then a fresh-SCF/GIPAW sub-matrix per `n`.
+- S4: relaxation sub-matrix, then a fresh-SCF/GIPAW sub-matrix per `n`,
+  named `S4.n<k>.relax` and `S4.n<k>.scf` (or `.gipaw`, `.state`). These step
+  records follow the chain rule without being enumerated; `LOCK-S4-n2n3`
+  requires the last `S4.n2.*` and `S4.n3.*` step records, and `LOCK-S4` the
+  last `S4.n4.*` record.
 
 A step record that records no locked ladder value (for example a restart or
 `.relax` record) has `locked_values: {}`.
@@ -476,11 +512,12 @@ SHA-256 of the canonical bytes, written as lowercase hex.
 
 **`matrix_sha256` object** (closed; every field required, types as shown):
 `schema_version` (integer 1), `protocol_record` (string),
-`protocol_yaml_sha256` (hash), `stage` (string, the sub-matrix name such as
+`protocol_yaml_sha256` (hash), `stage_plan_sha256` (hash of the `StagePlan`
+that enumerates this sub-matrix), `stage` (string, the sub-matrix name such as
 `S2.ecutwfc`, `S5.n4`, `S7b.relax`), `prerequisites` (array of
 `{lock_name: string, lock_sha256: hash}`, sorted by `lock_name`; step records
 included), and `runs` (array, sorted by `name`, of `{name: string,
-geometry_id: hash, rendered_inputs: {filename: hash}, upf_sha256: {element:
+geometry_id: hash, supercell_n: integer, rendered_inputs: {filename: hash}, upf_sha256: {element:
 hash}, executables: {role: {path: string, sha256: hash}}, resources:
 {mpi_ranks: integer, omp_threads: integer, scratch_dir: string,
 wall_time_seconds: integer}}`). The roles are `pw_x`, `gipaw_x`, `projwfc_x`
@@ -500,7 +537,9 @@ by `run_name`: `{run_name, manifest_sha256, sums_sha256}`),
 `lock_rule_report_sha256` (hash), `state_check_outcomes` (array sorted by
 `run_name`: `{run_name, outcome}`, `outcome` one of `triplet_consistent`,
 `not_triplet_consistent`, `unverified`, `incomplete`), `decided_by` (`Tier H`),
-`decision_date` (`YYYY-MM-DD`), `verdict` (`locked`). `lock_sha256` is the
+`decision_date` (`YYYY-MM-DD`), `verdict` (`locked`, or
+`relax_not_converged` only for `.relax` and `.restart<k>` step records, which
+then permits the next restart and nothing else). `lock_sha256` is the
 digest of its canonical bytes, stored beside it as `<lock_name>.sha256`.
 
 **Named lock artifacts and prerequisites:** `LOCK-S0` (a0) ->
@@ -512,7 +551,8 @@ decide finite size); `LOCK-S4`
 (needs the PyZFS prerequisites, `LOCK-S2S3`, `LOCK-S4-n2n3`, `LOCK-S4` and the
 `D` re-ladder step record `LOCK-S2D.k`; its `n = 4` matrix is rendered only
 after `LOCK-S4` exists); `LOCK-S7a`
-needs `LOCK-S4` and `LOCK-S5`; `LOCK-S7b` (the six-`h` result) needs `LOCK-S7a`. `LOCK-S6` needs
+needs `LOCK-S4` and `LOCK-S5`; `LOCK-S7b` (the six-`h` result) needs `LOCK-S4` and `LOCK-S7a`
+(the `n = 4` zero-strain geometry lives in `LOCK-S4`). `LOCK-S6` needs
 `LOCK-S2S3`. A stage may be rendered only if each of its prerequisite lock
 records validates and its `lock_sha256` matches.
 
@@ -551,6 +591,11 @@ order:
    If neither exists, GP-07 stays **partial**: the hyperfine and EFG routes
    remain `prepared_unsupported` and only the R-A result and the spin-strain
    differential result may be reported, labelled as such.
+   **Owner decision 2026-12-17:** take the QE01-10 amendment route (H as a
+   passive, non-label termination only). R-B stays blocked until Tier H issues
+   that amendment in [QE-01-SPECIES-POLICY](qe01_species_policy_tier_h_decision.md)
+   and a retained validation run shows the N blocks are unaffected by the
+   non-finite H blocks. H remains ineligible as a label or target.
 3. **R-C, plausibility only.** The experimental `D`, `A_par`, `A_perp` and
    quadrupole inputs quoted by the Udvarhelyi paper and other published values.
    Tier R traces each number to its primary source (the paper cites them from
@@ -595,6 +640,10 @@ constants are computed. No strain value here is approved for execution.
 
 ## What the owner still has to supply
 
+Status 2026-12-17: item 1 is answered (NV-01..NV-17 confirmed); items 4
+(H-termination route chosen) and 6 (TM-11/NV-17 confirmed, `n = 4` cost
+open) are partly answered; see "Owner confirmation (2026-12-17)".
+
 1. Confirm or tighten NV-01 to NV-17 values and tolerances.
 2. ED-02: exact `pw.x`, `gipaw.x`, PyZFS, MPI/module identities and paths.
 3. Resources per run: ranks, threads, scratch, wall-time limit; workstation
@@ -602,8 +651,228 @@ constants are computed. No strain value here is approved for execution.
 4. ORCA build and basis availability for R-A/R-B; **H-termination decision for
    R-B** (amend QE01-10 or approve a termination-free design); chosen
    independent `D_SS` reference.
-5. Authorization per stage by `matrix_sha256`.
+5. Authorization per stage by `stage_plan_sha256` (see "Stage-level
+   authorization").
 6. TM-11/NV-17 confirmation, and cost approval for `n = 4` and the S7 run count.
+
+## Owner confirmation (2026-12-17)
+
+Recorded by Tier H from the owner's answers in session; no lock, review or
+authorization is created by this record.
+
+| Item | Owner decision | Effect |
+| --- | --- | --- |
+| Document cleanup | Remove the stale duplicate pre-/post-fix sentences left by revision 5 | Done; no ruling changed |
+| NV-14 sub-matrix burden | **Stage-level** review and authorization (below), not one per sub-matrix | NV-14 amended (revision 6); Tier R: accept with required changes (revisions 7 to 9), then **accept** |
+| NV-17 / TM-11 | Confirmed as written (rungs `±0.005, ±0.01`; linearity `0.02` at both) | S7a additionally gated on the strain-rotation fixture and its Tier R check; `n = 4` cost still open |
+| R-B H-termination | Amend QE01-10 to allow H as a passive, non-label termination | R-B still blocked until the amendment and its retained validation run exist |
+| NV-01..NV-16 | **Confirmed as written** (owner noted: NV-09 thresholds are unproven proxies and the bond-length check is trivially met with symmetry on; NV-16's 10% band may absorb code/PAW differences) | Tier H set `status: tier_h_accepted_offline_render` on 2026-12-17 |
+
+### Stage-level authorization
+
+This replaces "one `REVIEW.json` and `AUTHORIZATION.json` per sub-matrix"
+in NV-14 (b) and (c). Every other NV-14 check is kept: each sub-matrix keeps
+its own `matrix_sha256`, launch-time hash revalidation and replay protection,
+and a Tier H step record still separates dependent sub-matrices (Tier H
+remains the human checkpoint between them). Revisions 7 and 8 add the Tier
+R required changes of the check and the recheck (see "Tier R check of the
+NV-14 amendment").
+
+**Plan units.** A `StagePlan` covers exactly one plan unit. A sub-matrix
+belongs to a unit when its `stage` **equals** one of the unit's stage tokens
+or **starts with** a token followed by `.` (so `S2` matches `S2.ecutwfc` but
+not `S2S3.iter1.relax` or `S2D.k`, and `S5.n4` does not match `S5.n42`). Each
+run's `supercell_n` must be in the unit's allowed set (`0` denotes the
+pristine 2-atom FCC cell of S0). A run outside the set refuses launch, so
+`n = 4` work can only run under an `n = 4` unit.
+
+| Plan unit | Stage tokens | Allowed `supercell_n` | Plan prerequisites (lock records) | Plan gates |
+| --- | --- | --- | --- | --- |
+| `S0` | `S0` | `{0}` | none | none |
+| `S1` | `S1` | `{2}` | `LOCK-S0` | none |
+| `S2` | `S2` | `{2}` | `LOCK-S1` | none |
+| `S3` | `S3` | `{2}` | `LOCK-S2` | none |
+| `S2S3` | `S2S3` | `{2}` | `LOCK-S2`, `LOCK-S3` | none |
+| `S2D` | `S2D` | `{2}` | `LOCK-S2S3` | `pyzfs_prerequisites` |
+| `S4.n2n3` | `S4.n2`, `S4.n3` | `{2, 3}` | `LOCK-S2S3` | none |
+| `S4.n4` | `S4.n4` | `{4}` | `LOCK-S2S3`, `LOCK-S4-n2n3` | none |
+| `S5.n2n3` | `S5.n2n3` | `{2, 3}` | `LOCK-S2S3`, `LOCK-S4-n2n3`, `LOCK-S2D.k` | `pyzfs_prerequisites` |
+| `S5.n4` | `S5.n4` | `{4}` | `LOCK-S2S3`, `LOCK-S4-n2n3`, `LOCK-S4`, `LOCK-S2D.k` | `pyzfs_prerequisites` |
+| `S6` | `S6` | not renderable (S6 data slots); its plan form is defined when they are filled | `LOCK-S2S3` | none |
+| `S7a` | `S7a` | `{2, 3}` | `LOCK-S4`, `LOCK-S5` | `strain_rotation_fixture` |
+| `S7b` | `S7b` | `{4}` | `LOCK-S4`, `LOCK-S7a` | `strain_rotation_fixture` |
+
+**Invariant:** every name in a sub-matrix's `allowed_prerequisites` is either
+a plan prerequisite of its unit or a step record of the same unit (written by
+Tier H between sub-matrices). Plan **gates** are not lock records. They are
+the PyZFS prerequisites (ED-02 profile plus the retained PyZFS interface
+evidence, S5) and the strain-rotation fixture with its Tier R check (NV-17).
+Each is recorded in the plan as `{name, evidence_sha256}`, where
+`evidence_sha256` is the SHA-256 of the retained evidence manifest, and
+re-verified at launch.
+
+Within S4, sub-matrix stage names carry the size (`S4.n2.relax`,
+`S4.n4.scf`, ...) so the unit is decidable from the name; run tags still
+carry the `n<k>` item. An amendment changes `protocol_yaml_sha256` and so
+invalidates every plan rendered under the old hash. Lock records keep the
+`protocol_yaml_sha256` they were written under, and an amendment that only
+appends ladder rungs does not invalidate them. An escalation to Tier H is
+outside any plan.
+
+**`StagePlan` object** (closed; canonical JSON as for `matrix_sha256`; every
+field required): `schema_version` (integer 1), `record`
+(`QE-04-NV-PILOT-STAGE-PLAN`), `protocol_record` (string),
+`protocol_yaml_sha256` (hash), `plan_unit` (string, from the table),
+`prerequisites` (array of `{lock_name, lock_sha256}` sorted by `lock_name`:
+the unit's plan prerequisites, which must exist when the plan is rendered),
+`gates` (array of `{name: string, evidence_sha256: hash}` sorted by `name`;
+exactly the unit's plan gates, empty if none),
+`renderer` (`{sources: [{path, sha256}] sorted by path, python_version:
+string, dependency_freeze_sha256: hash}`, defined below), `executables`
+(`{role: {path, sha256}}`), `upf_sha256` (`{element: hash}`), `resources`
+(array sorted by `supercell_n` of `{supercell_n: integer, mpi_ranks: integer,
+omp_threads: integer, scratch_dir: string, wall_time_seconds: integer}`, one
+entry per allowed size that the plan uses), `submatrices` (array sorted by
+`stage`, below), and `max_total_runs` (integer, owner-chosen, at most the
+number of enumerated run names). `stage_plan_sha256` is the digest of its
+canonical bytes.
+
+Each `submatrices` entry is `{stage: string, run_names: [string] sorted,
+allowed_prerequisites: [string] sorted, record_derived_keys: [string] sorted,
+optional: boolean}`:
+
+- `run_names` **enumerates every run name** of the sub-matrix (no patterns).
+  Ladder rungs, seeds, sizes and strain points are known when the plan is
+  rendered, so this is always possible. A ladder that must be extended (lock
+  rule) needs a new plan.
+- `allowed_prerequisites` is the resolved list of **direct** prerequisite
+  lock and step-record names of the sub-matrix: the chain rule plus YAML
+  `submatrix_prerequisites`, written out for every sub-matrix (including all
+  `S0.*`, `S1.*`, `S2.*` and `S2D.*` steps). The records themselves are written
+  later by Tier H; launch checks that each listed record exists, validates and
+  matches the `lock_sha256` named in the sub-matrix's `matrix_sha256` object.
+- `record_derived_keys` is the **whitelist** of input values the sub-matrix may
+  take from those records, a subset of: `geometry` (cell and positions from a
+  `geometries` entry), `ecutwfc`, `ecutrho`, `conv_thr`, `k_grid`,
+  `forc_conv_thr`. Every other rendered-input value must be a fixed value of
+  this document or the YAML. At launch, every rendered key that is not fixed
+  must be in the whitelist, and its value must equal the `locked_values` entry
+  (or geometry object) of a listed prerequisite record.
+- `optional: true` marks a sub-matrix that may never run (restarts).
+
+**Restarts and iterations.** A restart sub-matrix `<stage>.restart<k>`
+(`k = 1, 2`) must be enumerated in the plan with `optional: true`. It may
+launch only when its directly preceding step record (`LOCK-<stage>.relax`
+or `LOCK-<stage>.restart<k-1>`) has `verdict: relax_not_converged` (see
+`LockRecord`). Dependents are enumerated **per predecessor**: the
+dependents of `<stage>.relax` are `<stage>.scf` (and `.gipaw`, `.zfs`,
+`.state`); those of `<stage>.restart<k>` are `<stage>.restart<k>.scf` (and so
+on), marked `optional: true`. Each has exactly one relaxation predecessor in
+its `allowed_prerequisites` (`LOCK-<stage>.relax` or
+`LOCK-<stage>.restart<k>`), which must have `verdict: locked`. The verdicts
+are exclusive, so exactly one dependent chain can launch.
+
+**Repeats and extensions** get new stage names, so their run names never
+collide with earlier ones:
+
+- A closure iteration plan enumerates `S2S3.iter<j>.relax` and
+  `S2S3.iter<j>.joint` (`j = 1, 2`). If the joint check fails and the S2/S3
+  ladders must be repeated, the repeated steps are rendered in a **new
+  `S2S3` plan** with stage names `S2S3.iter<j>.<original stage>` (for example
+  `S2S3.iter1.S2.ecutwfc`) and step records `LOCK-S2S3.iter<j>.<original
+  stage>`. The repeated S2 steps are the four ladder steps (`ecutwfc`, `dual`,
+  `convthr`, `k`) on the geometry of `LOCK-S2S3.iter<j>.relax`. That record,
+  not `G_ref`, supplies the geometry, so `LOCK-S1` is not needed. Their direct
+  prerequisites chain inside the iteration:
+  `S2S3.iter<j>.S2.ecutwfc: [LOCK-S2S3.iter<j>.relax]`, then each later step
+  adds the previous repeated step record (for example
+  `S2S3.iter<j>.S2.dual: [LOCK-S2S3.iter<j>.relax,
+  LOCK-S2S3.iter<j>.S2.ecutwfc]`). The repeated S3 relaxations list
+  `LOCK-S2S3.iter<j>.S2.k` and start from their own construction. Every one
+  of these is a step record of the `S2S3` unit, so the invariant holds.
+- A ladder with no plateau is extended by a Tier H amendment that appends
+  rungs to the YAML ladder. The new rungs only run in a new plan as stage
+  `<step>.ext<m>` (for example `S2.ecutwfc.ext1`), with the same direct
+  prerequisites as `<step>`. No step record is written between `<step>` and
+  `<step>.ext<m>` (the amendment is the checkpoint). `LOCK-<step>` is written
+  only after the last extension and cites every sub-matrix's evidence.
+
+**Renderer identity.** `renderer.sources` lists, as repository-relative POSIX
+paths with the SHA-256 of their bytes, every file under the repository root
+that appears in `sys.modules` after the renderer entry point has imported
+everything it uses (excluding virtualenv and `site-packages` directories,
+which the `pip freeze` hash covers), plus `configs/qe_nv_pilot_protocol.yaml` and
+`configs/qe_species_pins.yaml`. `python_version` is `platform.python_version()`.
+`dependency_freeze_sha256` is the SHA-256 of the UTF-8 output of
+`python -m pip freeze --all`, with its lines sorted and LF-terminated. At render
+time and at launch, none of the listed paths may have uncommitted changes, and
+every hash must recompute equal. The per-run `rendered_inputs` hashes in
+`matrix_sha256` remain the ground truth. The renderer identity is a tripwire
+for code drift.
+
+**Review and authorization.** Tier R reviews the plan; `REVIEW.json` is
+bound to `stage_plan_sha256`. The owner authorizes it at a TTY by typing
+exactly `AUTHORIZE <plan_unit> <max_total_runs> <first 12 hex characters of
+stage_plan_sha256>`; `AUTHORIZATION.json` records the phrase and is bound to
+the same hash. A plan or authorization for a different unit refuses launch.
+
+**Launching a sub-matrix** under a plan requires, in addition to every
+other NV-14 check:
+
+1. the sub-matrix `stage` is in the plan and every launched run name is in
+   its `run_names`;
+2. the `matrix_sha256` object names the same `stage_plan_sha256`, and each
+   run's `supercell_n` is allowed for the unit and equals its geometry's size;
+3. each run's resources equal the plan entry for its `supercell_n`, and its
+   executables and UPF hashes equal the plan's;
+4. the renderer identity recomputes equal;
+5. every name in `allowed_prerequisites` exists as a validated record with the
+   hash named in the `matrix_sha256` object, with the restart and dependent
+   rules above, and every plan gate's evidence recomputes to its
+   `evidence_sha256`;
+6. every non-fixed rendered input is whitelisted and equals its record value;
+7. `launch_start` entries already in the ledger for this `stage_plan_sha256`,
+   plus the runs about to launch, do not exceed `max_total_runs`; this is
+   checked **before** any run starts.
+
+Anything else refuses launch and needs a new plan.
+
+**Ledger.** One append-only JSON Lines file, `LEDGER.jsonl`, in the
+owner-configured run root. Each line is the canonical-JSON bytes of one entry
+followed by exactly one LF (the "no trailing newline" rule applies to the
+entry bytes, not the file). The owner creates the empty file once with
+`init-ledger` (TTY only, refuses if the file exists); `launch` refuses if it is
+missing. Entries are closed objects, all fields required, `null` forbidden:
+
+- `launch_start`: `schema_version` (integer 1), `record`
+  (`QE-04-NV-PILOT-LEDGER`), `event` (`"launch_start"`), `seq` (integer,
+  0-based line index), `previous_line_sha256` (hash of the previous line's
+  entry bytes; for `seq = 0` the SHA-256 of the empty byte string),
+  `stage_plan_sha256` (hash), `matrix_sha256` (hash), `prerequisites` (array
+  of `{lock_name, lock_sha256}` sorted by `lock_name`, as in the matrix
+  object), `run_name` (string), `date` (string `YYYY-MM-DDTHH:MM:SSZ`, UTC).
+  Written and fsynced **before** the run's process starts.
+- `launch_end`: the same first five fields with `event` `"launch_end"`, then
+  `stage_plan_sha256`, `matrix_sha256`, `run_name`, `exit_code` (integer; a
+  run killed by signal `N` records `-N`), `date`. It is valid only after a
+  `launch_start` for the same `run_name` and `matrix_sha256`.
+
+The replay key is `run_name`, and it is **globally** unique. Stage names never
+repeat across plans (iterations, restarts and extensions carry their own
+stage tokens, above), so a run name can run at most once. A run with a
+`launch_start` entry is consumed even if it fails or is interrupted.
+Repeating its work needs a new run name, which means a new plan entry (a
+restart or an extension). `launch` holds an exclusive lock (`flock`) on `LEDGER.jsonl` from the
+chain validation through the cap check to the fsynced `launch_start` append,
+so concurrent launches cannot both pass. There is at most one `launch_end` per
+`launch_start`. `launch` validates the whole chain (`seq`
+contiguous, each `previous_line_sha256` correct, no malformed line, no orphan or
+duplicate `launch_end`) and refuses on any defect. The chain detects edited, inserted
+or removed interior lines. Dropping trailing lines cannot be detected. Like
+NV-14's TTY phrase, this is a procedural control against accidents, not
+against tampering. Because every `launch_start` carries the sub-matrix hash
+and its prerequisite hashes, the ledger is the owner's audit trail between
+sub-matrices.
 
 ## Tier M work package (offline only)
 
@@ -621,7 +890,8 @@ summarizer. No DFT, no network, and no scheduler is run by this work.
    Per-stage calculation settings are explicit: S0 is `vc-relax`, neutral,
    `nspin = 1`; the defect stages use `scf`/`relax` with `tot_charge = -1`.
    The loader also implements the canonical serialization and the closed
-   `matrix_sha256`/`LockRecord` schemas ("Canonical serialization and
+   `matrix_sha256`/`LockRecord`/`StagePlan` schemas (`StagePlan` in
+   "Stage-level authorization") ("Canonical serialization and
    lock-record schemas") with golden-byte tests (key order, integer-only
    numbers, decimal strings, rejected `null`/float/extra keys), validates every
    prerequisite lock record and its `lock_sha256`, and never writes a lock.
@@ -639,6 +909,9 @@ summarizer. No DFT, no network, and no scheduler is run by this work.
    frozen geometry for S2; relaxation ladders for S3; reject duplicate or
    out-of-order stages; refuse a later stage or sub-matrix without its
    prerequisite lock and step records ("Sequential matrices and step records").
+   Render one `StagePlan` per plan unit, enumerating every sub-matrix with its
+   run names, resolved direct prerequisites and `record_derived_keys`, and the
+   renderer identity.
 4. **Input renderer.** `pw.x` (`scf`, `relax`, `vc-relax`), the NV-09
    state-check `scf` (smearing, `nbnd = N_up + 10`) and its `projwfc.x` input,
    and `gipaw.x` (hyperfine, EFG) inputs exactly as in "Defect-stage input
@@ -653,21 +926,32 @@ summarizer. No DFT, no network, and no scheduler is run by this work.
    `starting_magnetization` or `nbnd` line.
 5. **Per-run manifest.** `manifest.json` with run name, parent geometry ID,
    resolved executable paths+hashes, UPF hashes, rendered input hashes,
-   protocol record ID and hash, `matrix_sha256`, and resource fields copied
+   protocol record ID and hash, `matrix_sha256`, `stage_plan_sha256`, and resource fields copied
    verbatim from owner config. `SHA256SUMS` per run; re-verifiable.
 6. **CLI** `scripts/qe_nv_pilot.py`: `build-geometry`, `render` (offline),
    `dry-run` (print commands; default), `check` (inputs vs protocol),
+   `init-ledger` (TTY only; creates the empty ledger, refuses if it exists),
    `summarize` (read retained outputs), `authorize` (**refuses without an
-   interactive TTY and a typed phrase naming stage and run count; writes
-   `AUTHORIZATION.json` bound to `matrix_sha256`**; agents must never run it)
+   interactive TTY and the exact phrase `AUTHORIZE <plan_unit> <max_total_runs>
+   <12 hex of stage_plan_sha256>`; writes `AUTHORIZATION.json` bound to
+   `stage_plan_sha256`**; agents must never run it)
    and `launch` (requires `--execute`, `REVIEW.json` and `AUTHORIZATION.json`
-   bound to the same hash, explicit `--run` names, and resource fields; it
-   recomputes every input, executable, UPF and geometry hash at launch and
-   refuses on mismatch; it records each executed run in a ledger and refuses
-   replay; no scheduler submission, no background spawning, no retries).
+   bound to the plan's `stage_plan_sha256`, explicit `--run` names, and the
+   plan's resource fields; it recomputes every input, executable, UPF, geometry
+   and renderer hash at launch and refuses on mismatch; it applies the seven
+   launch checks and the ledger rules of "Stage-level authorization"; no
+   scheduler submission, no background spawning, no retries).
    Required refusal tests: modified input, missing/mismatched review,
-   missing/mismatched authorization, non-TTY `authorize`, replayed run name,
-   unnamed run, missing resource field, drifted UPF/executable hash.
+   missing/mismatched authorization, non-TTY `authorize`, wrong authorization
+   phrase, plan or authorization for a different unit, sub-matrix not in plan,
+   run name not enumerated, `supercell_n` outside the unit, resources differing
+   from the plan entry, renderer hash or uncommitted renderer source, missing or
+   mismatched direct prerequisite, non-whitelisted or record-mismatched input,
+   restart without `relax_not_converged`, cap exceeded (counted before launch),
+   replayed run name (including across sub-matrices and plans), failed run
+   not re-runnable, missing ledger or broken ledger chain, orphan `launch_end`,
+   gate evidence mismatch, dependent with the wrong predecessor, unnamed run, missing resource
+   field, drifted UPF/executable hash.
 7. **Summarizer/checkers.** From retained outputs only: pw.x normal
    termination, convergence flags, final forces, relax step count, final
    geometry extraction as a new immutable geometry with parent hash, KS level
@@ -838,8 +1122,9 @@ dispositioned every finding in this revision; none of it has been re-reviewed.
 | Round-4 finding | Disposition |
 | --- | --- |
 | 1 Input rendering | "Defect-stage input specification": `ibrav`/`nat`/`ntyp`, deliberately omitted `nbnd`/`nosym`, `projwfc.x` and `gipaw.x` inputs key-for-key, `projwfc_x_path` resource. |
+| 1 Input rendering | "Defect-stage input specification": `ibrav`/`nat`/`ntyp`, deliberately omitted `nbnd`/`nosym`, `projwfc.x` and `gipaw.x` inputs key-for-key, `projwfc.x` as the executable role `projwfc_x` (path and SHA-256; a `projwfc_x_path` resource before round 6). |
 | 2 Bootstrap conflict | "Threshold bootstrap": S1 is the only `unverified` exception; offline re-evaluation of retained S1 outputs with the threshold is a precondition of `LOCK-S1`. |
-| 3 Staged matrices | "Sequential matrices and step records": every dependency on a retained result starts a separately reviewed sub-matrix with a Tier H step record. |
+| 3 Staged matrices | "Sequential matrices and step records": every dependency on a retained result starts a separately reviewed sub-matrix with a Tier H step record (revision 6/7: reviewed and authorized per plan unit, see "Stage-level authorization"). |
 | 4 Schemas | Typed closed schemas, `geometries` (role, size, id) replace bare IDs, canonical geometry object defined. |
 | 5 Unspecified choices | S2 fixed baseline, seeded-perturbation algorithm, site enumeration, and S6 data slots (S6 refuses to render). |
 | 6 S7 mapping | Full series table including the `eps_xz` rows (`D_xz`, `D_yy - D_xx`); NV-17 now cites the S5 pair. The `xz` rows are new and unreviewed. |
@@ -919,3 +1204,86 @@ allowed for restart/relax step records.
 
 **Confirmed unchanged:** YAML parses; the 23-record lock graph is closed and
 acyclic; the S7 series table was not re-reviewed (round 5 stands).
+
+### Tier R round 6 (2026-12-17) and disposition (record added in revision 5)
+
+Round 6 was recorded only in `HANDOFFS.md` until now (R7-4). Its required
+changes were applied in revision 4 and confirmed by round 7, except the two
+marked partial there: evidence-only report for `.relax`; tag grammar and
+run-to-geometry mapping (partial, R7-1); S1 prerequisite; `S2D` chain
+(partial, R7-2); `projwfc_x` as an executable role; and the full-string
+decimal regex.
+
+### Tier H disposition of round 7 (revision 5, 2026-12-17)
+
+Applied by Tier H (Claude Opus 5.5, `claude-opus-5-5`, the same model class as
+the round-7 reviewer). Mechanical only; no ladder value, tolerance or
+scientific ruling changed. Not re-reviewed.
+
+| Finding | Disposition |
+| --- | --- |
+| R7-1 | Charset widened to `[A-Za-z0-9._+-]`, with the stage token verbatim; parse rule (strip the exact matrix `stage` plus `.`) stated with an example; item grammar defined, strain items written as one item (`epszzp0.005`). YAML `run_name_*` keys updated. |
+| R7-2 | Chain rule kept; the geometry mapping rule is stated as direct (not transitive). YAML `LOCK-S2.dual/.convthr/.k` now list `LOCK-S1` and `LOCK-S2D.dual/.convthr/.k` list `LOCK-S2S3`. `S2D` geometry fixed as the `n = 2` closure geometry `G_closure` from `LOCK-S2S3`, with the S2 fixed baseline for unvaried keys. |
+| R7-3 | Every non-ladder boundary (`.joint`, `.iter<j>`, `S2.final`, `.state`, `.gipaw`, `.zfs`, `.sym`, `.rep`) gets an evidence-only report; YAML `report_kinds` updated. |
+| R7-4 | Header, round-4 table wording and the round-6 record fixed. |
+
+**Open, not introduced here:** whether the PyZFS QE interface accepts k-grids
+other than Gamma is unverified (PyZFS route compatibility is already open). If
+it does not, the `S2D.k` step cannot run as written and Tier H must rule on it
+before `LOCK-S2D.k`.
+## Tier R check of the NV-14 amendment (2026-12-17) and disposition (revision 7)
+
+Reviewer: Tier R, read-only subagent, Claude Sonnet 5.5; author Opus 5.5.
+Verdict: **accept with required changes**. All required changes were applied
+by Tier H in revision 7:
+
+| Finding | Disposition |
+| --- | --- |
+| B1 stale per-sub-matrix review/authorization text | NV-14 (b)/(c) now bind to `stage_plan_sha256`; "Sequential matrices" rule, Tier M items 1, 3, 5, 6 and refusal tests rewritten; review-4 table row annotated; historical review text left unchanged |
+| B2 `StagePlan` not a schema | Closed `StagePlan` object with types, sort orders and `record` name; `matrix_sha256` object gains `stage_plan_sha256` and per-run `supercell_n` |
+| B3 doc/YAML names; per-sub-matrix prerequisites | YAML `authorization.stage_plan` mirrors the document; `allowed_prerequisites` resolved per sub-matrix |
+| B4 renderer hash | Explicit rule: repository files in `sys.modules` after the entry point imports, plus protocol YAML and species pins, SHA-256 of bytes, must be committed; Python version and `pip freeze` hash; rendered-input hashes remain ground truth |
+| B5 unforeseeable inputs | Enumerated run names; per-sub-matrix `record_derived_keys` whitelist with value equality; per-run `supercell_n` check against plan units; ledger carries every sub-matrix and prerequisite hash |
+| B6 cap, restarts, iterations | Cap counted from `launch_start` entries before launch; restarts enumerated as optional and need `verdict: relax_not_converged`; closure plans enumerate only `.relax`/`.joint`; repeated ladders and ladder extensions need a new plan |
+| B7 ledger | `LEDGER.jsonl`, append-only, fsync before start; globally unique run names; failed or interrupted runs consumed; missing/truncated ledger refuses (closed schemas and hash chain added after the recheck, R4) |
+| M1 plan units | Plan-unit table (doc) and `authorization.plan_units` (YAML); `S4.n<k>.*` stage names |
+| M2 `n = 4` scope | Enforced by unit `supercell_n` sets; amendments invalidate plans by YAML hash; escalations are outside plans |
+| M3 phrase | `AUTHORIZE <plan_unit> <max_total_runs> <12 hex of stage_plan_sha256>` |
+| M4 YAML labels | `launch_requires`/`launch_refuses` extended |
+| M6 prerequisites table | Resolved into each plan's `allowed_prerequisites` |
+
+New process constraint introduced: the `S4.n4` plan requires `LOCK-S4-n2n3`
+(n = 4 runs after n = 2, 3 are locked). No scientific value changed.
+
+### Tier R recheck (2026-12-17) and disposition (revision 8)
+
+Reviewer: fresh read-only subagent, Claude Sonnet 5.5. Verdict: **accept with
+required changes**. B1, B2, B4, B5, M2, M3 and M4 were resolved; B3, B6, B7 and
+M1 were partial. Required findings, all applied in revision 8:
+
+| Finding | Disposition |
+| --- | --- |
+| R1 YAML `canonical_json` field lists stale | `stage_plan_sha256` and `supercell_n` added there and to NV-14 (a) |
+| R2 restarts/repeats vs globally unique names | Per-predecessor dependents (`<stage>.restart<k>.scf`); repeated ladders `S2S3.iter<j>.<stage>`; extensions `<step>.ext<m>`; undefined "Tier H record" route removed |
+| R3 plan-unit prerequisites | S7b adds `LOCK-S4` (also in the `LOCK-S7b` graph); S4.n4 adds `LOCK-S2S3`; invariant stated; PyZFS prerequisites and the strain fixture moved to a separate `gates` field |
+| R4 ledger | Closed entry schemas, `seq` and `previous_line_sha256` hash chain, canonical bytes plus LF, `init-ledger` bootstrap, orphan `launch_end` refused; tail-drop limitation stated |
+| Minor | Stray "boundaries" removed; S4 names aligned in YAML; `S4.n2.relax.relax.n2` parse example; S4 step-record chain stated; stage-token match rule (equals or token plus `.`); virtualenv excluded from renderer sources |
+
+### Tier R final confirmation (2026-12-17) and disposition (revision 9)
+
+Reviewer: fresh read-only subagent, Claude Sonnet 5.5. Verdict: **accept with
+required changes**. R1, R2 and R4 and the minor items were resolved, and R3
+was resolved except for one finding, N1. N1: repeated S2 steps in a new
+`S2S3` plan named `LOCK-S1`, which breaks the plan-unit invariant, and their
+geometry source was unstated. Disposition: the repeated steps chain within
+the iteration from `LOCK-S2S3.iter<j>.relax`, which also supplies the
+geometry, so `LOCK-S1` is not needed. The optional notes were also applied:
+the `LOCK-<step>` timing for extensions, restart names in the YAML, a `flock`
+around the ledger append, and at most one `launch_end` per run.
+
+**Confirmation of N1 (same reviewer, 2026-12-17):** N1 resolved; no new
+contradiction. **Final verdict on the NV-14 amendment: accept.** Two optional
+notes were not applied: the `launch_end` validity sentence does not itself
+repeat the one-per-run rule, which is stated in the ledger paragraph, and
+extensions inside a repeat (`S2S3.iter<j>.<step>.ext<m>`) follow the same
+naming rules without being spelled out.

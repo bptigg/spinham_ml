@@ -664,3 +664,145 @@ and [HANDOFFS_OLD.md](HANDOFFS_OLD.md). Follow
   tier_h_accepted_offline_render`; (5) Tier M implements the offline work
   package. No DFT, lock, review, or authorization may be created by Tier M.
 - **Required next-agent tier:** Tier H.
+
+## 2026-12-17 Tier H revision 5: round-7 findings applied
+
+- **Task:** Step (1) of the previous entry: apply R7-1..R7-4 to
+  QE-04-NV-PILOT-PROTOCOL-v0.2, then a short Tier R check (owner permitted a
+  subagent on a different model).
+- **Agent tier:** Tier H (author); Tier R check by a subagent.
+  **Agent models:** author Claude Opus 5.5 (`claude-opus-5-5`); reviewer
+  Claude Sonnet 5.5 (`claude-sonnet-5-5`). Same vendor but a different tier.
+  **2026-12-17 policy update:** per the reviewer-independence policy now in
+  [course_of_action.md](docs/course_of_action.md#1-decision), different
+  tiers from the same model family establish independence, so this Sonnet
+  check counts as an independent Tier R review; the "not established" call
+  below is superseded.
+- **Completed:**
+  - **R7-1:** run-name charset is now `[A-Za-z0-9._+-]`, with the stage token
+    verbatim. The parse rule strips the exact matrix `stage` plus `.`. The tag
+    item grammar is defined, and strain items are one item (`epszzp0.005`).
+  - **R7-2:** S2 and S2D step records list `LOCK-S1` / `LOCK-S2S3`. Geometry
+    mapping is direct-only. `S2D` uses `G_closure` (n = 2, from `LOCK-S2S3`)
+    with the S2 fixed baseline.
+  - **R7-3:** every non-ladder boundary gets an evidence-only report.
+  - **R7-4:** stale text fixed; round-6 record and round-7 disposition added.
+  - **Sonnet check:** accept with required changes (R7-1/3/4 resolved, R7-2
+    partial). Its RC-1 (S3 cannot reach `G_ref`) was dispositioned as a
+    clarification: S3 starts from its own construction, not `G_ref`. Its RC-2
+    was applied: sub-matrix prerequisites are enumerated in the doc and in
+    YAML `submatrix_prerequisites`; `LOCK-S4` re-lists the n = 2, 3
+    geometries; S7b lists `LOCK-S4`.
+- **Files changed:** `docs/qe04_nv_pilot_tier_h_protocol.md`,
+  `configs/qe_nv_pilot_protocol.yaml`, `docs/next_steps.md`, `HANDOFFS.md`,
+  `.claude/HANDOFF.md`. Nothing committed.
+- **Tests run:** `python -m pytest -q` 332 passed; `ruff check .` passed;
+  `git diff --check` clean; YAML parses; lock graph 23 records, closed and
+  acyclic.
+- **Scientific assumptions:** none changed. New open risk (recorded in the
+  document): PyZFS non-Gamma k support is unverified, and `S2D.k` may need a
+  Tier H ruling.
+- **Required next steps, in order:**
+  1. Optionally, a non-Claude Tier R check of the RC-1/RC-2 dispositions only.
+  2. Owner confirmation of NV-01..NV-17 and the sub-matrix review burden.
+  3. Tier H sets `status: tier_h_accepted_offline_render`.
+  4. Tier M implements the offline work package; no DFT, lock, review or
+     authorization.
+- **Required next-agent tier:** owner (or optional Tier R), then Tier H.
+## 2026-12-17 Owner confirmation session (revision 6)
+
+- **Task:** Step 2 of the previous entry: walk the owner through NV-01..NV-17
+  and the sub-matrix review burden, record decisions.
+- **Agent tier:** Tier H (recording owner decisions; documentation and YAML
+  only). **Agent model:** Claude Opus 5.5 (`claude-opus-5-5`).
+- **Completed:**
+  - Removed stale duplicate pre-/post-fix sentences left by revision 5 in
+    "Sequential matrices and step records" (old `[a-z0-9._+-]` charset and
+    `epszz_p0.005` example, duplicated geometry-mapping, prerequisite-chain and
+    `S2D` sentences, an orphan sentence) and merged the two header Record ID
+    lines. No ruling changed by the cleanup.
+  - Owner decisions recorded in the new document section "Owner confirmation
+    (2026-12-17)" and YAML `owner_confirmation`: **NV-14 amended to
+    stage-level review/authorization** bound to `stage_plan_sha256` (new
+    subsection "Stage-level authorization"; YAML `authorization` keys);
+    **NV-17/TM-11 confirmed as written**, with S7a gated on the
+    strain-rotation/`1 + eps` analytic fixture plus a Tier R check of it;
+    **R-B: amend QE01-10** to allow H as passive, non-label termination (R-B
+    still blocked until the amendment and a retained validation run exist).
+- **Files changed:** `docs/qe04_nv_pilot_tier_h_protocol.md`,
+  `configs/qe_nv_pilot_protocol.yaml`, `HANDOFFS.md`, `.claude/HANDOFF.md`.
+  Nothing committed.
+- **Checks:** YAML parses; `git diff --check` clean; no code reads the YAML.
+  Tests not re-run (documentation only).
+- **Owner confirmed NV-01..NV-16 as written** (same session; recorded in the
+  document table and YAML `owner_confirmation.nv_01_to_nv_16`).
+- **Still open (owner):** `n = 4` cost; ED-02 identities; resources; `D_SS` reference; ORCA/basis.
+- **Required next steps, in order:** (1) Tier R check of the NV-14
+  stage-level amendment only (independent reviewer); (2) Tier H sets
+  `status: tier_h_accepted_offline_render`; (3) Tier M implements the offline
+  work package, now including `StagePlan` rendering and the strain-rotation
+  fixture; (4) separately, Tier H drafts the QE01-10 amendment in
+  `docs/qe01_species_policy_tier_h_decision.md`.
+- **Required next-agent tier:** Tier R, then Tier H.
+
+### 2026-12-17 Tier R check of the NV-14 stage-level amendment
+
+- **Reviewer:** Tier R, read-only subagent, Claude Sonnet 5.5
+  (`claude-sonnet-5-5`); author was Opus 5.5 (independent per the
+  course_of_action policy). Scope: the NV-14 amendment only.
+- **Verdict:** **accept with required changes.** Design accepted; text not yet
+  implementable fail-closed.
+- **Blocking:** B1 stale per-sub-matrix review/authorization text (doc ~213-215,
+  NV-14 (b)/(c) main clause, Tier M items 1/5/6 and refusal tests ~700-748,
+  ~921; YAML ~359); B2 `StagePlan` not a closed canonical schema; B3 doc/YAML
+  field names differ and no per-sub-matrix allowed prerequisites; B4 renderer
+  hash ill-defined (use explicit path list + SHA-256 of bytes, deps/interpreter);
+  B5 record-derived inputs need a per-kind key whitelist and per-run
+  `supercell_n` check, ledger to log each sub-matrix hash; B6 run cap and
+  restarts/iterations need enumeration, sub-caps, count-at-launch; B7 ledger
+  key `(stage_plan_sha256, matrix_sha256, run_name)`, append-only, failed run
+  consumed.
+- **Minor:** M1 define plan units table (S0, S1, S2, S2D, S3, closure, S4 n2n3,
+  S4 n4, S5.n2n3, S5.n4, S6, S7a, S7b); M2 n4 exception scope and enforceable
+  no-mixing rule; M3 authorization phrase with hash fragment; M4 YAML
+  refusal labels; M6 complete per-sub-matrix prerequisites.
+- **Next:** Tier H applies B1-B7 and M1-M4/M6, then a short Tier R recheck;
+  then `status: tier_h_accepted_offline_render`.
+
+### 2026-12-17 Tier H revisions 7-9 and Tier R acceptance of the NV-14 amendment
+
+- **Agent tier/models:** Tier H author Claude Opus 5.5; Tier R reviewers were
+  fresh read-only Claude Sonnet 5.5 subagents (recheck, then final
+  confirmation; the N1 confirmation was by the final-confirmation reviewer).
+- **Completed:** Revision 7 applied B1-B7/M1-M4/M6 (closed `StagePlan` schema,
+  13 plan units, enumerated run names, `record_derived_keys` whitelist, renderer
+  identity, restart verdict `relax_not_converged`, ledger, authorization
+  phrase). Recheck: accept with required changes, giving R1-R4. Revision 8
+  applied them (canonical_json fields, per-predecessor dependents,
+  `S2S3.iter<j>.<stage>` and `<step>.ext<m>` naming, S7b/S4.n4 prerequisites,
+  `gates` field, closed hash-chained ledger and `init-ledger`). The final
+  confirmation found N1 (repeated-ladder prerequisites). Revision 9 fixed it,
+  along with the optional notes on extension timing, flock, and one
+  `launch_end` per run. **Final Tier R verdict: accept.**
+- **Process change introduced:** the `S4.n4` plan needs `LOCK-S4-n2n3`, and
+  `LOCK-S7b` now also needs `LOCK-S4`. No scientific value changed.
+- **Files:** `docs/qe04_nv_pilot_tier_h_protocol.md`,
+  `configs/qe_nv_pilot_protocol.yaml`, `HANDOFFS.md`, `.claude/HANDOFF.md`.
+  Nothing committed. YAML parses; lock graph 23 records, closed, acyclic;
+  `git diff --check` clean; tests not re-run (no code changed).
+- **Next:** (1) Tier H sets `status: tier_h_accepted_offline_render`;
+  (2) Tier M implements the offline work package, including `StagePlan`,
+  ledger and `init-ledger`, and the strain-rotation fixture. No DFT, lock,
+  review or authorization. (3) Separately, Tier H drafts the QE01-10 H-termination
+  amendment.
+
+### 2026-12-17 Status set: tier_h_accepted_offline_render
+
+- **Owner instruction** in session; set by Tier H (Claude Opus 5.5).
+  `configs/qe_nv_pilot_protocol.yaml` `status: tier_h_accepted_offline_render`
+  (`approves_production: false` unchanged); protocol document header, Status
+  paragraph and owner table updated; `docs/next_steps.md` NV section rewritten.
+- **Meaning:** Tier M may render offline request trees. No DFT, lock, review,
+  authorization or `DATA_SLOT` fill.
+- **Required next-agent tier:** Tier M (the user earlier named `mai-code-2`),
+  implementing the protocol's "Tier M work package".

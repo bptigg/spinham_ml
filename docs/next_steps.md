@@ -80,22 +80,22 @@ a Tier H convergence-study/data decision, not a Tier M default.
 
 ### Tier H / Tier R / Tier M: NV- pilot protocol (QE-04, TM-11)
 
-- **Status:** Tier H proposed
-  [QE-04-NV-PILOT-PROTOCOL-v0.2](qe04_nv_pilot_tier_h_protocol.md) after one
-  Tier R round and a second Tier R review; the target is the Udvarhelyi et al.
-  spin-strain set. Round 2 returned **accept with required changes**.
-- **Next:** Tier H revision 4 (2026-12-17) applied the round-3, round-4 and
-  round-5 required changes; round 6 returned only mechanical findings, now
-  applied. Tier R round 7 (2026-12-17) confirmed four of the six round-6 fixes
-  and returned **accept with required changes**: R7-1 (run-name charset vs
-  upper-case stage names) and R7-2 (step-record chain in the YAML vs the
-  document's chain rule and geometry mapping; `S2D` geometry/baseline). Tier H
-  applies R7-1..R7-4, then owner confirmation of NV-01..NV-17, then Tier H sets
-  `status`.
-  See the last HANDOFFS.md entry. No DFT, authorization, or lock may be
-  created by Tier M.
-- **Open:** H-termination conflict for GP-07 R-B, independent `D_SS` reference,
-  ED-02 PyZFS/QE profile, resources, strain/`n = 4` cost approval.
+- **Status (2026-12-17):** [QE-04-NV-PILOT-PROTOCOL-v0.2](qe04_nv_pilot_tier_h_protocol.md)
+  revision 9 is `tier_h_accepted_offline_render`. The owner confirmed
+  NV-01..NV-17. NV-14 was amended to stage-level review and authorization
+  ("Stage-level authorization"), and Tier R accepted it after three rounds.
+  This permits offline rendering only: no DFT, production approval, lock,
+  review or authorization.
+- **Next:** Tier M implements the "Tier M work package" in the protocol
+  document: loader with the `matrix_sha256`/`LockRecord`/`StagePlan`
+  schemas, geometry builder, plan and matrix expansion, input renderer,
+  manifests, the CLI with `init-ledger`/`authorize`/`launch` refusals and the
+  ledger, summarizers, and spin-strain tooling. The strain-rotation fixture
+  is the S7a gate. See the last HANDOFFS.md entry. Tier M may not create DFT
+  runs, locks, reviews or authorizations, and may not fill `DATA_SLOT`s.
+- **Open:** QE01-10 amendment for the GP-07 R-B H termination (owner chose the
+  amendment route), independent `D_SS` reference, ED-02 PyZFS/QE profile,
+  resources, `n = 4` cost approval, ORCA build/basis.
 
 ### Tier M: GIPAW input contract and warning retention
 

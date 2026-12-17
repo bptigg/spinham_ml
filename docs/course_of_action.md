@@ -37,6 +37,19 @@ Tier H owns scientific decisions, Tier M implements accepted decisions, and
 Tier R independently reviews evidence. Tier R must not approve its own
 implementation.
 
+**Reviewer-independence policy (2026-12-17):** a Tier R reviewer is
+independent of a Tier H/Tier M author whenever the two runs use a different
+model, including two different tiers from the same model family (for
+example, Claude Opus authoring and Claude Sonnet reviewing, or the reverse).
+Same-model self-review (identical model id authoring and reviewing) still
+does not establish independence. A different vendor/family reviewer remains
+acceptable and is not required where a different same-family tier was used.
+See [AI_AGENT_IMPLEMENTATION_PLAN.md](../AI_AGENT_IMPLEMENTATION_PLAN.md#tier-r--independent-reviewer)
+for the full tier/model-selection policy this amends. This supersedes earlier
+handoff language that required a non-Claude, GPT-, or Gemini-class reviewer
+for independence; see the dated entries in [HANDOFFS.md](../HANDOFFS.md) for
+the prior practice this replaces.
+
 ## 2. Governing status
 
 ### Complete

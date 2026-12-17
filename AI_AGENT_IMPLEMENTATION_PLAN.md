@@ -126,7 +126,7 @@ As of 2026-12-01, the following is the recommended Copilot Pro mapping:
 | **Tier L** | GPT-6 Luna or Claude Haiku 5.5 | MAI-Code-1.1-Flash or MAI Code 2 Flash | Scaffolding, constants, formatting, boilerplate tests, mechanical edits, concise documentation | Scientific conventions, tensor algebra, parser semantics, model/loss design |
 | **Tier M** | GPT-5.3-Codex or GPT-6.1 Terra | Claude Sonnet 5.5 or MAI Code 2 | Multi-file implementation, data/storage, graph code, CLI wiring, backend integration, test fixtures | Decisions that can change scientific meaning or irrep/tensor representation |
 | **Tier H** | GPT-6.2 Sol or Claude Opus 5.5 | GPT-6.1 Sol or Claude Sonnet 5.5 | Physics, e3nn architecture, rank-4 reconstruction, equivariance, training/losses, VASP/ORCA scientific parsing, uncertainty calibration | Mechanical work if a lower tier can perform it reliably; reserve credits for correctness-critical work |
-| **Tier R** | A strong model different from the implementer, preferably GPT-6.2 Sol/Claude Opus 5.5 or Claude Opus 5.5/GPT-6.2 Sol | GPT-6.1 Sol or Claude Sonnet 5.5 | Independent review of physics, units, test oracles, data leakage, and model correctness | Merely summarizing or approving the implementation without reading code and tests |
+| **Tier R** | A strong model different from the implementer — a different model family (e.g. GPT-6.2 Sol/Claude Opus 5.5 or Claude Opus 5.5/GPT-6.2 Sol), or a different tier within the same family (e.g. Claude Opus 5.5 implementer/Claude Sonnet 5.5 reviewer, or the reverse), both qualify | GPT-6.1 Sol or Claude Sonnet 5.5 | Independent review of physics, units, test oracles, data leakage, and model correctness | Merely summarizing or approving the implementation without reading code and tests; the identical model id as the implementer (no tier or family difference) |
 
 Selection notes:
 
@@ -139,10 +139,12 @@ Selection notes:
 - Prefer **GPT-6.2 Sol or Claude Opus 5.5** when a wrong design is expensive:
   tensor irreps, Voigt conventions, core-polarization handling, rank-4
   symmetries, and uncertainty thresholds.
-- For Tier R, use a different model family or at least a different
-  high-capability model from the implementer to reduce correlated blind spots.
-  The reviewer must inspect the actual diff and independently reason about
-  tests.
+- For Tier R, use a different model family, or a different tier within the
+  same family (e.g. Opus authoring with Sonnet reviewing, or vice versa), to
+  reduce correlated blind spots; either satisfies independence. Only the
+  identical model id for both implementer and reviewer fails to establish
+  independence. The reviewer must inspect the actual diff and independently
+  reason about tests.
 - Copilot **Auto** or **Fusion Standard** is acceptable for Tier L/M tasks. For
   Tier H/R, explicitly select a heavy model when available; do not rely on
   automatic selection for scientific decisions.

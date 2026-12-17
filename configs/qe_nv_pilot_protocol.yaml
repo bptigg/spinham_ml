@@ -10,10 +10,15 @@ record: QE-04-NV-PILOT-PROTOCOL-v0.2
 # `tier_h_accepted_offline_render`. No value may be defaulted or invented in
 # code. A field with the value `DATA_SLOT` is deliberately unfilled; any stage
 # that needs it must refuse to render and name the field.
-status: tier_h_proposed
+status: tier_h_accepted_offline_render   # Tier H 2026-12-17; offline rendering only, no execution
 approves_production: false
-owner_confirmation: pending
-tier_r_review: rounds_4_5_6_findings_applied_in_revision_4_confirmation_pending
+owner_confirmation:                # 2026-12-17, see the document's "Owner confirmation"
+  nv_01_to_nv_16: confirmed_as_written
+  nv_17_tm_11: confirmed_as_written_s7a_gated_on_strain_rotation_fixture
+  nv_14_granularity: stage_level
+  r_b_h_termination: amend_qe01_10_passive_non_label_h
+  n4_cost: pending
+tier_r_review: nv_14_amendment_accepted_2026_12_17_revision_9
 
 system:
   host: diamond
@@ -248,10 +253,17 @@ stages:
       k_grid_n: [1, 2, 3, 4]                     # n x n x n, gamma-centred
     targets_gipaw: [hyperfine_14N, efg_14N, max_force, ksh_level_pattern]
     targets_pyzfs_after_s5_prerequisites: [d_xx, d_yy, d_zz, d_xy, d_xz, d_yz]
+    d_reladder:                                # LOCK-S2D.* step records
+      geometry: G_closure                      # n = 2 S2/S3 closure geometry, a geometries entry of LOCK-S2S3
+      supercell_n: 2
+      order_and_rungs: same_as_S2
+      unvaried_keys_start_from: fixed_baseline_for_unvaried_keys   # not the LOCK-S2 values
+      targets: [d_xx, d_yy, d_zz, d_xy, d_xz, d_yz]
+      pyzfs_non_gamma_k_support: unverified    # Tier H must rule before LOCK-S2D.k if unsupported
     extra_runs: [symmetry_check_run, repeatability_pair_different_mpi_ranks]
   S3_relaxation_ladders:
     supercell_n: 2
-    start: unrelaxed_symmetric_and_seeded_perturbation
+    start: unrelaxed_symmetric_and_seeded_perturbation   # own construction at locked a0; not G_ref
     forc_conv_thr_ry_per_bohr_rungs: [1.0e-3, 3.0e-4, 1.0e-4, 3.0e-5]
     perturbation: {amplitude_angstrom: 0.03, seeds: [20261216, 20261217]}
     targets: [geometry, hyperfine_14N, efg_14N]
@@ -281,7 +293,7 @@ stages:
   S6_gp07_reference:
     depends_on: S2_S3_closure
     reference_ladder: [R-A_molecular_transferability, R-B_nanodiamond_cluster_all_electron]
-    r_b_status: blocked_h_termination_conflict_with_qe01_10
+    r_b_status: blocked_pending_qe01_10_amendment_and_validation_run   # owner chose amendment 2026-12-17
     reference_uncertainty: basis_ladder_spread_min_3_members
     plausibility_only: [R-C_experiment_and_published_pbe]
     bands: {hyperfine_principal_abs_mhz: 0.1, hyperfine_principal_relative: 0.05,
@@ -295,13 +307,14 @@ stages:
       r_b_cluster_construction: DATA_SLOT
   S7a_strain_prechecks:
     requires: [LOCK-S4, LOCK-S5]
+    render_gate: [strain_rotation_and_cell_transform_fixture_passes, tier_r_check_of_fixture_retained]
     lock_record: LOCK-S7a
     n2_all_six_series_at: [locked, one_higher_ecutwfc_rung, one_higher_k_rung]
     n3_size_diagnostic_series: [eps_zz, eps_yz]       # post-hoc report vs S7b n=4; adds uncertainty only
     state_check_on: every_nonzero_strain_point
     size_slope_relative: 0.02
   S7b_spin_strain:
-    status: blocked_pending_owner_confirmation
+    status: blocked_pending_n4_cost_approval   # NV-17/TM-11 owner-confirmed 2026-12-17
     requires: [LOCK-S7a]
     d_matrix_convention: S_T_D_S_trace_dropped
     strain_frame: nv_frame_rotated_to_cubic_for_cell_transform
@@ -340,26 +353,46 @@ lock_records:
                     protocol_yaml_sha256, prerequisites, locked_values, geometries,
                     evidence, lock_rule_report_sha256, state_check_outcomes,
                     decided_by, decision_date, verdict]}
+  verdicts: {locked: all_records, relax_not_converged: relax_and_restart_step_records_only}
   lock_sha256: sha256_of_canonical_json_bytes_stored_as_name_dot_sha256
   step_records:
     # Closed LockRecord schema, written only by Tier H; every dependency on a
-    # retained earlier result starts a new separately reviewed sub-matrix whose
-    # `stage` is the sub-matrix name.
+    # retained earlier result starts a new separately hashed sub-matrix, covered
+    # by the stage plan of its unit, whose `stage` is the sub-matrix name.
     naming: LOCK-<stage>.<step>
     report_kinds: {ladder_steps: lock_rule_report,
-                   relax_restart_scf_boundaries: evidence_only_report}   # hashed in lock_rule_report_sha256
+                   all_non_ladder_boundaries: evidence_only_report}   # hashed in lock_rule_report_sha256
+    evidence_only_boundaries: [relax, restart, scf, joint, iter, S2.final, state, gipaw, zfs, sym, rep]
     run_name: "<stage>.<kind>.<tag>"
-    run_name_charset: "[a-z0-9._+-]"
+    run_name_charset: "[A-Za-z0-9._+-]"         # case-sensitive; <stage> is the matrix stage verbatim
+    run_name_parse: strip_exact_matrix_stage_plus_dot_then_kind_token_then_rest_is_tag
     run_kinds: [relax, scf, gipaw, zfs, state, sym, rep]
-    tag_grammar: parameter_value_items_joined_by_underscore   # ecutwfc65, k3, forc3e-4, n3_k2, seed20261216, sym, iter1, epszz_p0.005
+    tag_grammar: items_joined_by_underscore    # item = lower-case parameter + value without '_', or a bare flag
+    tag_examples: [ecutwfc65, k3, forc3e-4, n3_k2, seed20261216, sym, iter1, epszzp0.005, epsxym0.0025]
+    strain_item: "eps<ij><p|m><canonical decimal magnitude>"   # ij in xx, yy, zz, xy, xz, yz
     geometry_mapping: geometries_entry_run_name_identifies_producing_run
+    geometry_mapping_scope: direct_prerequisites_only_not_transitive
     relax_then_use: "<stage>.relax -> LOCK-<stage>.relax -> <stage>.scf|gipaw|zfs|state"
     empty_locked_values_allowed_for: [restart, relax]
-    submatrix_stage_names: [S2.final, S5.n2n3, S5.n4]
+    submatrix_stage_names: [S2.final, S5.n2n3, S5.n4, "S4.n<k>.relax", "S4.n<k>.scf", "S4.n<k>.gipaw", "S4.n<k>.state",
+                           "<stage>.restart<k>", "<stage>.restart<k>.scf|gipaw|zfs|state"]
     restarts: LOCK-<stage>.restart<k> (k = 1, 2)
     closure_iterations: LOCK-S2S3.iter<j> (j = 1, 2) with .relax and .joint sub-matrices
     s4: relaxation_sub_matrix_then_fresh_scf_gipaw_sub_matrix_per_n
     chain_rule: previous_step_record_of_stage_plus_stage_prerequisite_locks
+    submatrix_prerequisites:          # direct; geometry mapping uses only these
+      S2.final: [LOCK-S1, LOCK-S2.k]
+      S3.relax: [LOCK-S2]             # own construction at locked a0, not G_ref
+      S4.n<k>.relax: [LOCK-S2S3]      # per n, own construction
+      S4.n<k>.scf|gipaw|state: [LOCK-S2S3, LOCK-S4.n<k>.relax]   # step records follow chain_rule unenumerated
+      S5.n2n3: [LOCK-S2S3, LOCK-S4-n2n3, LOCK-S2D.k]
+      S5.n4: [LOCK-S2S3, LOCK-S4-n2n3, LOCK-S4, LOCK-S2D.k]
+      S7a.relax: [LOCK-S4, LOCK-S5]
+      S7b.relax: [LOCK-S4, LOCK-S7a]     # n = 4 geometry lives in LOCK-S4
+      dependent_per_point: stage_locks_plus_preceding_relax_record
+    lock_s4_relists_geometries_of: LOCK-S4-n2n3      # n = 2, 3 plus n = 4, for S7 zero-strain
+    lock_s4_n2n3_requires_last_records_of: ["S4.n2.*", "S4.n3.*"]
+    lock_s4_requires_last_records_of: ["S4.n4.*"]
   geometry_entry_fields: [role, supercell_n, geometry_id, run_name]   # sorted by role, run_name, geometry_id
   prerequisites:
     LOCK-S0.A: []
@@ -369,22 +402,22 @@ lock_records:
     LOCK-S1.relax: [LOCK-S0]
     LOCK-S1: [LOCK-S0, LOCK-S1.relax]
     LOCK-S2.ecutwfc: [LOCK-S1]
-    LOCK-S2.dual: [LOCK-S2.ecutwfc]
-    LOCK-S2.convthr: [LOCK-S2.dual]
-    LOCK-S2.k: [LOCK-S2.convthr]
+    LOCK-S2.dual: [LOCK-S1, LOCK-S2.ecutwfc]
+    LOCK-S2.convthr: [LOCK-S1, LOCK-S2.dual]
+    LOCK-S2.k: [LOCK-S1, LOCK-S2.convthr]
     LOCK-S2: [LOCK-S1, LOCK-S2.k]
     LOCK-S3: [LOCK-S2]
     LOCK-S2S3: [LOCK-S2, LOCK-S3]
     LOCK-S2D.ecutwfc: [LOCK-S2S3]       # needs the PyZFS prerequisites
-    LOCK-S2D.dual: [LOCK-S2D.ecutwfc]
-    LOCK-S2D.convthr: [LOCK-S2D.dual]
-    LOCK-S2D.k: [LOCK-S2D.convthr]
+    LOCK-S2D.dual: [LOCK-S2S3, LOCK-S2D.ecutwfc]
+    LOCK-S2D.convthr: [LOCK-S2S3, LOCK-S2D.dual]
+    LOCK-S2D.k: [LOCK-S2S3, LOCK-S2D.convthr]
     LOCK-S4-n2n3: [LOCK-S2S3]
     LOCK-S4: [LOCK-S4-n2n3]
     LOCK-S5: [LOCK-S2S3, LOCK-S4-n2n3, LOCK-S4, LOCK-S2D.k]
     LOCK-S6: [LOCK-S2S3]
     LOCK-S7a: [LOCK-S4, LOCK-S5]
-    LOCK-S7b: [LOCK-S7a]
+    LOCK-S7b: [LOCK-S4, LOCK-S7a]       # n = 4 zero-strain geometry lives in LOCK-S4
 
 canonical_json:
   encoding: utf-8_no_bom
@@ -399,9 +432,9 @@ canonical_json:
   hash: sha256_lowercase_hex_64
   paths: absolute_posix_normalized_no_trailing_slash
   array_order: {runs: by_name, evidence: by_run_name, prerequisites: by_lock_name}
-  matrix_object_fields: [schema_version, protocol_record, protocol_yaml_sha256, stage,
-                         prerequisites, runs]
-  run_object_fields: [name, geometry_id, rendered_inputs, upf_sha256, executables, resources]
+  matrix_object_fields: [schema_version, protocol_record, protocol_yaml_sha256, stage_plan_sha256,
+                         stage, prerequisites, runs]
+  run_object_fields: [name, geometry_id, supercell_n, rendered_inputs, upf_sha256, executables, resources]
   resources_fields: {mpi_ranks: int, omp_threads: int, scratch_dir: str, wall_time_seconds: int}
 
 s7_units:
@@ -464,11 +497,104 @@ tolerances:
     c3v_bond_length_spread_angstrom_max: 0.005   # unstrained runs only
 
 authorization:
-  matrix_sha256_over: canonical_json.matrix_object_fields
-  launch_requires: [review_json_bound_to_matrix_hash, authorization_json_bound_to_matrix_hash,
+  matrix_sha256_over: canonical_json.matrix_object_fields   # now includes stage_plan_sha256, runs[].supercell_n
+  granularity: stage_level            # owner 2026-12-17; document "Stage-level authorization"
+  plan_units:                         # stage token match: equals token or starts with token + "."
+    S0: {stage_tokens: [S0], supercell_n: [0], prerequisites: [], gates: []}
+    S1: {stage_tokens: [S1], supercell_n: [2], prerequisites: [LOCK-S0], gates: []}
+    S2: {stage_tokens: [S2], supercell_n: [2], prerequisites: [LOCK-S1], gates: []}
+    S3: {stage_tokens: [S3], supercell_n: [2], prerequisites: [LOCK-S2], gates: []}
+    S2S3: {stage_tokens: [S2S3], supercell_n: [2], prerequisites: [LOCK-S2, LOCK-S3], gates: []}
+    S2D: {stage_tokens: [S2D], supercell_n: [2], prerequisites: [LOCK-S2S3], gates: [pyzfs_prerequisites]}
+    S4.n2n3: {stage_tokens: [S4.n2, S4.n3], supercell_n: [2, 3], prerequisites: [LOCK-S2S3], gates: []}
+    S4.n4: {stage_tokens: [S4.n4], supercell_n: [4], prerequisites: [LOCK-S2S3, LOCK-S4-n2n3], gates: []}
+    S5.n2n3: {stage_tokens: [S5.n2n3], supercell_n: [2, 3], prerequisites: [LOCK-S2S3, LOCK-S4-n2n3, LOCK-S2D.k], gates: [pyzfs_prerequisites]}
+    S5.n4: {stage_tokens: [S5.n4], supercell_n: [4], prerequisites: [LOCK-S2S3, LOCK-S4-n2n3, LOCK-S4, LOCK-S2D.k], gates: [pyzfs_prerequisites]}
+    S6: {stage_tokens: [S6], supercell_n: not_renderable_until_s6_data_slots, prerequisites: [LOCK-S2S3], gates: []}
+    S7a: {stage_tokens: [S7a], supercell_n: [2, 3], prerequisites: [LOCK-S4, LOCK-S5], gates: [strain_rotation_fixture]}
+    S7b: {stage_tokens: [S7b], supercell_n: [4], prerequisites: [LOCK-S4, LOCK-S7a], gates: [strain_rotation_fixture]}
+  plan_invariant: allowed_prerequisites_are_unit_prerequisites_or_same_unit_step_records
+  gate_entry: {name: string, evidence_sha256: sha256_of_retained_evidence_manifest}   # sorted by name; reverified at launch
+  pristine_supercell_n: 0             # S0 2-atom FCC cell
+  invalidates_all_plans: [protocol_yaml_change]   # amendments; escalations are outside any plan
+  stage_plan:
+    record: QE-04-NV-PILOT-STAGE-PLAN
+    schema_version: 1
+    closed: true
+    fields: [schema_version, record, protocol_record, protocol_yaml_sha256, plan_unit,
+             prerequisites, gates, renderer, executables, upf_sha256, resources, submatrices,
+             max_total_runs]
+    prerequisites: lock_name_lock_sha256_sorted_by_lock_name
+    renderer_fields: [sources, python_version, dependency_freeze_sha256]
+    renderer_sources: repo_files_in_sys_modules_after_entry_point_imports_plus_protocol_yaml_and_species_pins
+    renderer_sources_exclude: [virtualenv_dirs, site_packages]   # covered by dependency_freeze_sha256
+    renderer_source_entry: {path: repo_relative_posix, sha256: sha256_of_file_bytes}   # sorted by path
+    renderer_sources_must_be_committed: true
+    dependency_freeze_sha256: sha256_of_sorted_lf_terminated_pip_freeze_all_output
+    resources_entry: [supercell_n, mpi_ranks, omp_threads, scratch_dir, wall_time_seconds]   # sorted by supercell_n
+    submatrix_entry: [stage, run_names, allowed_prerequisites, record_derived_keys, optional]   # sorted by stage
+    run_names: enumerated_no_patterns
+    allowed_prerequisites: resolved_direct_chain_rule_plus_submatrix_prerequisites
+    record_derived_key_whitelist: [geometry, ecutwfc, ecutrho, conv_thr, k_grid, forc_conv_thr]
+    max_total_runs: owner_integer_at_most_enumerated_run_count
+    ladder_extension_needs_new_plan: true
+    closure_iteration_plan_enumerates: [S2S3.iter<j>.relax, S2S3.iter<j>.joint]
+    repeated_ladder_stage: "S2S3.iter<j>.<original stage>"   # new S2S3 plan; records LOCK-S2S3.iter<j>.<original stage>
+    repeated_s2_steps: [ecutwfc, dual, convthr, k]
+    repeated_ladder_prerequisites:     # geometry from LOCK-S2S3.iter<j>.relax; LOCK-S1 not needed
+      S2S3.iter<j>.S2.ecutwfc: [LOCK-S2S3.iter<j>.relax]
+      S2S3.iter<j>.S2.dual: [LOCK-S2S3.iter<j>.relax, LOCK-S2S3.iter<j>.S2.ecutwfc]
+      S2S3.iter<j>.S2.convthr: [LOCK-S2S3.iter<j>.relax, LOCK-S2S3.iter<j>.S2.dual]
+      S2S3.iter<j>.S2.k: [LOCK-S2S3.iter<j>.relax, LOCK-S2S3.iter<j>.S2.convthr]
+      S2S3.iter<j>.S3.relax: [LOCK-S2S3.iter<j>.S2.k]       # own construction
+    ladder_extension_stage: "<step>.ext<m>"                 # rungs appended by Tier H amendment; new plan; same direct prerequisites as <step>
+    ladder_extension_lock: lock_step_written_only_after_last_extension_no_intermediate_record
+  restart_rule: {submatrix: "<stage>.restart<k>", k: [1, 2], optional_in_plan: true,
+                 requires_preceding_record_verdict: relax_not_converged}
+  dependents_per_predecessor: {after_relax: "<stage>.scf|gipaw|zfs|state",
+                               after_restart_k: "<stage>.restart<k>.scf|gipaw|zfs|state",
+                               restart_dependents_optional: true,
+                               single_relaxation_predecessor_verdict: locked}
+  lock_records_keep_protocol_hash: true   # appending ladder rungs does not invalidate existing lock records
+  authorize_phrase: "AUTHORIZE <plan_unit> <max_total_runs> <first_12_hex_of_stage_plan_sha256>"
+  ledger:
+    file: LEDGER.jsonl                # owner-configured run root; created empty by init-ledger (TTY); launch refuses if missing
+    line_format: canonical_json_entry_bytes_plus_one_lf
+    record: QE-04-NV-PILOT-LEDGER
+    schema_version: 1
+    closed: true
+    launch_start: {schema_version: int, record: str, event: launch_start, seq: int, previous_line_sha256: hash,
+                   stage_plan_sha256: hash, matrix_sha256: hash, prerequisites: lock_name_lock_sha256_sorted,
+                   run_name: str, date: "YYYY-MM-DDTHH:MM:SSZ"}   # fsync before the run starts
+    launch_end: {schema_version: int, record: str, event: launch_end, seq: int, previous_line_sha256: hash,
+                 stage_plan_sha256: hash, matrix_sha256: hash, run_name: str, exit_code: int_negative_signal,
+                 date: "YYYY-MM-DDTHH:MM:SSZ"}
+    first_previous_line_sha256: sha256_of_empty_bytes
+    replay_key: run_name_globally_unique
+    failed_or_interrupted_run: consumed
+    rerun_requires: new_plan_entry_restart_or_extension
+    chain_check: [seq_contiguous, previous_line_hash_correct, no_malformed_line, no_orphan_launch_end,
+                  at_most_one_launch_end_per_launch_start]
+    exclusive_lock: flock_held_from_chain_validation_through_cap_check_to_fsynced_launch_start
+    undetectable: dropped_trailing_lines   # procedural control, not tamper-proof
+    cap_count: launch_start_entries_for_plan_plus_runs_about_to_launch_checked_before_start
+  launch_requires: [review_json_bound_to_stage_plan_hash, authorization_json_bound_to_stage_plan_hash,
+                    matrix_object_names_stage_plan_hash, submatrix_stage_in_plan, run_names_enumerated_in_plan,
+                    supercell_n_allowed_for_unit_and_matches_geometry, resources_equal_plan_entry,
+                    executables_and_upf_equal_plan, renderer_identity_recomputes_equal,
+                    allowed_prerequisites_exist_and_match, plan_gates_reverify, restart_rule,
+                    dependents_per_predecessor, ledger_chain_valid,
+                    non_fixed_inputs_whitelisted_and_equal_record_values,
+                    cap_checked_before_start, per_submatrix_matrix_sha256,
                     explicit_run_names, launch_time_hash_revalidation, interactive_authorize_step]
-  launch_refuses: [hash_mismatch, missing_review, missing_authorization, replayed_run_name,
-                   non_tty_authorize, missing_resource_field]
+  launch_refuses: [gate_evidence_mismatch, dependent_wrong_predecessor, orphan_launch_end, broken_ledger_chain,
+                   hash_mismatch, missing_review, missing_authorization, wrong_authorize_phrase,
+                   plan_or_authorization_for_other_unit, replayed_run_name, non_tty_authorize,
+                   missing_resource_field, resources_differ_from_plan, submatrix_not_in_plan,
+                   run_name_not_enumerated, supercell_n_outside_unit, renderer_hash_mismatch,
+                   uncommitted_renderer_source, missing_or_mismatched_prerequisite,
+                   non_whitelisted_or_mismatched_input, restart_without_relax_not_converged,
+                   run_count_cap_exceeded, missing_ledger]
   tier_m_may_not: [create_authorization, create_review, self_submit, fill_resource_limits]
   resources_required_no_defaults: [mpi_ranks, omp_threads, scratch_dir, wall_time_seconds]
   executable_roles_required_with_path_and_sha256: [pw_x, gipaw_x, projwfc_x, pyzfs_python]   # per run, as needed

@@ -1,0 +1,40 @@
+\chapter{NV$^-$ pilot}
+
+The pilot is a deliberately offline protocol package for diamond NV$^-$
+($^{14}$N). It renders and checks Quantum ESPRESSO inputs, tracks authorization
+in a hash-chained ledger and launches only when explicitly authorized. It is
+the first planned real-data study but is not a corpus.
+
+\section{Modules}
+
+\begin{itemize}
+\item \texttt{qe\_protocol.py}: protocol loader, canonical JSON, hashing,
+geometry builder, \texttt{Protocol}, \texttt{ProtocolError},
+\texttt{ProtocolRefusal}.
+\item \texttt{qe\_nv\_matrix.py}: matrix expansion, stage plans.
+\item \texttt{qe\_nv\_render.py}: S0, defect, state-check, projwfc and GIPAW
+input renderers.
+\item \texttt{qe\_nv\_launch.py}: run directories, manifests, fail-closed
+launcher.
+\item \texttt{qe\_nv\_ledger.py}: hash-chained ledger and authorization.
+\item \texttt{qe\_nv\_locks.py}: lock store, prerequisite graph, UPF pin checks.
+\item \texttt{nv\_spin\_strain.py}: spin-strain frame, strain tensors,
+\texttt{h\_to\_g}, \texttt{g\_to\_h}, slope fits and verdicts.
+\end{itemize}
+Protocol data: \texttt{configs/qe\_nv\_pilot\_protocol.yaml}; governing
+document \texttt{docs/qe04\_nv\_pilot\_tier\_h\_protocol.md}.
+
+\section{Commands}
+
+\texttt{python -m scripts.qe\_nv\_pilot} with subcommands \texttt{build-geometry},
+\texttt{render}, \texttt{dry-run}, \texttt{check}, \texttt{init-ledger},
+\texttt{summarize}, \texttt{authorize} and \texttt{launch}
+(\texttt{--execute} is required for a real launch). See Appendix~A.
+
+\section{Limits}
+
+The package is a closed island: it does not import \texttt{SpinHamRecord},
+\texttt{StructureData}, \texttt{RecordStore} or \texttt{QEBackend}, and no
+parser or record builder exists for its outputs (F1). Its spin-strain
+convention is not connected to the model's rank-4 target (F3). The strain
+series is single-system validation, not training corpus (F7).

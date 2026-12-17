@@ -1,0 +1,32 @@
+\chapter{CLI reference}
+
+\section{spinham-ml}
+
+\begin{tabular}{ll}
+Command & Options \\
+\hline
+predict & --record-json or --record-store (one required), --isotope-config, --device (default auto) \\
+dry-run & --record-json, --record-id, --synthetic-index, --synthetic-seed (default 20261202), \\
+ & --isotope-config, --geometry-only / --prior-assisted, --device (default cpu), \\
+ & --output-dir (required), --calibration-policy, --calibration-stratum, \\
+ & --calibration-corpus-id, --calibration-corpus-fingerprint \\
+calibration-policy & --config \\
+job-store-inspect & --job-store (required), --job-id, --limit (default 100) \\
+job-store-recover & --job-store (required), --limit (default 100) \\
+doctor & --strict, --qe-bin, --gipaw-bin, --orca-bin, --vasp-bin, --pseudo-dir, \\
+ & --qpod-db, --probe-modules, --json-report, --emit-profile-draft \\
+\end{tabular}
+
+\section{Scripts (run from the repository root)}
+
+\begin{itemize}
+\item \texttt{scripts.qe\_nv\_pilot}: \texttt{build-geometry} (--n, --a0, --role,
+--seed, --out, --defect-out), \texttt{render} (--config, --stage, --requests),
+\texttt{init-ledger}, \texttt{summarize}, \texttt{authorize} (each with
+--config), and \texttt{dry-run}, \texttt{check}, \texttt{launch} (--config,
+--stage, --run, --mpi-launcher; \texttt{launch} also --execute).
+\item \texttt{scripts.qe\_species\_smoke}: \texttt{verify-pins},
+\texttt{propose-pin}, \texttt{smoke}.
+\item \texttt{scripts.upf\_intake}: \texttt{stage}, \texttt{verify}.
+\item \texttt{scripts.bootstrap\_dependencies}: dependency audit and install helper.
+\end{itemize}

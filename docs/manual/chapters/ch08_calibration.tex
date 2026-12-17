@@ -1,0 +1,20 @@
+\chapter{Calibration (dormant)}
+
+\textbf{Dormant.} This subsystem is plumbing built ahead of need. It is frozen
+until real labels exist and the Tier H calibration-policy questions are
+answered. Do not treat its outputs as calibrated uncertainty.
+
+\begin{itemize}
+\item \texttt{calibration.py} (artifact version 2): \texttt{NormConformalCalibration},
+\texttt{CalibrationDecision}, \texttt{combine\_calibration\_decisions}.
+\item \texttt{calibration\_policy.py}: \texttt{CalibrationPolicy},
+\texttt{load\_calibration\_policy},
+\texttt{unanswered\_calibration\_questions}; the questionnaire is
+\texttt{configs/calibration\_policy\_questionnaire.yaml}.
+\item \texttt{synthetic\_calibration.py}: synthetic fixtures only.
+\end{itemize}
+
+CLI: \texttt{spinham-ml calibration-policy [--config PATH]} lists unanswered
+questions; \texttt{dry-run} accepts \texttt{--calibration-policy},
+\texttt{--calibration-stratum}, \texttt{--calibration-corpus-id} and
+\texttt{--calibration-corpus-fingerprint}.

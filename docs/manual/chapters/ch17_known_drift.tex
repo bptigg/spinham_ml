@@ -1,0 +1,83 @@
+\chapter{Known drift and roadmap}
+
+Findings from the 2026-12-17 read-only alignment review, ranked by severity.
+The stated goal (course of action) is to stop expanding the generic scaffold
+and focus on the minimum evidence for a real-data Phase-1 claim.
+
+\section{Findings}
+
+\begin{description}
+\item[F1 (high) NV pilot is a closed island.] No \texttt{qe\_nv\_*} module or
+\texttt{nv\_spin\_strain.py} imports \texttt{SpinHamRecord}, \texttt{StructureData},
+\texttt{RecordStore} or \texttt{QEBackend}. There is no NV parser or record
+builder, so an authorized pilot yields manifests, ledgers and slope reports
+the model cannot consume. The package is about four times the size of
+\texttt{models/}. Recommendation: define the NV output contract before more
+launch hardening.
+\item[F2 (high) Schema cannot represent $D_{SS}$.] \texttt{zfs\_D\_matrix}
+is a single tensor with no contribution label, the QE route is $D_{SS}$-only,
+and \texttt{physics.py} forbids presenting $D_{SS}$ as total.
+\texttt{ZFSContributions} is unused by schema, data and training. Needs a Tier H
+decision: a \texttt{zfs\_contribution} field and mask, or a separate target.
+\item[F3 (high) Spin-strain conventions do not connect.] NV-frame couplings
+$h_{41}$ to $h_{16}$ versus rank-4 \texttt{spin\_strain\_M}; no adapter,
+although \texttt{rank4\_to\_voigt} and \texttt{contract\_spin\_strain} exist.
+Frame and cell logic duplicates \texttt{strain\_generator.py} and
+\texttt{physics.py}. One convention-tested bridge is needed.
+\item[F4 (medium) Parallel geometry and QE input stacks.]
+\texttt{build\_nv\_geometry} duplicates \texttt{supercell\_doper.py} and
+\texttt{StructureData}; \texttt{qe\_nv\_render.py} writes inputs separately
+from \texttt{QEBackend}. Consolidate or document the pilot as a study harness.
+\item[F5 (medium) Isotope identity missing from the record.] The pilot needs
+$^{14}$N and inference scales hyperfine by isotope, but \texttt{SpinHamRecord}
+has no mass-number field.
+\item[F6 (medium) Dead configs.] \texttt{configs/phase1\_default.yaml} and
+\texttt{configs/hosts/*.yaml} are not loaded by any code (verified by grep);
+the NV pilot builds its own cell from locked $a_0$.
+\item[F7 (medium) Strain prior and pilot role.] Spin-strain has no
+low-fidelity prior. The NV strain series is single-system validation, not
+corpus; this role is not yet documented.
+\item[F8 (low) Over-built downstream plumbing.] Active learning (about 1150
+lines), calibration (about 1400) and the job-store CLI exceed present need;
+frozen and dormant until the calibration and corpus gates.
+\item[F9 (low) Open-database ingestion un-sequenced.] QPOD, ADAQ and
+JARVIS-EFG ingestion could seed priors or pretraining while DFT gates stay
+closed, subject to a Tier H data-rights decision.
+\item[F10 (low) NV package is not a backend.] It sits in \texttt{dft\_backends}
+but implements no \texttt{BaseDFTBackend}; a \texttt{spinham\_ml/pilots/nv/}
+subpackage would make the boundary explicit.
+\end{description}
+
+\section{Corrections to the module inventory}
+
+\begin{itemize}
+\item The inventory said no test imports \texttt{qe.py}, \texttt{resolver.py},
+\texttt{registry.py}, \texttt{vasp.py} or \texttt{fusion.py}. In fact
+\texttt{test\_dft\_backend\_contracts.py} and \texttt{test\_dft\_backends.py}
+use \texttt{QEBackend}, \texttt{VASPBackend}, \texttt{resolve\_executable} and the
+registry, and \texttt{test\_equivariance.py} exercises the fusion module. Only
+\texttt{run\_records.py}, \texttt{strain\_generator.py} and
+\texttt{supercell\_doper.py} have no test referencing them by name.
+\item The inventory listed \texttt{dry-run} options without the
+\texttt{--isotope-config}, \texttt{--geometry-only} and
+\texttt{--prior-assisted} options, and did not give defaults: \texttt{predict}
+defaults \texttt{--device} to \texttt{auto}, \texttt{dry-run} to \texttt{cpu}.
+\item The inventory said \texttt{job-store-*} take only \texttt{--job-id} and
+\texttt{--limit}; a required \texttt{--job-store} path is also parsed
+(\texttt{cli.py}, near line 295). \texttt{calibration-policy} takes
+\texttt{--config}.
+\item The inventory's \texttt{resolver.py} summary omitted the classes
+\texttt{BackendNotFoundError}, \texttt{ResolvedExecutable} and
+\texttt{BackendProfile}.
+\end{itemize}
+All other checked items (version constants, CI matrix, script subcommands,
+\texttt{QEBackend.parse\_outputs} raising, record fields, units) matched the code.
+
+\section{Roadmap}
+
+The current queue (\texttt{docs/next\_steps.md}) is: Tier H decisions on UPF
+scope and pins; the offline NV pilot package; then, behind gates, real QE
+parsing, an approved paired corpus with immutable splits, real-data training,
+independent calibration and a reviewed release. Recommended near-term actions
+from the review: define the NV-to-record contract (F1, F2, F3, F5), mark
+dormant subsystems (F8), and resolve the placeholder configs (F6).

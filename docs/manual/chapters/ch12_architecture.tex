@@ -1,0 +1,34 @@
+\chapter{Architecture}
+
+Package layout under \texttt{spinham\_ml/}:
+\begin{itemize}
+\item top level: \texttt{schema.py}, \texttt{physics.py},
+\texttt{compatibility.py}, \texttt{cli.py};
+\item \texttt{data/}: records to graphs, datasets, storage, structure
+generation, ingestion, synthetic corpus;
+\item \texttt{models/}, \texttt{training/}: model and training;
+\item \texttt{inference/}: prediction, calibration and active learning;
+\item \texttt{export/}: downstream value contracts;
+\item \texttt{dft\_backends/}: offline DFT planning, parsing contracts and the
+NV pilot package;
+\item \texttt{resources/}: packaged YAML.
+\end{itemize}
+
+\section{Data flow}
+
+\begin{verbatim}
+DFT output / open DB -> SpinHamRecord -> RecordStore -> SpinHamDataset
+  -> graph -> SpinHamPredictor -> checkpoint ensemble
+  -> InferencePredictor -> artifact -> MolSpin / PyCCE / QuTiP values
+\end{verbatim}
+The first arrow from real DFT output is not implemented for QE (parsing is
+blocked) and the NV pilot does not feed it (Chapter~17).
+
+\section{Subsystem classes}
+
+Model-forward core: schema, physics, graph, dataset, storage, models,
+training, inference, open-database ingestion. Downstream plumbing: export.
+Plumbing ahead of need (dormant): calibration, active learning. Test
+plumbing: synthetic corpus. Offline DFT plumbing: generic backends and the NV
+pilot. Operations plumbing: UPF and species scripts. Dead or placeholder:
+\texttt{configs/phase1\_default.yaml}, \texttt{configs/hosts/*.yaml}.

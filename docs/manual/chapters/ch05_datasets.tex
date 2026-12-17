@@ -1,0 +1,47 @@
+\chapter{Building datasets}
+
+\section{Storage and splits}
+
+\texttt{RecordStore} (\texttt{spinham\_ml/data/storage.py}) is an atomic,
+versioned multi-record HDF5 store with methods \texttt{append},
+\texttt{extend}, \texttt{record\_ids}, \texttt{get}, \texttt{get\_group\_id},
+\texttt{query} and \texttt{create\_split\_manifest}. \texttt{SplitManifest}
+(\texttt{save}, \texttt{load}, \texttt{to\_dict}, \texttt{from\_dict}) holds
+leakage-safe train, validation and test splits.
+
+\section{Graphs and datasets}
+
+\texttt{build\_graph} (\texttt{graph\_builder.py}) builds periodic and cluster
+radius graphs with image-aware edge shifts from a \texttt{GraphConfig}.
+\texttt{SpinHamDataset}, \texttt{record\_to\_tensors} and
+\texttt{collate\_records} (\texttt{dataset.py}) produce variable-atom batches
+with dense availability masks and versioned caches.
+
+\section{Structure generation}
+
+\begin{itemize}
+\item \texttt{supercell\_doper.py}: \texttt{DefectRecipe},
+\texttt{DefectComplexRecipe}, \texttt{enumerate\_defect\_structures},
+\texttt{nearby\_dopant\_recipe}.
+\item \texttt{strain\_generator.py}: \texttt{generate\_voigt\_strains}
+(six-mode Voigt strains).
+\item \texttt{phase2\_hooks.py}: provider interfaces only
+(\texttt{DeNovoComplexGenerator}, \texttt{AIMDRattler}) and
+\texttt{RecipeComplexGenerator}, which adapts existing recipes and produces
+structures, not labels.
+\end{itemize}
+
+\section{Open-database ingestion}
+
+\texttt{open\_db\_ingestors.py}: \texttt{ingest\_qpod}, \texttt{ingest\_adaq},
+\texttt{ingest\_jarvis\_efg}, \texttt{ingest\_materials\_project},
+\texttt{normalize\_open\_db\_record(s)}. Ingestion is offline-first, records
+provenance and source units, supports partial atom masks and detects
+duplicates. It is the only path from external real data to
+\texttt{SpinHamRecord}, but it is not in the current work queue (F9).
+
+\section{Synthetic corpus}
+
+\texttt{generate\_synthetic\_corpus(seed)} with default seed 20261202
+(\texttt{DEFAULT\_SYNTHETIC\_SEED}) and \texttt{write\_synthetic\_manifest}.
+It proves control flow only; its values are not scientific data.

@@ -1,0 +1,20 @@
+\chapter{Governance}
+
+Work is divided into tiers.
+\begin{itemize}
+\item Tier H: scientific decisions (owner). Defines scope, protocols and
+what counts as evidence.
+\item Tier M: implementation of accepted decisions.
+\item Tier R: independent review of evidence. Tier R must not approve its own
+implementation. Under the 2026-12-17 reviewer-independence policy, a
+reviewer is independent when its model differs from the author's model,
+including a different tier of the same family; identical model ids are not
+independent.
+\end{itemize}
+
+Before a new task, read \texttt{HANDOFFS.md} and honor its tier, completed
+work, blockers, scientific assumptions and recommended next task. Append a new
+handoff after completing a task package. \texttt{HANDOFFS\_OLD.md} preserves
+history. \texttt{.claude/HANDOFF.md} is the session handoff written at the end
+of a Claude session. Production work is fail-closed until each scientific
+gate closes (see \texttt{docs/course\_of\_action.md}).

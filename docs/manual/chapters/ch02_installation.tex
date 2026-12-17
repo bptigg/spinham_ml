@@ -1,0 +1,28 @@
+\chapter{Installation}
+
+The package requires Python 3.10 or newer. Base dependencies are
+\texttt{h5py}, \texttt{numpy} and \texttt{PyYAML}.
+
+\begin{verbatim}
+python -m pip install .            # base
+python -m pip install ".[dev]"     # build, pytest, ruff
+python -m pip install ".[dev,ml]"  # adds e3nn, torch, torch-geometric
+python -m pip install ".[dft]"     # adds ase, pymatgen
+\end{verbatim}
+
+The \texttt{ml} extra is required for the model, training, inference and dry-run
+code. Package data are the files \texttt{spinham\_ml/resources/*.yaml}
+(\texttt{dft\_backends.yaml}, \texttt{isotopes.yaml}).
+
+The only installed console script is \texttt{spinham-ml}
+(\texttt{spinham\_ml.cli:main}). The four scripts in \texttt{scripts/} are run
+as modules from the repository root, for example
+\texttt{python -m scripts.qe\_nv\_pilot}.
+
+\section{Dependency audit}
+
+\texttt{spinham-ml doctor} runs a read-only audit of external dependencies
+(QE, GIPAW, ORCA, VASP executables, pseudopotential directory, QPOD database).
+Options are listed in Appendix~A. \texttt{scripts/bootstrap\_dependencies.py}
+is a dependency audit and install helper. External DFT codes are never
+installed or run by the package itself.

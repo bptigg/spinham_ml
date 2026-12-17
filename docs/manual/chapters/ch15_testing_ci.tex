@@ -1,0 +1,40 @@
+\chapter{Testing and CI}
+
+\section{Markers}
+
+\texttt{unit} (no network, DFT, GPU or service), \texttt{model},
+\texttt{integration}, \texttt{synthetic\_plumbing}, \texttt{live} (opt-in; not a
+required CI check).
+
+\section{CI workflow}
+
+\texttt{.github/workflows/ci.yml} runs on push and pull request:
+\begin{itemize}
+\item \texttt{unit}: Python 3.10 and 3.14, \texttt{pytest -m unit}.
+\item \texttt{model}: Python 3.10 and 3.14, \texttt{.[dev,ml]}, \texttt{pytest -m model}.
+\item \texttt{integration}: Python 3.14; \texttt{integration} then
+\texttt{synthetic\_plumbing}.
+\item \texttt{package}: Python 3.12; build, clean-venv install of wheel and
+sdist, load \texttt{isotopes.yaml}, \texttt{ruff check .},
+\texttt{compileall spinham\_ml}, upload \texttt{dist/*}.
+\end{itemize}
+A second workflow, \texttt{manual.yml}, builds this manual.
+
+\section{Test map}
+
+Test files are in \texttt{tests/} and are named for the module they cover:
+active\_learning, bootstrap\_dependencies, calibration, compatibility, dataset,
+dft\_backend\_contracts, dft\_backends, dry\_run, equivariance, graph\_builder,
+inference, losses, molspin\_adapter, open\_ingestors, phase2\_hooks, physics,
+qe\_nv\_launch (62 test functions), qe\_nv\_matrix (53), qe\_nv\_pilot (34),
+qe\_species\_smoke, schema, spin\_dynamics, storage, synthetic\_calibration,
+synthetic\_corpus, tensor\_heads, training\_smoke, upf\_intake.
+
+Coverage of backends is mostly through \texttt{test\_dft\_backends.py} and
+\texttt{test\_dft\_backend\_contracts.py}, which exercise \texttt{QEBackend},
+\texttt{VASPBackend}, the registry and \texttt{resolve\_executable}. Fusion is
+exercised in \texttt{test\_equivariance.py}. No test mentions
+\texttt{run\_records.py}, \texttt{strain\_generator.py} or
+\texttt{supercell\_doper.py} by name (indirect coverage not checked).
+The last recorded full local run was 301 passed, 3 warnings
+(\texttt{docs/course\_of\_action.md}); this was not re-run for this manual.

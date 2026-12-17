@@ -1,0 +1,58 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+
+\title{spinham\_ml Manual}
+\author{spinham\_ml contributors}
+\date{Draft for package version 0.1.0 (repository commit 8e3d632, 2026-12-17)}
+
+\begin{document}
+\maketitle
+
+\chapter*{Status}
+
+\textbf{Offline software gate passed; scientific Phase 1 not complete.}
+
+The offline software path is implemented and tested. The scientific Phase-1
+model, the real paired corpus, calibration on real labels, and production DFT
+gates are not complete. No tensor accuracy claim is made anywhere in this
+manual. Chapters 8 (Calibration) and 9 (Active learning) describe dormant
+subsystems that are frozen until the scientific gates open.
+
+This manual is generated from \texttt{docs/manual/} sources. The Markdown
+rendering is \texttt{docs/MANUAL.md}. Statements were spot-checked against the
+code at the commit above; where the older module inventory was wrong the
+correction is noted in the text.
+
+\tableofcontents
+
+\part{User manual}
+\input{chapters/ch01_introduction}
+\input{chapters/ch02_installation}
+\input{chapters/ch03_data_model}
+\input{chapters/ch04_physics}
+\input{chapters/ch05_datasets}
+\input{chapters/ch06_training}
+\input{chapters/ch07_prediction}
+\input{chapters/ch08_calibration}
+\input{chapters/ch09_active_learning}
+\input{chapters/ch10_dft_workflows}
+\input{chapters/ch11_nv_pilot}
+
+\part{Developer manual}
+\input{chapters/ch12_architecture}
+\input{chapters/ch13_module_reference}
+\input{chapters/ch14_governance}
+\input{chapters/ch15_testing_ci}
+\input{chapters/ch16_extending}
+\input{chapters/ch17_known_drift}
+
+\appendix
+\input{chapters/app_a_cli}
+\input{chapters/app_b_config}
+\input{chapters/app_c_units}
+\input{chapters/app_d_glossary}
+\input{chapters/app_e_precedence}
+
+\end{document}

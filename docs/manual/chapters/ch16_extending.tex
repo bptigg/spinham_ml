@@ -1,0 +1,29 @@
+\chapter{Extending}
+
+\section{New DFT backend}
+
+Subclass \texttt{BaseDFTBackend}, implement \texttt{capability},
+\texttt{prepare\_calculation} and \texttt{parse\_outputs}, register it in
+\texttt{DFTBackendRegistry}, and add a profile in
+\texttt{resources/dft\_backends.yaml}. A parser must be conditioned on a
+fixture manifest and fail closed. Parsing real outputs requires Tier H/Tier R
+acceptance of retained evidence.
+
+\section{New open database}
+
+Add an ingestor to \texttt{open\_db\_ingestors.py} that builds a
+\texttt{RawOpenDBRecord} and calls \texttt{normalize\_open\_db\_record}, with
+explicit source units and provenance. Obtain a Tier H data-rights decision
+first.
+
+\section{Schema changes}
+
+Change \texttt{SCHEMA\_VERSION}, update \texttt{ARRAY\_UNITS}, and keep exact-version
+loaders consistent. Pending changes (a ZFS contribution label, isotope
+identity) need a Tier H decision (Chapter~17).
+
+\section{Conventions}
+
+Code style is enforced by \texttt{ruff} (line length 88, target py310). Keep
+new work offline, deterministic and fail-closed, and append a handoff entry to
+\texttt{HANDOFFS.md}.

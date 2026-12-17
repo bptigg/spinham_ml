@@ -1,0 +1,30 @@
+\chapter{Physics conventions}
+
+All primitives live in \texttt{spinham\_ml/physics.py} and are source
+independent.
+
+\begin{itemize}
+\item Units: ZFS and hyperfine in MHz, EFG in V/m$^2$, spin-strain in
+MHz per strain, lengths in angstrom. See Appendix~C.
+\item ZFS: \texttt{symmetrize\_traceless}, \texttt{transform\_cartesian\_zfs},
+\texttt{combine\_zfs\_tensors}, \texttt{zfs\_to\_scalars}. The
+\texttt{ZFSContributions} class tracks contributions, and the code refuses to
+present a spin--spin-only ($D_{SS}$) tensor as a total ZFS.
+\item Hyperfine and EFG: isotope scaling
+(\texttt{scale\_hyperfine\_for\_isotope}, \texttt{scale\_hyperfine\_by\_g},
+\texttt{efg\_to\_isotope\_scalars}, \texttt{quadrupole\_scalar\_mhz}) using
+\texttt{resources/isotopes.yaml} (\texttt{load\_isotopes},
+\texttt{lookup\_isotope}).
+\item Voigt and rank-4: \texttt{tensor\_to\_voigt},
+\texttt{strain\_to\_engineering\_voigt}, \texttt{voigt\_to\_tensor},
+\texttt{engineering\_voigt\_to\_strain}, \texttt{rank4\_to\_voigt},
+\texttt{voigt\_to\_rank4}, \texttt{contract\_spin\_strain}.
+\item MolSpin conversion: \texttt{zfs\_to\_molspin\_tensor},
+\texttt{hyperfine\_to\_molspin\_tensor}, \texttt{efg\_to\_molspin\_tensor},
+\texttt{mhz\_to\_rad\_per\_ns}.
+\item Backend converters: \texttt{vasp\_*} and \texttt{orca\_*} functions.
+\end{itemize}
+
+Invalid physics raises \texttt{PhysicsValidationError}. The NV pilot uses a
+different spin-strain convention (NV-frame couplings $h_{41}$ to $h_{16}$)
+that is not yet bridged to the rank-4 tensor; see Chapter~17, F3.

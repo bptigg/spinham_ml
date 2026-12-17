@@ -1,0 +1,44 @@
+\chapter{Data model}
+
+The canonical record is the dataclass \texttt{SpinHamRecord} in
+\texttt{spinham\_ml/schema.py} (\texttt{SCHEMA\_VERSION = 2}).
+
+\section{Record contents}
+
+\begin{itemize}
+\item Structure: positions, cell, species, \texttt{defect\_center}.
+\item Targets: \texttt{zfs\_D\_matrix}, \texttt{hyperfine\_elec},
+\texttt{hyperfine\_eigenvalues}, \texttt{efg\_V\_matrix},
+\texttt{spin\_strain\_M}.
+\item Low-fidelity priors: \texttt{zfs\_D\_matrix\_low},
+\texttt{hyperfine\_elec\_low}, \texttt{efg\_V\_matrix\_low},
+\texttt{magmoms\_low}.
+\item Availability masks (for example \texttt{mask\_zfs}), including per-atom
+masks.
+\item Explicit array units (\texttt{ARRAY\_UNITS}) and provenance
+(\texttt{Source}, \texttt{Fidelity}).
+\end{itemize}
+
+\texttt{Source} values include vasp, orca, qe, qpod, adaq and jarvis\_efg.
+\texttt{Fidelity} is \texttt{low} or \texttt{high}. Record identifiers are
+deterministic (\texttt{make\_record\_id}).
+
+\section{Operations}
+
+\texttt{to\_numpy\_dict}, \texttt{from\_numpy\_dict}, \texttt{equivalent},
+\texttt{to\_hdf5} and \texttt{from\_hdf5} (atomic round trips). Validation
+errors raise \texttt{SchemaValidationError}.
+
+\section{Known limitations}
+
+The record has a single \texttt{zfs\_D\_matrix} with no label saying whether it
+is a total ZFS or a spin--spin-only contribution, and it has no isotope
+(mass-number) field. See Chapter~17, findings F2 and F5.
+
+\section{Versioning}
+
+Version constants: schema 2, storage 1 (\texttt{STORAGE\_VERSION}), dataset
+cache 1 (\texttt{CACHE\_VERSION}), checkpoint 1 (\texttt{CHECKPOINT\_VERSION}),
+prediction artifact 1 (\texttt{PREDICTION\_ARTIFACT\_VERSION}), calibration
+artifact 2 (\texttt{CALIBRATION\_ARTIFACT\_VERSION}). Loaders use exact-version
+checks (\texttt{spinham\_ml/compatibility.py}).

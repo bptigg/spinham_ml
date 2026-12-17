@@ -1,0 +1,47 @@
+name: Manual
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/manual/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  markdown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+      - name: Convert LaTeX to Markdown
+        run: pandoc docs/manual/main.tex -f latex -t gfm --wrap=none -o docs/MANUAL.md
+      - name: Commit MANUAL.md if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/MANUAL.md
+          if git diff --cached --quiet; then
+            echo "docs/MANUAL.md unchanged"
+          else
+            git commit -m "docs: regenerate MANUAL.md [skip ci]"
+            git push
+          fi
+
+  pdf:
+    runs-on: ubuntu-latest
+    container: texlive/texlive:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build PDF
+        working-directory: docs/manual
+        run: latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manual-pdf
+          path: docs/manual/main.pdf

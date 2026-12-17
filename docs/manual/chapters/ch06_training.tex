@@ -1,0 +1,32 @@
+\chapter{Training}
+
+\section{Model}
+
+\begin{itemize}
+\item \texttt{embeddings.py}: \texttt{AtomEmbedding}, \texttt{atomic\_descriptors}
+(host-agnostic continuous atom descriptors).
+\item \texttt{backbone.py}: \texttt{EquivariantBackbone},
+\texttt{EquivariantInteraction} (O(3)-equivariant message passing, built on
+e3nn).
+\item \texttt{fusion.py}: \texttt{MultiFidelityFusion} (low-fidelity prior
+projection).
+\item \texttt{tensor\_heads.py}: \texttt{TensorHeads}, \texttt{TensorConversion}
+(constrained tensor outputs; four heads).
+\item \texttt{predictor\_model.py}: \texttt{SpinHamPredictor},
+\texttt{PredictorModelConfig}.
+\end{itemize}
+
+\section{Training loop}
+
+\texttt{spinham\_ml/training/}: masked, record-balanced multi-task loss
+(\texttt{MultiTaskLoss}, \texttt{TargetScales}, \texttt{TARGET\_SPECS}) with
+train-only target normalization; physical metrics
+(\texttt{compute\_physical\_metrics}, \texttt{compute\_ensemble\_metrics});
+\texttt{SpinHamTrainer} with \texttt{TrainingConfig} and deterministic
+\texttt{CurriculumStage} schedules; \texttt{train\_checkpoint\_ensemble} for
+independent-seed ensembles; \texttt{seed\_everything}.
+
+\section{Status}
+
+Training has only been run on the synthetic corpus. No real-data Stage
+1A/1B/1C ensemble exists. Training needs the \texttt{ml} extra.

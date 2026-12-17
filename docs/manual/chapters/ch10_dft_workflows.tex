@@ -1,0 +1,35 @@
+\chapter{DFT workflows (offline)}
+
+No backend in this package executes DFT. Backends prepare calculations and
+parse fixture-conditioned outputs only.
+
+\section{Backends}
+
+\begin{itemize}
+\item \texttt{base.py}: \texttt{BaseDFTBackend} (\texttt{capability},
+\texttt{prepare\_calculation}, \texttt{parse\_outputs}), \texttt{StructureData},
+\texttt{BackendCapability}, \texttt{ParserFixtureManifest},
+\texttt{classify\_zfs\_request}, error classes \texttt{DFTBackendError},
+\texttt{DFTConfigError}, \texttt{DFTParseError}.
+\item \texttt{qe.py}: \texttt{QEBackend} (request planning only). Its
+\texttt{parse\_outputs} always raises \texttt{DFTParseError}: QE parsing is
+blocked until retained real outputs and independent expected tensors are
+accepted.
+\item \texttt{orca.py}: \texttt{ORCABackend}, \texttt{carve\_cluster}; EFG only.
+\item \texttt{vasp.py}: \texttt{VASPBackend}; deferred.
+\item \texttt{registry.py}, \texttt{resolver.py} (fail-closed
+\texttt{resolve\_executable}, profile loading), \texttt{run\_records.py}
+(GIPAW log inspection).
+\end{itemize}
+
+\section{Pseudopotential tooling}
+
+\texttt{scripts/upf\_intake.py} (\texttt{stage}, \texttt{verify}) quarantines,
+hashes and checks user-supplied UPFs; \texttt{scripts/qe\_species\_smoke.py}
+(\texttt{verify-pins}, \texttt{propose-pin}, \texttt{smoke}) manages the pinned
+eight-species pilot set (C, N, B, O, Mg, Si, P, H). Hydrogen failed its smoke
+test (NaN Fermi contact) and is blocked for GIPAW targets pending a Tier H
+ruling.
+
+Production use is fail-closed: unpinned or drifted pseudopotentials, missing
+isotope bindings and the default hyperfine g-factor 1.0 are rejected.

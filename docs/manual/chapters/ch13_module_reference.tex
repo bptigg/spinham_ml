@@ -1,0 +1,37 @@
+\chapter{Module reference}
+
+Public names per module (verified against \texttt{def}/\texttt{class}
+statements; see Chapter~17 for corrections to the earlier inventory).
+
+\begin{tabular}{ll}
+Module & Main public names \\
+\hline
+schema & SpinHamRecord, Source, Fidelity, make\_record\_id \\
+physics & isotope, tensor, Voigt, MolSpin and backend converters \\
+compatibility & version\_error, require\_exact\_version \\
+data.dataset & SpinHamDataset, record\_to\_tensors, collate\_records \\
+data.graph\_builder & GraphConfig, AtomicGraph, build\_graph \\
+data.storage & RecordStore, SplitManifest \\
+data.open\_db\_ingestors & ingest\_qpod, ingest\_adaq, ingest\_jarvis\_efg \\
+data.supercell\_doper & DefectRecipe, enumerate\_defect\_structures \\
+data.strain\_generator & StrainedStructure, generate\_voigt\_strains \\
+data.phase2\_hooks & DeNovoComplexGenerator, AIMDRattler, RecipeComplexGenerator \\
+data.synthetic\_corpus & generate\_synthetic\_corpus, write\_synthetic\_manifest \\
+models & AtomEmbedding, EquivariantBackbone, MultiFidelityFusion, \\
+ & TensorHeads, SpinHamPredictor \\
+training & MultiTaskLoss, SpinHamTrainer, train\_checkpoint\_ensemble \\
+inference.predictor & InferencePredictor, load\_inference\_predictor \\
+inference.dry\_run & run\_dry\_run, dry\_run\_model\_fingerprint \\
+inference.calibration* & dormant, see Chapter 8 \\
+inference.active\_learning & dormant, see Chapter 9 \\
+export & build\_molspin\_input, build\_pycce\_values, build\_qutip\_values \\
+dft\_backends.base & BaseDFTBackend, StructureData, errors \\
+dft\_backends.qe / orca / vasp & QEBackend, ORCABackend, VASPBackend \\
+dft\_backends.resolver & resolve\_executable, load\_backend\_profiles \\
+dft\_backends.qe\_nv\_* & NV pilot package, see Chapter 11 \\
+\end{tabular}
+
+Version constants are listed in Chapter~3. \texttt{\_\_version\_\_} is
+\texttt{0.1.0}. The directories \texttt{build/}, \texttt{dist/} and
+\texttt{spinham\_ml.egg-info/} are generated and stale (\texttt{build/lib} lacks
+the \texttt{qe\_nv\_*} modules); do not read them as source.

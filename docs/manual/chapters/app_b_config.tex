@@ -1,0 +1,20 @@
+\chapter{Configuration reference}
+
+\begin{tabular}{ll}
+File & Role \\
+\hline
+spinham\_ml/resources/isotopes.yaml & isotope data used by physics and inference \\
+spinham\_ml/resources/dft\_backends.yaml & packaged backend profile data \\
+configs/dft\_backends.yaml & backend profile configuration \\
+configs/isotopes.yaml & isotope configuration \\
+configs/qe\_species\_pins.yaml & pinned UPF files and hashes \\
+configs/qe\_smoke\_cases/ & species smoke cases \\
+configs/qe\_nv\_pilot\_protocol.yaml & NV pilot protocol (locked values) \\
+configs/calibration\_policy\_questionnaire.yaml & dormant calibration policy \\
+configs/phase1\_default.yaml & placeholder, not loaded by code \\
+configs/hosts/*.yaml & placeholder, not loaded by code \\
+\end{tabular}
+
+The \texttt{doctor} command can emit a draft backend profile
+(\texttt{--emit-profile-draft}). Profiles require exact UPF filename, source,
+hash, isotope binding and intake provenance.

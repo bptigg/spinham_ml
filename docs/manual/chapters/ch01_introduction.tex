@@ -1,0 +1,43 @@
+\chapter{Introduction}
+
+\texttt{spinham\_ml} is an in-progress Python package for predicting
+hybrid-DFT-quality solid-state defect spin-Hamiltonian quantities from atomic
+structures and optional low-fidelity DFT priors.
+
+\section{Targets}
+
+The package works with four tensor targets:
+\begin{itemize}
+\item zero-field splitting (ZFS) tensor $D$, in MHz;
+\item per-atom hyperfine tensor $A$, in MHz;
+\item electric field gradient (EFG) tensor $V$, in V/m$^2$;
+\item spin-strain tensor $M$ (rank 4), in MHz per unit strain.
+\end{itemize}
+Low-fidelity priors are accepted only for ZFS, hyperfine and EFG. Spin-strain
+has no low-fidelity prior.
+
+\section{Current status}
+
+\begin{itemize}
+\item The offline software gate passed at an independently reviewed
+checkpoint; hosted CI passed on 2026-12-03.
+\item Scientific Phase 1 is not complete. The intended sequence is scientific
+decisions, real parser evidence and a reviewed pilot, an approved real paired
+corpus with immutable splits, a real-data Stage 1A/1B/1C ensemble,
+independent calibration on frozen labels, then a reviewed release.
+\item A retained QE 7.6 / GIPAW 7.6 smoke run demonstrates non-production
+executable interchange for one C/N case only. It does not validate tensor
+accuracy, convergence, UPF-set quality or a production route.
+\item Training so far uses a seeded synthetic corpus only. Its values are
+never scientific calibration data.
+\item The first planned pilot is diamond NV$^-$ ($^{14}$N, $S=1$) with
+hyperfine, EFG, spin--spin ZFS ($D_{SS}$) and spin-strain requests using
+Quantum ESPRESSO, GIPAW and PyZFS with PBE. See Chapter~11.
+\end{itemize}
+
+\section{How to read this manual}
+
+Part I is for users of the package. Part II is for developers and reviewers.
+Chapters~8 and~9 are marked dormant. Chapter~17 lists known drift between the
+code and the project goals. The authoritative project state is in
+\texttt{HANDOFFS.md}; see Appendix~E for document precedence.

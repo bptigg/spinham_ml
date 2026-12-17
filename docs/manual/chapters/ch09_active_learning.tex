@@ -1,0 +1,15 @@
+\chapter{Active learning (dormant)}
+
+\textbf{Dormant.} Frozen until the calibration and corpus gates open (finding F8).
+
+\texttt{ActiveLearningOrchestrator} (\texttt{inference/active\_learning.py},
+about 1150 lines) provides an offline-only SQLite job lifecycle
+(\texttt{JobState}, \texttt{RetryPolicy}, \texttt{OfflineJob}). Callers supply
+simulated decisions and executors; it does not compute calibrated
+uncertainties and never authorizes real submissions. It validates synthetic
+high-fidelity target records before appending them to a \texttt{RecordStore}
+and permits fine-tuning only after a new append.
+
+CLI: \texttt{spinham-ml job-store-inspect [--job-id ID] [--limit N]} and
+\texttt{spinham-ml job-store-recover [--limit N]}, both with a required
+\texttt{--job-store} path.

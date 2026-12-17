@@ -1,0 +1,32 @@
+\chapter{Prediction and export}
+
+\section{Inference}
+
+\texttt{InferencePredictor} (alias \texttt{SpinHamInference}) in
+\texttt{spinham\_ml/inference/predictor.py} loads a strict checkpoint bundle
+(\texttt{from\_checkpoints}, \texttt{load\_inference\_predictor}), predicts
+(\texttt{predict}), applies isotope scaling to hyperfine values and reports
+uncalibrated ensemble variance. Artifacts are written as JSON or HDF5
+(\texttt{save\_prediction\_artifact}, \texttt{validate\_prediction\_artifact}).
+
+Command line:
+\begin{verbatim}
+spinham-ml predict --record-json rec.json --isotope-config iso.yaml
+spinham-ml dry-run --synthetic-index 0 --output-dir out/
+\end{verbatim}
+\texttt{dry-run} (\texttt{inference/dry\_run.py}) runs the end-to-end software
+path on a record or a synthetic record, with \texttt{--geometry-only} or
+\texttt{--prior-assisted} prior handling. Prediction variances are
+\emph{uncalibrated}.
+
+\section{Export}
+
+\begin{itemize}
+\item \texttt{export/molspin\_adapter.py}: \texttt{build\_molspin\_input},
+\texttt{write\_molspin\_input}; MolSpin-compatible value export.
+\item \texttt{export/spin\_dynamics.py}: versioned PyCCE and QuTiP value
+contracts (\texttt{build\_pycce\_values}, \texttt{build\_qutip\_values},
+\texttt{spin\_dynamics\_capability\_report},
+\texttt{write\_spin\_dynamics\_values}).
+\end{itemize}
+These are value contracts; no downstream simulation is run by this package.

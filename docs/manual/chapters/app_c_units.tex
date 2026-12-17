@@ -1,0 +1,16 @@
+\chapter{Units and constants}
+
+\begin{tabular}{ll}
+Quantity & Unit \\
+\hline
+positions, cell, defect\_center & angstrom \\
+magmoms\_low & Bohr magneton \\
+zfs\_D\_matrix (and \_low) & MHz \\
+hyperfine\_elec, hyperfine\_eigenvalues (and \_low) & MHz \\
+efg\_V\_matrix (and \_low) & V/m$^2$ \\
+spin\_strain\_M & MHz per strain \\
+\end{tabular}
+
+Conversion helpers, including MHz to rad/ns and VASP/ORCA unit converters, are
+in \texttt{spinham\_ml/physics.py}. Strain Voigt conversion distinguishes
+tensor and engineering shear components.

@@ -857,3 +857,65 @@ every relax-then-use split now has a named sub-matrix and step record
 aligned (`wall_time_seconds`; executable roles with path and hash listed
 separately); decimal-string regex no longer accepts `-0`; empty `locked_values`
 allowed for restart/relax step records.
+
+### Tier R round 7 (2026-12-17): confirmation of the round-6 fixes
+
+- **Reviewer:** Tier R, read-only, Claude-class model (Opus 5.5), acting on
+  explicit owner permission. The handoff asked for a GPT- or Gemini-class
+  reviewer; the author model of revision 4 was not recorded, so independence
+  from the Tier H author is **not established**. Scope: only the six round-6
+  fixes and any doc/YAML conflict they touch. No DFT, network, or code change.
+  This review edits nothing except this record and the handoff.
+- **Verdict:** **accept with required changes** (small and mechanical; no
+  scientific content is reopened). Do not set
+  `tier_h_accepted_offline_render` until R7-1 and R7-2 are applied.
+
+| Round-6 fix | Result |
+| --- | --- |
+| Evidence-only report for `.relax` | Resolved for `.relax`, `.restart`, `.scf` (doc and YAML `report_kinds` agree). See R7-3 for the other non-ladder boundaries. |
+| Tag grammar and run-to-geometry mapping | **Partial** (R7-1). |
+| S1 prerequisite | Resolved: `S1.state` needs `LOCK-S0` and `LOCK-S1.relax`; YAML `LOCK-S1.relax: [LOCK-S0]`, `LOCK-S1: [LOCK-S0, LOCK-S1.relax]` match the threshold-bootstrap text. |
+| `S2D` chain | **Partial** (R7-2). |
+| `projwfc_x` as an executable | Resolved: doc `executables.projwfc_x`, matrix roles, YAML `state_check.projwfc_input.executable_role` and `authorization.executable_roles_required_with_path_and_sha256` agree. Stale wording only: the round-4 disposition table still says "`projwfc_x_path` resource" (R7-4). |
+| Full-string decimal regex | Resolved. Tested with `re.fullmatch`: accepts `0`, `-12`, `-0.5`, `0.0001`, `12.05`; rejects `-0`, `0.0`, `-0.0`, `1.`, `.5`, `1.50`, `01`, `1e-4`, and `"5\n"` (which `re.match` with `$` would accept, as the fix intended to prevent). |
+
+**Required changes.**
+
+- **R7-1 (run-name charset contradicts stage names).** Run names are
+  `<stage>.<kind>.<tag>` with characters `[a-z0-9._+-]`, but every stage and
+  sub-matrix name begins with an upper-case `S` (`S2.ecutwfc`, `S5.n4`,
+  `S7b.relax`), so no conforming run name exists (checked:
+  `S2.ecutwfc.scf.ecutwfc65` fails the charset). Either add `A-Z` to the
+  charset or require the stage token lower-cased in run names; state which.
+  Also state the parse rule: because stage names contain dots and may equal a
+  kind (`S4.scf` with kind `scf`), a run name is split by stripping the exact
+  `stage` of its matrix object plus `.`, then the next token is `kind` and the
+  rest is `tag`. The example `epszz_p0.005` is two `_`-joined items under the
+  stated grammar (`epszz`, `p0.005`); write it as one item (e.g. `epszzp0.005`)
+  or define the strain item explicitly.
+- **R7-2 (chain rule versus YAML, and the geometry mapping).** The document's
+  chain rule says a step record's prerequisites are the preceding step record
+  **plus the stage's own prerequisite locks**, but the YAML lists
+  `LOCK-S2.dual: [LOCK-S2.ecutwfc]` (and `.convthr`, `.k`) without `LOCK-S1`,
+  and `LOCK-S2D.dual/.convthr/.k` without `LOCK-S2S3`. This matters for the
+  round-6 mapping rule: a run's `geometry_id` must be an entry of one of its
+  **direct** prerequisite records, and `G_ref` lives only in `LOCK-S1`, so an
+  `S2.dual` matrix built from the YAML chain cannot reference its own geometry.
+  Fix the YAML (add the stage prerequisites to each step) or state that the
+  mapping rule is transitive; the two texts must agree. In addition, state the
+  geometry of the `S2D` re-ladder explicitly (the `LOCK-S2S3` closure geometry
+  at `n = 2`, or `G_ref`) and whether its unvaried keys use the S2 fixed
+  baseline; "repeats the same steps" leaves both open for Tier M.
+
+**Minor (non-blocking; fix in the same pass).**
+
+- **R7-3.** `report_kinds` names only ladder steps and `.relax`/`.restart`/`.scf`.
+  Say which report kind covers `.joint`, `.iter<j>`, `S2.final`, `.state`,
+  `.gipaw` and `.zfs` boundaries (simplest: every non-ladder boundary is
+  evidence-only).
+- **R7-4.** Stale text: the record header still says "a fresh round-4 Tier R
+  adjudication is required"; the round-4 table says "`projwfc_x_path`
+  resource"; round 6 itself is recorded only in `HANDOFFS.md`.
+
+**Confirmed unchanged:** YAML parses; the 23-record lock graph is closed and
+acyclic; the S7 series table was not re-reviewed (round 5 stands).

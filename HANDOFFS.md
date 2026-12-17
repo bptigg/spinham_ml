@@ -626,3 +626,41 @@ and [HANDOFFS_OLD.md](HANDOFFS_OLD.md). Follow
   M must not run DFT, write locks/reviews/authorizations, or fill `DATA_SLOT`s.
 - **Required next-agent tier:** Tier R (confirmation), then the owner, then
   Tier H (status), then Tier M.
+
+## 2026-12-17 Tier R round 7: confirmation of the round-6 fixes
+
+- **Task:** Step (1) of the previous entry: a short Tier R confirmation of only
+  the round-6 fixes to QE-04-NV-PILOT-PROTOCOL-v0.2.
+- **Agent tier:** Tier R (read-only review; owner gave explicit permission).
+  **Agent model:** Claude Opus 5.5 (`claude-opus-5-5`). The previous entry asked
+  for a GPT- or Gemini-class reviewer; the revision-4 author model was not
+  recorded, so independence from the Tier H author is not established. The owner
+  may want one more non-Claude confirmation after the Tier H fixes.
+- **Verdict:** **Accept with required changes.** Resolved: evidence-only report
+  for `.relax`/`.restart`/`.scf`; S1 prerequisite; `projwfc_x` executable role;
+  full-string decimal regex (tested with `re.fullmatch`). Partial: tag grammar
+  and S2D chain.
+- **Required (R7-1):** the run-name charset `[a-z0-9._+-]` excludes the upper-case
+  `S` that begins every stage name, so no conforming run name exists; also state
+  the parse rule (strip the matrix `stage` prefix) and fix the `epszz_p0.005`
+  example against the `_`-joined item grammar.
+- **Required (R7-2):** the YAML step-record chains (`LOCK-S2.dual/.convthr/.k`,
+  `LOCK-S2D.dual/.convthr/.k`) omit the stage prerequisite locks the document's
+  chain rule requires; with the direct-prerequisite geometry mapping rule, an
+  `S2.dual` matrix cannot reference `G_ref` (only in `LOCK-S1`). Make them agree;
+  state the `S2D` geometry and baseline explicitly.
+- **Minor:** R7-3 report kind for `.joint`, `.iter<j>`, `S2.final`, `.state`,
+  `.gipaw`, `.zfs`; R7-4 stale header ("fresh round-4"), "`projwfc_x_path`"
+  in the round-4 table, round 6 not recorded in the protocol document.
+- **Files changed:** `docs/qe04_nv_pilot_tier_h_protocol.md` (appended "Tier R
+  round 7" record only), `docs/next_steps.md` (NV pilot status), `HANDOFFS.md`.
+  The YAML and the protocol body are unchanged (Tier H owns them).
+- **Checks:** YAML parses; lock graph 23 records, closed and acyclic;
+  `git diff --check` clean. Tests not re-run (documentation only).
+- **Required next steps, in order:** (1) Tier H applies R7-1..R7-4 to the
+  document and YAML (mechanical; no scientific content reopened); (2) optionally
+  a very short Tier R check of R7-1/R7-2 only; (3) owner confirmation of
+  NV-01..NV-17 and the sub-matrix review burden; (4) Tier H sets `status:
+  tier_h_accepted_offline_render`; (5) Tier M implements the offline work
+  package. No DFT, lock, review, or authorization may be created by Tier M.
+- **Required next-agent tier:** Tier H.

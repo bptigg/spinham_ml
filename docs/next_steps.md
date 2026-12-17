@@ -86,8 +86,12 @@ a Tier H convergence-study/data decision, not a Tier M default.
   spin-strain set. Round 2 returned **accept with required changes**.
 - **Next:** Tier H revision 4 (2026-12-17) applied the round-3, round-4 and
   round-5 required changes; round 6 returned only mechanical findings, now
-  applied but **not re-reviewed**. A short fresh Tier R confirmation is still
-  needed, then owner confirmation of NV-01..NV-17, then Tier H sets `status`.
+  applied. Tier R round 7 (2026-12-17) confirmed four of the six round-6 fixes
+  and returned **accept with required changes**: R7-1 (run-name charset vs
+  upper-case stage names) and R7-2 (step-record chain in the YAML vs the
+  document's chain rule and geometry mapping; `S2D` geometry/baseline). Tier H
+  applies R7-1..R7-4, then owner confirmation of NV-01..NV-17, then Tier H sets
+  `status`.
   See the last HANDOFFS.md entry. No DFT, authorization, or lock may be
   created by Tier M.
 - **Open:** H-termination conflict for GP-07 R-B, independent `D_SS` reference,

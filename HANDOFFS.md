@@ -806,3 +806,505 @@ and [HANDOFFS_OLD.md](HANDOFFS_OLD.md). Follow
   authorization or `DATA_SLOT` fill.
 - **Required next-agent tier:** Tier M (the user earlier named `mai-code-2`),
   implementing the protocol's "Tier M work package".
+
+## 2026-12-17 Tier M NV- offline work package, first tranche (items 1, 2, 4, 8)
+
+- **Task:** Implement the offline work package of QE-04-NV-PILOT-PROTOCOL-v0.2.
+- **Agent tier:** Tier M. **Agent model:** Claude Sonnet 5.5 (`claude-sonnet-5-5`).
+  No DFT, network, lock, review, authorization, or `DATA_SLOT` fill. No tolerance,
+  ladder, or `status` changed.
+- **Completed (new files, uncommitted):**
+  - `spinham_ml/dft_backends/qe_protocol.py`: canonical JSON/decimal strings and
+    hashes; strict loader (unknown keys, wrong record/status refuse; `Protocol.get`
+    refuses and names missing or `DATA_SLOT` fields); closed-schema validators for
+    `LockRecord` (with `lock_sha256` check) and the `matrix_sha256` object; run-name
+    parse rule; geometry builder (63/215/511 atoms, N first, canonical object and
+    ID, seeded perturbation, `defect.json` content, C3v bond spread).
+  - `spinham_ml/dft_backends/qe_nv_render.py`: key-for-key S0, defect `scf`/`relax`,
+    NV-10 symmetry-check, NV-09 state-check, `projwfc.x` and `gipaw.x` inputs. Fixed
+    values are read from the protocol YAML.
+  - `spinham_ml/dft_backends/nv_spin_strain.py`: NV frame, strain rotation and
+    `1 + eps` cell transform, NV-15 forward model and series-table inversion,
+    Appendix C `h`/`g`/hybrid conversions, NV-16/17 fit, noise, response,
+    even-residual, verdict and redundancy reports.
+  - `tests/test_qe_nv_pilot.py`: 53 tests, including analytic fixtures per row, the
+    Table I round trip to 1e-9, and Table I/II checks.
+- **Checks:** `python -m pytest -q` 385 passed; `ruff check .` passed;
+  `compileall` and `git diff --check` clean.
+- **Interpretation to confirm (Tier R):** the S0 final-SCF input omits `&ions`,
+  `&cell` and the relax-only thresholds; the `xz`-channel `S15` term is unused in
+  `h_to_g` (the Table values do not need it); the strain-rotation fixture checks
+  `R eps R^T` and `(1+eps)v` but the required Tier R check of it is still open, so
+  S7a stays gated.
+- **NOT done (remaining items):** item 1 prerequisite-lock graph walking and
+  executable/UPF pin hash verification through the resolver; item 3 matrix
+  expansion and `StagePlan` rendering; item 5 per-run manifests; item 6 CLI
+  `scripts/qe_nv_pilot.py` (`build-geometry`, `render`, `dry-run`, `check`,
+  `init-ledger`, `summarize`, `authorize`, `launch`), the ledger, and all NV-14
+  refusal tests; item 7 summarizer and the state-check/S7 checkers on retained
+  outputs. Agents must never run `authorize`.
+- **Recommended next task:** Tier M item 3 (matrix expansion and closed `StagePlan`
+  schema), then items 5 and 6.
+
+## 2026-12-17 Tier M NV- offline work package, second tranche (item 3)
+
+- **Task:** Tier M item 3: matrix expansion and the closed `StagePlan` schema.
+- **Agent tier:** Tier M. **Agent model:** Claude Sonnet 5.5 (`claude-sonnet-5-5`).
+  No DFT, network, lock, review, authorization, `DATA_SLOT` fill, tolerance,
+  ladder or `status` change.
+- **Completed (new files, uncommitted):**
+  - `spinham_ml/dft_backends/qe_nv_matrix.py`: plan-unit table read from the YAML
+    `authorization.plan_units`; stage-token matching and `unit_for_stage`;
+    `expand_unit` (S0, S1, S2, S3, S2S3, S2D, S4.n2n3, S4.n4, S5.n2n3, S5.n4, S7a,
+    S7b) producing sub-matrices with enumerated run names, resolved direct
+    `allowed_prerequisites`, `record_derived_keys`, `optional` and sizes;
+    relax / restart1-2 / per-predecessor dependents; `check_unit_invariants`
+    (stage in unit, unique names, size in unit, prerequisite invariant, one
+    relaxation predecessor, restarts optional); closed `StagePlan` validator
+    (`validate_stage_plan`, cross-checked against the protocol expansion) and
+    `build_stage_plan`; `compute_renderer_identity`, `pip_freeze_digest`,
+    `repo_modules_in_sys_modules`.
+  - `spinham_ml/dft_backends/qe_protocol.py`: added `STAGE_PLAN_RECORD` only.
+  - `tests/test_qe_nv_matrix.py`: 57 tests.
+- **Checks:** `python -m pytest -q` 442 passed; `ruff check .` passed;
+  `compileall` and `git diff --check` clean.
+- **Refusals by design:** S6 (data slots); S4.n4, S5.n4, S7b while
+  `owner_confirmation.n4_cost` is `pending`; S7 without the NV-17 owner record.
+- **Unresolved, Tier H ruling needed (`UNRESOLVED` in the module; these units
+  refuse to expand or plan):**
+  1. The rank-count reproducibility reruns (S0, S2.final, S5 zero-strain pairs)
+     need a different MPI rank count, but a plan holds one `resources` entry per
+     `supercell_n` and launch requires resources equal to it.
+  2. The S4 `n = 3` `k = 1` vs `k = 2` check: it is not stated whether both k
+     values relax or only re-run SCF/GIPAW.
+  Consequently only S1, S3, S2S3, S2D and S7a can currently be planned.
+- **Interpretations to confirm (Tier R):** joint-check and S7a higher-setting runs
+  use symbolic tags (`ecutwfcup`, `dualup`, `convthrup`, `kup`, `ecutup`); their
+  values are a ladder successor of a record value, not equal to it, so the launch
+  check (item 6) must allow that for those tags, and S4 `k` is derived by the
+  `max(1, round(k2*2/n))` rule. Matrix suffix groupings (`scf` = scf+gipaw or
+  scf+zfs, `state` separate) and `S1` having only a state dependent are my reading.
+  Repeated-ladder plans (`S2S3.iter<j>.S2.*`) and `.ext<m>` extension stages are
+  not implemented.
+- **NOT done:** item 1 prerequisite-lock graph walking and resolver pin
+  verification; item 5 per-run manifests; item 6 CLI `scripts/qe_nv_pilot.py`,
+  ledger and NV-14 refusal tests; item 7 summarizer/checkers. Agents must never
+  run `authorize`.
+- **Recommended next task:** Tier H rules on the two unresolved items above, then
+  Tier M items 5 and 6 (per-run manifests, ledger, CLI).
+
+## 2026-12-17 Tier H rulings on the Tier M open items (protocol revision 10)
+
+- **Task:** Rule on the two `UNRESOLVED` items from the Tier M second tranche.
+- **Agent tier:** Tier H. **Agent model:** Claude Opus 5.5 (`claude-opus-5-5`).
+  Document and repository reading only. No DFT, lock, review, authorization,
+  `DATA_SLOT` fill, tolerance, ladder or `status` change. No code changed.
+- **Changed (uncommitted):** `docs/qe04_nv_pilot_tier_h_protocol.md` (revision
+  10: new section "Tier H rulings on Tier M open items (revision 10)", plus
+  cross-references in the S4 row, the reproducibility rule, the step-record
+  bullets, the stage-plan `resources` schema, launch check 3 and the refusal
+  list); `configs/qe_nv_pilot_protocol.yaml` (nested keys only:
+  `S0.reproducibility_rerun`, `S2.final_submatrix_runs`, `S4.extra_check`,
+  `repeatability_pairs`, `stage_plan.resources_entry`/`resources_roles`/`rep_runs`).
+- **R10-1 (rank-count reruns):** kind `rep`, same sub-matrix as the partner,
+  tag `<partner kind>_<partner tag>`. `resources` entries gain `role`
+  (`primary` | `rep`). Rep runs use the `rep` entry, whose `mpi_ranks` must
+  differ from the `primary` entry. The input must equal the partner's except
+  run-location keys and a geometry taken from a rep relaxation. S0 reruns the
+  `lock` vc-relax and its final SCF and compares the unrounded `a0` within
+  0.0002 Å. `S2.final` gains a fresh `scf`/`gipaw` `lock` pair plus its reps.
+  S5 adds `rep.scf_n<k>`/`rep.zfs_n<k>` at each `n`. The stage-plan
+  `schema_version` stays 1.
+- **R10-2 (S4 `n = 3` k check):** one relaxation at `k_3`. `S4.n3.scf` adds
+  `scf`/`gipaw` runs tagged `n3_kup` (`kup` = S2 k-ladder successor of `k_3`).
+  It passes if hyperfine and EFG agree within the full S2 tolerances and each
+  force component changes by at most the locked `forc_conv_thr`. On failure
+  there is no `LOCK-S4-n2n3`, the work escalates to Tier H, and `S4.n4` stays
+  blocked. When `k_3 = 2` the check is 2 vs 3, not the literal 1 vs 2
+  (owner-confirmed 2026-12-17).
+- **Checks:** `python -m pytest -q` 442 passed; `ruff check .` passed;
+  `git diff --check` clean; the YAML parses.
+- **Gate:** Tier R must check revision 10 before any `REVIEW.json` for the
+  units S0, S2, S4.n2n3, S4.n4, S5.n2n3 and S5.n4. Tier M may implement it
+  offline now.
+- **Still open for Tier R (from Tier M):** S0 final-SCF key set, unused `xz`
+  `S15` term, the strain-rotation fixture check (S7a gate), symbolic `*up`
+  tags, matrix suffix groupings.
+- **Recommended next task:** Tier M: remove the `UNRESOLVED` entries and
+  implement R10-1 and R10-2 in `qe_nv_matrix.py` (rep runs in `_expand_s0`,
+  `S2.final`, `_expand_s5`; `n3_kup` in `_expand_s4`; `role` in the
+  `StagePlan` resources validator, with refusal tests). Then items 5 and 6.
+  In parallel, Tier R checks revision 10.
+
+## 2026-12-17 Tier M NV- offline work package, third tranche (R10-1, R10-2)
+
+- **Task:** Implement Tier H revision-10 rulings R10-1 and R10-2 in the matrix
+  expander and the `StagePlan` validator.
+- **Agent tier:** Tier M. **Agent model:** Claude Sonnet 5.5 (`claude-sonnet-5-5`).
+  No DFT, network, lock, review, authorization, `DATA_SLOT` fill, tolerance,
+  ladder or `status` change.
+- **Completed (uncommitted):** `spinham_ml/dft_backends/qe_nv_matrix.py`:
+  `UNRESOLVED` is now empty; `SubMatrix.rep_sizes`; `rep` runs in
+  `S0.joint.relax`, `S0.joint.scf` (first pass only, not restarts),
+  `S2.final` (`scf.lock`, `gipaw.lock`, `rep.scf_lock`, `rep.gipaw_lock`) and
+  `S5.<unit>` (`rep.scf_n<k>`, `rep.zfs_n<k>`); `S4.n3.scf` gains
+  `scf.n3_kup` and `gipaw.n3_kup` runs; partner check `_check_rep_runs`;
+  `resources` entries carry `role` (`primary` | `rep`), sorted by
+  `(supercell_n, role)`, with checks: rep entry has a primary, rep
+  `mpi_ranks` differs, rep entry exists exactly when rep runs exist (and per
+  size against the protocol expansion). `tests/test_qe_nv_matrix.py`
+  updated and extended (457 tests total).
+- **Checks:** `python -m pytest -q` 457 passed; `ruff check .` passed;
+  `compileall` and `git diff --check` clean.
+- **Interpretations to confirm (Tier R):** run names keep the existing
+  `<stage>.<kind>.<tag>` convention, so the R10-2 runs are
+  `S4.n3.scf.scf.n3_kup` and `S4.n3.scf.gipaw.n3_kup` (the ruling's
+  `S4.n3.scf.n3_kup` is shorthand); `n3_kup` runs and S0 reps are added to the
+  first-pass sub-matrix only, not to restart sub-matrices; the S0 rep size is
+  `supercell_n` 0. The launch check (item 6) must treat `kup` like the other
+  `*up` tags and select `rep` resources for kind `rep`.
+- **NOT done:** item 1 prerequisite-lock graph walking and resolver pin
+  verification; item 5 per-run manifests; item 6 CLI `scripts/qe_nv_pilot.py`,
+  ledger and NV-14 refusal tests; item 7 summarizer/checkers. Repeated-ladder
+  plans and `.ext<m>` stages still not implemented. Agents must never run
+  `authorize`.
+- **Recommended next task:** Tier M items 5 and 6 (per-run manifests, ledger,
+  CLI), in parallel with Tier R checking revision 10.
+
+## 2026-12-17 Tier H rulings on the third-tranche review (protocol revision 11)
+
+- **Task:** Rule on two issues that an independent Opus review found in the
+  Tier M third tranche.
+- **Agent tier:** Tier H. **Agent model:** Claude Opus 5.5 (`claude-opus-5-5`).
+  Document and repository reading only. No DFT, lock, review, authorization,
+  `DATA_SLOT` fill, tolerance, ladder, run-cap or `status` change. No code
+  or tests changed.
+- **Changed (uncommitted):** `docs/qe04_nv_pilot_tier_h_protocol.md` (record
+  ID now revision 11; new section "Tier H rulings on the Tier M third tranche
+  (revision 11)"; R10-2 item 1 names corrected; short cross-references in
+  the step-record bullets and "Restarts and iterations");
+  `configs/qe_nv_pilot_protocol.yaml` (nested keys only:
+  `S0...reproducibility_rerun.restarts`, `S4...extra_check.extra_runs`
+  respelled plus `extra_check.restarts`, `stage_plan.rep_runs.restarts`).
+  The lock-prerequisite graph is unchanged.
+- **R11-1 (restarts):** the R10 runs follow their partners. Every
+  `<stage>.restart<k>` holds the same rep relaxation, and every
+  `<stage>.restart<k>.<suffix>` holds the same rep and `n3_kup` runs. Examples:
+  `S0.joint.restart<k>.rep.relax_lock`,
+  `S0.joint.restart<k>.scf.rep.scf_lock`, and
+  `S4.n3.restart<k>.scf.{scf,gipaw}.n3_kup`. A restart rep relaxation has its
+  partner's exact input. A relax record is `locked` only if every launched
+  relaxation converged, the rep included. Checks are evaluated only on the
+  dependents of the `locked` relax record. A missing pair fails closed: no
+  `LOCK-S0.joint` or `LOCK-S4-n2n3`, and the work escalates to Tier H. The
+  extra runs count towards the owner's cap. The `.state` sub-matrices get no
+  `n3_kup` run.
+- **R11-2 (names):** the correct spelling is `S4.n3.scf.scf.n3_kup` and
+  `S4.n3.scf.gipaw.n3_kup` (code was right; doc and YAML fixed). The S0, S2
+  and S5 R10 names were checked and agree with the code and the parse rule.
+- **Checks:** the YAML parses; `git diff --check` is clean; `python -m pytest -q`
+  457 passed.
+- **Gate:** Tier R checks revisions 10 and 11 together before any
+  `REVIEW.json` for S0, S2, S4.n2n3, S4.n4, S5.n2n3 or S5.n4.
+- **Recommended next task (Tier M):** in `qe_nv_matrix.py` `_relax_chain`,
+  apply `extras` (relax and dependent suffixes, with rep sizes) to every
+  index, not just `index == 0`, and update the docstring. In
+  `tests/test_qe_nv_matrix.py`, change `test_r10_1_s0_rep_runs` (it currently
+  asserts that `S0.joint.restart1.scf` has no rep sizes) to expect the restart
+  rep runs with rep sizes `(0,)`, and extend `test_r10_2_s4_n3_kup_runs` to
+  cover `S4.n3.restart<k>.scf`. Non-ruling follow-ups:
+  - The launch check must resolve the suffixed `n3_kup` tag and select `rep`
+    resources by kind.
+  - The rep partner's size should be tied to its `rep` entry's size.
+  - `validate_stage_plan` should require `protocol`.
+  - The renderer should derive the `starting_magnetization` indices from
+    `species_order`.
+
+  After that, Tier M items 5 and 6.
+
+## 2026-12-17 Tier M fourth tranche (R11 follow-ups)
+
+- **Task:** Implement the six offline follow-ups from protocol revision 11.
+- **Agent tier:** Tier M. **Agent model:** Claude Sonnet 5.5
+  (`claude-sonnet-5-5`). Offline only: no DFT, lock, review, authorization,
+  `DATA_SLOT` fill, tolerance, ladder or `status` change. Protocol doc and YAML
+  untouched.
+- **Changed (uncommitted):**
+  - `spinham_ml/dft_backends/qe_nv_matrix.py`: `_relax_chain` applies `extras`
+    at every index (relax extras to `<base>.restart<k>`, dependent extras to
+    every `<prefix>.<suffix>`; `.state` gets none; restarts stay optional);
+    `_check_rep_runs` ties each rep partner's size (`n<k>` tag, else the sole
+    sub-matrix size) to `rep_sizes`, and `rep_sizes` must equal the partner
+    sizes used; new pure helpers `parse_symbolic_tag`, `ladder_successor`,
+    `resolve_symbolic_tag` (handles `kup`, `n3_kup`, `ecutwfcup`, `ecutup`,
+    `dualup`, `convthrup`) and `select_resources` (kind `rep` -> `rep` entry);
+    `validate_stage_plan(plan, protocol)` now requires `protocol` (None raises
+    `ProtocolError`; omission is a `TypeError`).
+  - `spinham_ml/dft_backends/qe_nv_render.py`: state-check
+    `starting_magnetization(i)` indices come from `species_order`.
+  - `tests/test_qe_nv_matrix.py`, `tests/test_qe_nv_pilot.py`: updated
+    `test_r10_1_s0_rep_runs` and `test_r10_2_s4_n3_kup_runs` (restart cases,
+    `_check_rep_runs` on every sub-matrix); new tests for S0/S2 plans with rep
+    resources, partner-size tie (failing cases), symbolic tags, resource
+    selection, required protocol, and swapped `species_order`.
+- **Checks:** `python -m pytest -q` 463 passed; `ruff check .` clean;
+  `python -m compileall -q spinham_ml tests scripts` clean; `git diff --check`
+  clean.
+- **NOT done:** item 1 prerequisite-lock graph walking and resolver pin
+  verification; item 5 per-run manifests; item 6 CLI `scripts/qe_nv_pilot.py`,
+  ledger and NV-14 refusal tests; item 7 summarizer/checkers. The new helpers
+  are not yet wired to a launch check. Agents must never run `authorize`.
+- **Recommended next task:** Tier M items 5 and 6 (manifests, ledger, CLI),
+  using `resolve_symbolic_tag` and `select_resources`; Tier R checks
+  revisions 10 and 11.
+
+## 2026-12-17 Tier M fifth tranche (items 1, 5, 6: locks, manifests, ledger, CLI)
+
+- **Task:** Implement work-package item 1 (lock-graph walking, executable/UPF
+  pin verification), item 5 (per-run manifests) and item 6 (CLI, ledger, NV-14
+  refusals).
+- **Agent tier:** Tier M. **Agent model:** Claude Sonnet 5.5
+  (`claude-sonnet-5-5`). Offline only: no DFT, no network, no real executable
+  run; no lock, review, authorization, `DATA_SLOT`, tolerance, ladder or
+  `status` change; protocol doc and YAML untouched. `authorize` was never run
+  against repo state (tests call `write_authorization` on tmp paths only).
+- **Created (uncommitted):**
+  - `spinham_ml/dft_backends/qe_nv_locks.py`: lock store reader, transitive
+    `verify_lock_graph` (closed schema, stored `.sha256`, own name, YAML
+    `lock_records.prerequisites` equality when listed, dependency hash
+    equality, plan/matrix hash equality, cycle refusal), executables hashed via
+    `resolver.resolve_executable(explicit_path=...)`, UPF hashes against the
+    species pin table.
+  - `spinham_ml/dft_backends/qe_nv_ledger.py`: hash-chained canonical JSONL
+    ledger (`init_ledger`, `validate_chain`, `LockedLedger` with `flock`,
+    fsynced append, replay by run name, per-plan start count), closed
+    `REVIEW.json` and `AUTHORIZATION.json` schemas, `write_authorization`
+    (needs `interactive=True` and the exact phrase).
+  - `spinham_ml/dft_backends/qe_nv_launch.py`: run specs, input re-render,
+    run directories with `manifest.json` and `SHA256SUMS`, matrix object
+    writer, `check_launch` (all stage-plan checks 1 to 7 plus review and
+    authorization binding), `dry_run`, `launch` (needs `execute=True`; ledger
+    `launch_start` fsynced before each process; sequential, no retry),
+    `render_plan`. Uses `parse_symbolic_tag`, `resolve`-style ladder
+    successor, `select_resources`.
+  - `scripts/qe_nv_pilot.py` (thin): `build-geometry`, `render`, `dry-run`,
+    `check`, `init-ledger` (TTY), `summarize` (ledger only), `authorize` (TTY +
+    phrase), `launch` (`--execute`).
+  - `tests/test_qe_nv_launch.py` (66 tests, tmp dirs, stub executable and
+    injected runner).
+- **Checks:** `python -m pytest -q` 523 passed; `ruff check .` clean;
+  `compileall` clean; `git diff --check` clean.
+- **Interpretations needing Tier R/H:**
+  1. Run dir layout, `run_spec.json` (render parameters, re-rendered at
+     launch), owner config JSON, `REVIEW.json`/`AUTHORIZATION.json` schemas
+     (`QE-04-NV-PILOT-REVIEW`, `...-AUTHORIZATION`) and the manifest fields are
+     Tier M inventions; the protocol fixes only the hashes and the phrase.
+  2. S0 `geometry_id` (no geometry object exists for the 2-atom cell) is the
+     canonical hash of `{schema_version, supercell_n 0, a_angstrom,
+     cell_rows_angstrom}`.
+  3. `locked_values` keys are assumed to be the record-derived key names
+     (`ecutwfc`, `ecutrho`, `conv_thr`, `k_grid`) plus `a0_angstrom` for the
+     constructed geometries; a constructed (non-record) geometry must equal
+     `build_nv_geometry` (+ `perturb_geometry` with a YAML seed) at a locked
+     `a0_angstrom`.
+  4. `n3_kup` base value is `k_rule(k_grid of LOCK-S2S3, 3)` with halves rounded
+     up (`max(1, round(2 k / n))`); in S4 stages `k_grid` must equal that rule.
+     `dualup` symbolic tags are refused (no ladder mapping defined).
+  5. "Fixed" (non-record) values are the union of the YAML ladders, S1
+     provisional values and baselines per setting; `forc_conv_thr` is not
+     checked because the renderer fixes it from the protocol.
+  6. A rep run's input must equal its partner's outside `prefix`, `outdir`,
+     `title`, `tmp_dir` and, for `scf`/`gipaw`/`zfs` partners, the geometry
+     blocks; outdir must lie under the plan `scratch_dir`.
+  7. MPI: `mpi_ranks > 1` needs an owner `--mpi-launcher` path (not hashed,
+     not in the plan); commands are `[launcher, -np, N, exe, -in, file]`.
+     Timeouts (`wall_time_seconds`) are recorded as exit code `-9`.
+  8. No `zfs` (PyZFS) input renderer exists, so `zfs` runs cannot be rendered.
+- **NOT done:** item 7 summarizer/state-check/S7 checkers (`summarize` only
+  reports the ledger); repeated-ladder plans (`S2S3.iter<j>.S2.*`) and
+  `.ext<m>` stages; PyZFS inputs; real-repo renderer-source check passes only
+  after the renderer files are committed (they are currently untracked, so a
+  real `render` will refuse). Agents must never run `authorize` or
+  `init-ledger`.
+- **Recommended next task:** Tier R review of the interpretations above, then
+  Tier M item 7.
+
+## 2026-12-17 Tier H rulings on the Tier R review (protocol revision 12)
+
+- **Task:** Rule on the Tier R findings that needed Tier H (R12-1, R12-2,
+  R12-3, R12-4, R12-7, R12-8, R12-9).
+- **Agent tier:** Tier H. **Agent model:** Claude Opus 5.5 (`claude-opus-5-5`).
+  Document and repository reading only. No DFT, lock, review, authorization,
+  `DATA_SLOT` fill, tolerance, ladder, run-cap or `status` change. No code
+  or tests changed (Tier M was working on them at the same time).
+- **Changed (uncommitted):**
+  - `docs/qe04_nv_pilot_tier_h_protocol.md`: record ID is now revision 12.
+    New section "Tier H rulings (revision 12)". Cross-references added in
+    the S4 row, the S0 final-SCF row, the step-record `rep` bullet, the
+    whitelist rule, "Restarts and iterations", launch checks 2, 3, 6, 8 and
+    9, Tier M item 6 (nine checks, new refusals), R10-2 item 2 and R11-1
+    item 3.
+  - `configs/qe_nv_pilot_protocol.yaml`: nested keys only (`S0.final_scf`,
+    `S4.k_rule_rounding`, `S4.extra_check`, `stage_plan.rep_runs`,
+    `stage_plan.pairs_launch_together`, `stage_plan.derived_values`,
+    `restart_rule`, `launch_requires`, `launch_refuses`).
+  - The lock graph is unchanged.
+- **Rulings:**
+  - **R12-1:** a closed set of derived values that launch recomputes.
+    - Base values come only from the direct prerequisites. If records
+      disagree, launch refuses, except `S5.*`, which reads `LOCK-S2D.k`.
+    - Ladders: S0 uses ladders A and B; every other stage uses the S2
+      ladders. Successor = the next rung in list order; refuse if off the
+      ladder or the top rung.
+    - `ecutwfcup` holds the dual (S0: `8 x`). `dualup` raises `ecutrho` at
+      the base `ecutwfc`. `convthrup` and `kup` step one rung.
+    - `n3_kup = succ(k_for_n(k_2, 3))`.
+    - `k_for_n = max(1, (4 k_2 + n) // (2 n))`: ties round **up**, not
+      half-even. This matches the code's `k_rule`; there is no k rule in
+      `qe_nv_matrix.py`. No current value changes.
+    - **R12-9:** the only spelling is `ecutwfcup`; `ecutup` is retired.
+  - **R12-2:** the R10-2 force threshold is the NV-08 fixed `1e-4 Ry/bohr`,
+    not `LOCK-S3`.
+  - **R12-3:** the unreachable "counts as one restart" text is removed. An
+    `incomplete` final SCF means no automatic rerun, the dependent check
+    cannot pass, and the work goes to Tier H. The final-SCF key set is now
+    explicit.
+  - **R12-4:** the `rep` size, `select_resources` and input-identity checks
+    are now launch checks.
+  - **R12-7:** `extra_check.k_grid_n` is now `[k_3, kup]`.
+  - **R12-8:** a restart relaunches the unconverged relaxations plus the
+    other member of their pairs. Converged relaxations are carried forward
+    in the restart record. Pair members must be launched in the same
+    invocation.
+- **Open (Tier H with owner; blocks Tier R acceptance of S5/S7 plans):**
+  - Q12-A: the `D`-run k at `n = 3, 4`.
+  - Q12-B: the S7 settings source (`D` locks or GIPAW locks).
+- **Checks:** the YAML parses; the lock graph equals HEAD's; `git diff
+  --check` is clean; `python -m pytest -q` 523 passed (this count includes
+  the concurrent Tier M tests).
+- **Recommended next task (Tier M):** apply "Tier M must change" in revision
+  12:
+  - `_expand_s7` tags become `ecutwfcup`; drop `ecutup` from `SYMBOLIC_TAGS`.
+  - In `check_run_values`, derive `ecutrho` for `ecutwfcup`/`dualup`.
+  - Refuse ambiguous base values (`S5` reads `LOCK-S2D.k`), and apply
+    `k_for_n` only in S4.
+  - Add launch checks 2, 3, 8 and 9 with refusal tests.
+  - In the R10-2 checker, take the threshold from `defect_stage_fixed`.
+  - Make the `LockRecord` validator accept carried geometry and evidence
+    entries.
+
+  In parallel, Tier R checks revisions 10 to 12.
+
+## 2026-12-17 Tier M sixth tranche (R12 code changes and Opus review findings)
+
+- **Task:** Apply "Tier M must change" of revision 12 and the Opus review
+  findings (a) to (c).
+- **Agent tier:** Tier M. **Agent model:** Claude Sonnet 5.5
+  (`claude-sonnet-5-5`). Offline; no DFT, network, `authorize`,
+  `init-ledger`, lock, review, authorization or `DATA_SLOT` fill. The protocol
+  doc and YAML were not edited.
+- **Changed (uncommitted):**
+  - `spinham_ml/dft_backends/qe_nv_matrix.py`: `_expand_s7` uses
+    `("lock", "ecutwfcup", "kup")`; `ecutup` removed from `SYMBOLIC_TAGS` and
+    refused (`RETIRED_FLAGS`); new `symbolic_flag`, `base_tag`,
+    `check_symbolic_allowed` (R12-1 table; flag last, at most one; enforced in
+    `_sub` and `validate_stage_plan`); `k_for_n(k_2, n)`; `resolve_symbolic_tag`
+    applies it for the `n<k>` prefix.
+  - `spinham_ml/dft_backends/qe_nv_launch.py`: `k_rule` now delegates to
+    `k_for_n`; `symbolic_ladders` (S0 A/B, else S2; exact `Fraction`);
+    `base_values` (direct records, ambiguity/missing refused, S5 reads only
+    `LOCK-S2D.k`); `expected_values` (closed derived set; `ecutwfcup`,
+    `dualup`, `convthrup`, `kup`, `n3_kup`; unnamed keys equal base; k rule
+    only in S4); `check_run_values` rewritten on them (S0 `ecutrho` must be
+    `8 x ecutwfc`); check 9 (`paired_runs`, `_check_pairs_together`, called
+    right after run names are matched to the plan); checks 2 and 8 in
+    `_check_rep_partners` (partner size, input identity from the rendered
+    texts of both runs). Check 3 was already in `check_launch`; now tested.
+  - `spinham_ml/dft_backends/qe_protocol.py`: `validate_lock_record` accepts
+    carried `geometries`/`evidence` entries from the same chain's `relax` or an
+    earlier `restart<j>` (new `_check_chain_run_names`).
+  - `spinham_ml/dft_backends/nv_spin_strain.py`: `h_to_g` docstring on why
+    `S15` is unused.
+  - Tests: `tests/test_qe_nv_matrix.py`, `tests/test_qe_nv_launch.py`,
+    `tests/test_qe_nv_pilot.py` (rotation fixture, `S46 = -2 S15`, explicit
+    `eps_xz` matrix, S0 final-SCF golden key set, lock chain entries, k rule,
+    flag/ladder/stage-restriction tests, rep binding, pair refusals).
+- **Checks:** `python -m pytest -q` 577 passed; `ruff check .` clean;
+  `compileall` clean; `git diff --check` clean.
+- **Interpretations for Tier R:**
+  1. Chain check on lock records is stricter than the doc says: for
+     `LOCK-<chain>.relax`/`.restart<k>` every `geometries` and `evidence`
+     `run_name` must be in `<chain>.relax` or `<chain>.restart<j>`, `j <= k`.
+     Other records are not checked.
+  2. Check 9 for `n3_kup`: same-kind pairing (`scf.n3_kup` with `scf.n3`,
+     `gipaw.n3_kup` with `gipaw.n3`), not all four together.
+  3. Flags in S7a require an `n2_` prefix (the only form the plan emits);
+     other stages require no prefix, and S4 only `n3`.
+  4. Base values come from the plan's `allowed_prerequisites` that are in the
+     graph (including the predecessor relax/restart record); two different
+     values for one key refuse.
+  5. S0 `ecutrho`, when rendered, must equal `8 x ecutwfc` of the same run.
+  6. Check 8 keeps the line-based comparison; the geometry exemption applies
+     to `scf`/`gipaw`/`zfs` partners.
+- **Blocked on Tier H:** Q12-A (`D` runs at `n = 3, 4`: `k_for_n`?) and Q12-B
+  (S7 settings source). Neither is implemented; S5/S7 apply no k rule.
+- **NOT done (remaining):** item 7 summarizer/checkers, including the R10-2
+  checker reading `defect_stage_fixed.forc_conv_thr_ry_per_bohr` (never a
+  record); repeated-ladder plans (`S2S3.iter<j>.S2.*`) and `.ext<m>` stages;
+  the PyZFS input renderer; Q12-A/B.
+- **Recommended next task:** Tier R check of revisions 10 to 12 and this
+  tranche, then Tier M item 7.
+
+## 2026-12-17 Tier R final review of the NV- offline package (revisions 10-12, sixth tranche)
+
+- **Task:** Independent read-only review of the full uncommitted NV- pilot offline
+  package, checking the revision-12 rulings and the Tier M sixth-tranche fixes.
+- **Agent tier:** Tier R. **Agent model:** Claude Opus 5.5 (`claude-opus-5-5`). No repo
+  file modified; no DFT, network, `authorize` or `init-ledger`.
+- **Verdict:** **Accept with required changes.** R12-1..R12-4, R12-8 and launch
+  checks 1-9 are implemented correctly and consistently. Checks: `python -m pytest -q`
+  577 passed; `ruff check .` clean; `git diff --check` clean. Two older launch-path
+  gaps remain open; they must be closed before any `REVIEW.json` is written, because
+  `REVIEW.json` binds only run names and launch is the only gate on run content.
+- **Major findings:**
+  1. A run's name is not bound to what it renders: check 6 accepts any non-whitelisted
+     value found anywhere in the ladders/baselines/S1 values (`qe_nv_launch.py:113-137`,
+     `:301-305`). Probes passed `check_launch`: `S0.A.relax.relax.ecutwfc45` at
+     `ecutwfc = 55`; a "relax" run rendered as `calculation = scf`; S0 with `k = 3`.
+  2. The geometry source is not bound (`:306-318`): any same-size `geometries` entry of
+     any direct prerequisite is accepted. Check 8's geometry exemption (`:1053`) is wider
+     than R10-1 item 3 (only a rep-relax geometry in S0). Nothing forces the S0 rep SCF
+     to use the rep relaxation's own entry.
+  3. Q12-A is a silent default: `expected_values` applies `k_for_n` only in S4
+     (`:220-221`), so S5/S7a at n = 3/4 use `k_2` and tests pin it
+     (`tests/test_qe_nv_launch.py:1294-1296`, `:1315-1317`). `UNRESOLVED` is empty.
+- **Medium:** F4 protocol and pins paths come from the owner config and are not tied to
+  the committed files (`scripts/qe_nv_pilot.py:47,53`); F5 gipaw saved-data binding and
+  run order not checked; F6 MPI launcher unhashed and unrecorded; F7 lock
+  `protocol_yaml_sha256` must equal the loaded YAML, contradicting the doc's
+  appended-rungs rule; F8 matrix file overwritten on re-render.
+- **Low:** F9 outdir prefix test lacks `..` normalisation; F10 renderer "committed"
+  check misses gitignored files; F11 a CLI refusal test depends on stdin not being a TTY;
+  F12 chain validator accepts dependent run names; F13 doc nits (`round(...)` text in
+  R10-2 item 1 and YAML `k_rule`; `n2_` missing in the R12-1 `ecutwfcup` S7a row);
+  F14 minimal launch environment and timeout kills only the launcher.
+- **Confirmed correct:** R12-1 derived values and ladders; `k_for_n` half-up; R12-2
+  documented; R12-3 golden key set; ledger (hash chain, flock, replay, cap, failed run
+  consumed); authorization (TTY + exact phrase, O_EXCL; no code path writes
+  `REVIEW.json`; tests write only under tmp paths); lock-graph walking and pin checks;
+  strain tooling (frame, `eps_xz`, Appendix C S11..S66 with S15 > 0 and S46 < 0,
+  `h_to_g`).
+- **Needs a Tier H ruling:** F1 (per-sub-matrix fixed values: tag rung equals rendered
+  value, unvaried keys equal baseline, kind maps to calculation/input_kind/job/
+  symmetry_check/seed/size, or put expected values in the plan); F2 (which record and
+  entry supplies each run's geometry; narrow the check-8 exception to S0 rep runs);
+  F5; F6; F7; F13; Q12-A and Q12-B (S5/S7 settings sources).
+- **Tier M code fixes after rulings:** implement F1/F2; F3 (add S5.n2n3, S5.n4, S7a, S7b
+  to `UNRESOLVED` naming Q12-A/B and drop the `k_2`-pinning tests); F4 (require the
+  committed protocol and pins); F8 (write-once matrix); F9-F12 and F14.
+- **State:** Nothing committed. Not done: item 7 (summarizer, state-check/S7 checkers,
+  R10-2 checker reading `defect_stage_fixed.forc_conv_thr_ry_per_bohr`), repeated-ladder
+  plans, `.ext<m>` stages, the PyZFS input renderer. A real `render` refuses until the
+  renderer sources are committed.
+- **Required next-agent tier:** Tier H (F1, F2, F5, F6, F7, Q12-A/B), then Tier M, then
+  a short Tier R recheck.

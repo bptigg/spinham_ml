@@ -215,12 +215,23 @@ stages:
     ladder_A_ecutwfc_ry: [45, 55, 65, 80, 100]   # k fixed at ladder_A_provisional_k_grid_n
     ladder_A_provisional_k_grid_n: 10
     ladder_B_k_grid_n: [6, 8, 10, 12, 14]        # at the locked ecutwfc
-    final_scf: {required: true, abs_pressure_kbar_max: 1.0, on_failure: incomplete_counts_as_one_restart}
+    final_scf: {required: true, abs_pressure_kbar_max: 1.0,          # R12-3 (revision 12)
+                on_failure: incomplete_no_rerun_dependent_check_cannot_pass_escalate_tier_h,
+                settings: ecutwfc_ecutrho_k_grid_of_its_relaxation,
+                not_emitted: [nstep, etot_conv_thr, forc_conv_thr, ions_namelist, cell_namelist],
+                kept: all_other_s0_keys_including_tstress}
     cubic_check: {vector_length_relative_max: 1.0e-4, angle_deg: 60, angle_tolerance_deg: 0.01}
     a0_extraction: {rule: sqrt2_times_mean_primitive_vector_length_of_final_scf_cell,
                     record: decimal_string_angstrom_rounded_half_even_0p0001}
     joint_recheck: {tolerance_fraction_of_a0_tolerance: 0.5}
-    reproducibility_rerun: different_mpi_rank_count
+    reproducibility_rerun: {rule: different_mpi_rank_count,      # R10-1 (revision 10)
+                            runs: [S0.joint.relax.rep.relax_lock, S0.joint.scf.rep.scf_lock],
+                            rep_scf_geometry: from_rep_relax,
+                            compare: a0_unrounded, max_abs_difference_angstrom: 0.0002,
+                            restarts: {runs: ["S0.joint.restart<k>.rep.relax_lock",          # R11-1 (revision 11)
+                                              "S0.joint.restart<k>.scf.rep.scf_lock"],
+                                       rep_relax_input: equal_to_partner_restart_input,
+                                       evaluated_on: dependents_of_relax_record_with_verdict_locked}}
     tolerance: {a0_angstrom: 0.001}
     outputs: [a0_locked_angstrom, immutable_pristine_geometry_id]
     lock_record: LOCK-S0
@@ -261,6 +272,8 @@ stages:
       targets: [d_xx, d_yy, d_zz, d_xy, d_xz, d_yz]
       pyzfs_non_gamma_k_support: unverified    # Tier H must rule before LOCK-S2D.k if unsupported
     extra_runs: [symmetry_check_run, repeatability_pair_different_mpi_ranks]
+    final_submatrix_runs: [S2.final.sym.sym, S2.final.scf.lock, S2.final.gipaw.lock,   # R10-1
+                           S2.final.rep.scf_lock, S2.final.rep.gipaw_lock]
   S3_relaxation_ladders:
     supercell_n: 2
     start: unrelaxed_symmetric_and_seeded_perturbation   # own construction at locked a0; not G_ref
@@ -273,7 +286,17 @@ stages:
   S4_finite_size_geometry_hyperfine_efg:
     supercell_n_rungs: [2, 3, 4]               # 64, 216, 512 sites; 63/215/511 atoms
     k_rule: max(1, round(k_n_locked_at_n2 * 2 / n))
-    extra_check: {n: 3, k_grid_n: [1, 2]}
+    k_rule_rounding: {rule: exact_rational_ties_round_up, integer_form: "max(1, (4*k_2 + n) // (2*n))",   # R12-1
+                      python_round_forbidden: true, applies_to: S4_runs_at_size_n}
+    extra_check: {n: 3, k_grid_n: [k_3, kup],    # R10-2 (revision 10); symbolic per R12-7
+                  relaxations: one_at_k_rule_value,
+                  extra_runs: [S4.n3.scf.scf.n3_kup, S4.n3.scf.gipaw.n3_kup],   # R11-2 spelling
+                  restarts: {runs: ["S4.n3.restart<k>.scf.scf.n3_kup", "S4.n3.restart<k>.scf.gipaw.n3_kup"],   # R11-1
+                             evaluated_on: dependents_of_relax_record_with_verdict_locked},
+                  kup: s2_k_ladder_successor_of_k_3,
+                  pass: [hyperfine_efg_within_full_s2_tolerances, max_abs_force_component_change_le_nv08_fixed_forc_conv_thr],
+                  forc_conv_thr_source: defect_stage_fixed.forc_conv_thr_ry_per_bohr,   # R12-2: not LOCK-S3
+                  on_failure: {lock_s4_n2n3: not_issued, escalate: tier_h, s4_n4: blocked}}
     n4_requires_owner_cost_approval: true
     targets: [hyperfine_14N, efg_14N, geometry]
     state_check_on: [relaxed_n2, relaxed_n3, relaxed_n4]
@@ -459,7 +482,10 @@ s7_units:
   s_values: [0.005, 0.01]
   responsiveness: {response_at_s: [0.005, 0.01], min_multiple_of_q_noise: 10,
                    on_failure: {outcome: inconclusive, reason: below_noise, form_ratio: false}}
-  repeatability_pairs: {scheduled_in: S5_zfs, at_n: [2, 3, 4], requirement: same_n_as_series}
+  repeatability_pairs: {scheduled_in: S5_zfs, at_n: [2, 3, 4], requirement: same_n_as_series,
+                        runs: ["S5.<unit>.rep.scf_n<k>", "S5.<unit>.rep.zfs_n<k>"],   # R10-1
+                        partner: ["S5.<unit>.scf.n<k>", "S5.<unit>.zfs.n<k>"],
+                        validity: within_one_fifth_of_s2d_d_tolerances}
   even_residual: {formula: abs(Q(+s) + Q(-s) - 2 Q(0)), max_fraction_of_response: 0.02,
                   evaluated_only_if_responsive: true}
 
@@ -531,7 +557,50 @@ authorization:
     renderer_source_entry: {path: repo_relative_posix, sha256: sha256_of_file_bytes}   # sorted by path
     renderer_sources_must_be_committed: true
     dependency_freeze_sha256: sha256_of_sorted_lf_terminated_pip_freeze_all_output
-    resources_entry: [supercell_n, mpi_ranks, omp_threads, scratch_dir, wall_time_seconds]   # sorted by supercell_n
+    resources_entry: [supercell_n, role, mpi_ranks, omp_threads, scratch_dir, wall_time_seconds]   # sorted by supercell_n, role
+    resources_roles: {values: [primary, rep], rep_used_iff_run_kind: rep,     # R10-1 (revision 10)
+                      one_primary_per_used_size: true, one_rep_per_size_with_rep_runs_else_none: true,
+                      rep_mpi_ranks_must_differ_from_primary: true}
+    rep_runs: {kind: rep, same_submatrix_as_partner: true, tag: partner_kind_underscore_partner_tag,
+               input_equal_to_partner_except: [prefix, outdir, title, post_processor_run_location_keys,
+                                               geometry_from_rep_relax],
+               reads_saved_data_of: own_rep_pw_x_run,
+               launch_checks: [supercell_n_equals_geometry_and_partner, resources_equal_select_resources,   # R12-4
+                               input_equal_to_partner_except_location_keys_and_rep_relax_geometry],
+               restarts: {placement: every_relax_and_restart_submatrix_and_its_dependents_holding_the_partner,   # R11-1
+                          relax_record_locked_requires: every_launched_relaxation_converged_including_rep,
+                          evaluated_on: dependents_of_relax_record_with_verdict_locked,
+                          missing_pair: fail_closed_no_lock_escalate_tier_h}}
+    pairs_launch_together:            # R12-8: one launch invocation names both members
+      pairs: [rep_run_and_partner, "S4.n3*.scf.scf.n3_kup_and_scf.n3", "S4.n3*.scf.gipaw.n3_kup_and_gipaw.n3"]
+      applies_to: first_pass_and_every_restart
+    derived_values:                   # R12-1 (revision 12): closed set; recomputed at launch; never stored in records
+      base_values_from: direct_prerequisite_locked_values_one_distinct_value_per_key_else_refuse
+      base_source_override: {"S5.*": LOCK-S2D.k}
+      base_keys: [ecutwfc, ecutrho, conv_thr, k_grid]
+      k_grid_record_value: k_2_at_n2_for_defect_stages
+      base_dual: exact_b_ecutrho_over_b_ecutwfc_s0_fixed_8
+      ladders: {"S0.*": {ecutwfc: stages.S0_pristine_lattice.ladder_A_ecutwfc_ry,
+                         k_grid: stages.S0_pristine_lattice.ladder_B_k_grid_n},
+                other: stages.S2_frozen_geometry_ladders.ladders}
+      successor: next_rung_in_yaml_list_order_refuse_if_off_ladder_or_top_rung_exact_decimal
+      tag_position: last_item_only_at_most_one_flag
+      unnamed_keys: equal_lock_run_values
+      symbolic_tags:
+        ecutwfcup: {ecutwfc: successor_of_base, ecutrho: base_dual_times_new_ecutwfc,
+                    allowed_in: ["S0.joint.*", "S2S3.iter<j>.joint", "S2S3.iter<j>.restart<k>.joint", "S7a.*"]}
+        dualup: {ecutwfc: base, ecutrho: base_ecutwfc_times_successor_of_base_dual,
+                 allowed_in: ["S2S3.iter<j>.joint", "S2S3.iter<j>.restart<k>.joint"]}
+        convthrup: {conv_thr: successor_of_base,
+                    allowed_in: ["S2S3.iter<j>.joint", "S2S3.iter<j>.restart<k>.joint"]}
+        kup: {k_grid: successor_of_base,
+              allowed_in: ["S0.joint.*", "S2S3.iter<j>.joint", "S2S3.iter<j>.restart<k>.joint", "S7a.* (n2_ tags)"]}
+        n3_kup: {k_grid: successor_on_s2_k_ladder_of_k_for_n_of_base_k_grid_and_3,
+                 allowed_in: ["S4.n3.scf", "S4.n3.restart<k>.scf"]}
+      retired_spellings: [ecutup]     # R12-9: ecutwfcup is the only spelling
+      k_for_n: stages.S4_finite_size_geometry_hyperfine_efg.k_rule_rounding
+      open_questions: {q12_a_s5_s7_k_at_n_ge_3: blocks_tier_r_acceptance_of_S5_and_S7a_plans,
+                       q12_b_s7_settings_source: blocks_tier_r_acceptance_of_S7a_and_S7b_plans}
     submatrix_entry: [stage, run_names, allowed_prerequisites, record_derived_keys, optional]   # sorted by stage
     run_names: enumerated_no_patterns
     allowed_prerequisites: resolved_direct_chain_rule_plus_submatrix_prerequisites
@@ -550,7 +619,11 @@ authorization:
     ladder_extension_stage: "<step>.ext<m>"                 # rungs appended by Tier H amendment; new plan; same direct prerequisites as <step>
     ladder_extension_lock: lock_step_written_only_after_last_extension_no_intermediate_record
   restart_rule: {submatrix: "<stage>.restart<k>", k: [1, 2], optional_in_plan: true,
-                 requires_preceding_record_verdict: relax_not_converged}
+                 requires_preceding_record_verdict: relax_not_converged,
+                 relaunches: [not_converged_relaxations, other_member_of_their_pairs],   # R12-8
+                 converged_relaxations: carried_forward_in_restart_record_geometries_and_evidence,
+                 dependents: full_enumerated_set,
+                 locked_requires: every_relaxation_has_converged_geometry_relaunched_or_carried}
   dependents_per_predecessor: {after_relax: "<stage>.scf|gipaw|zfs|state",
                                after_restart_k: "<stage>.restart<k>.scf|gipaw|zfs|state",
                                restart_dependents_optional: true,
@@ -586,7 +659,9 @@ authorization:
                     dependents_per_predecessor, ledger_chain_valid,
                     non_fixed_inputs_whitelisted_and_equal_record_values,
                     cap_checked_before_start, per_submatrix_matrix_sha256,
-                    explicit_run_names, launch_time_hash_revalidation, interactive_authorize_step]
+                    explicit_run_names, launch_time_hash_revalidation, interactive_authorize_step,
+                    derived_values_recomputed_r12_1, rep_supercell_n_equals_partner, rep_resources_equal_select_resources,
+                    rep_input_equal_to_partner, pair_members_in_same_invocation]   # R12 (revision 12)
   launch_refuses: [gate_evidence_mismatch, dependent_wrong_predecessor, orphan_launch_end, broken_ledger_chain,
                    hash_mismatch, missing_review, missing_authorization, wrong_authorize_phrase,
                    plan_or_authorization_for_other_unit, replayed_run_name, non_tty_authorize,
@@ -594,7 +669,11 @@ authorization:
                    run_name_not_enumerated, supercell_n_outside_unit, renderer_hash_mismatch,
                    uncommitted_renderer_source, missing_or_mismatched_prerequisite,
                    non_whitelisted_or_mismatched_input, restart_without_relax_not_converged,
-                   run_count_cap_exceeded, missing_ledger]
+                   run_count_cap_exceeded, missing_ledger,
+                   derived_value_mismatch, symbolic_base_off_ladder_or_top_rung, ambiguous_base_value,   # R12
+                   retired_tag_spelling_ecutup, symbolic_tag_outside_allowed_submatrix,
+                   rep_supercell_n_differs_from_partner, rep_input_differs_from_partner,
+                   pair_member_launched_alone]
   tier_m_may_not: [create_authorization, create_review, self_submit, fill_resource_limits]
   resources_required_no_defaults: [mpi_ranks, omp_threads, scratch_dir, wall_time_seconds]
   executable_roles_required_with_path_and_sha256: [pw_x, gipaw_x, projwfc_x, pyzfs_python]   # per run, as needed

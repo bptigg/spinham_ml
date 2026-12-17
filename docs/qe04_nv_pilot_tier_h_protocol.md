@@ -1,6 +1,15 @@
 # Tier H Decision: QE-04 / Relaxation Protocol for the NV- Pilot
 
-- **Record ID:** QE-04-NV-PILOT-PROTOCOL-v0.2 (revision 9, 2026-12-17:
+- **Record ID:** QE-04-NV-PILOT-PROTOCOL-v0.2 (revision 12, 2026-12-17:
+  derived launch values, S4 force threshold, S0 final SCF, restarts of
+  converged relaxations and new launch checks, see "Tier H rulings
+  (revision 12)"; Tier R check of revisions 10 to 12 pending. Revision 11,
+  2026-12-17: restart placement of the R10 runs and R10-2 run-name spelling, see "Tier H
+  rulings on the Tier M third tranche (revision 11)"; Tier R check of
+  revisions 10 and 11 pending. Revision 10, 2026-12-17:
+  Tier H rulings on the two items Tier M left open, see "Tier H rulings on
+  Tier M open items (revision 10)".
+  Revision 9, 2026-12-17:
   revision 5 (Tier R round-6 fixes and round-7 required changes R7-1..R7-4),
   the owner decisions in "Owner confirmation (2026-12-17)" (revision 6, which
   amend NV-14 to stage-level authorization), and the Tier R required changes
@@ -114,7 +123,7 @@ are not known to be converged and any may be extended.
 | S2 | Electronic ladders on frozen `G_ref` | One parameter at a time, in order, each step a separate matrix (see "Sequential matrices and step records"). **Fixed baseline for every key not being varied:** `ecutrho = 8 x ecutwfc`, `conv_thr = 1e-10`, k-grid `1x1x1` (the S1 `conv_thr 1e-9` is not reused). Steps: `ecutwfc {45,55,65,80,100}`; then `ecutrho/ecutwfc {8,10,12}` at the locked `ecutwfc`; then `conv_thr {1e-8,1e-10,1e-12}` at the locked cutoffs; then k-grid `{1,2,3,4}^3` at all earlier locks; plus the NV-10 symmetry-check run and the repeatability pair | 14N hyperfine, EFG, max force, level pattern; **after PyZFS is available (S5 prerequisites), the whole ladder is repeated for the six independent `D` matrix elements** |
 | S3 | Relaxation ladders | Uses the electronic settings of `LOCK-S2` (so S2 precedes S3). `forc_conv_thr {1e-3, 3e-4, 1e-4, 3e-5}` from the symmetric start and from two seeded 0.03 Å perturbations (seeds `20261216`, `20261217`; algorithm in the geometry section); all must reach the same geometry | geometry, tensors from fresh SCF |
 | S2/S3 closure | Joint recheck at the final geometry | Relax with locked S2 settings, then rerun the S2 joint check on that relaxed geometry; repeat the S2 and S3 ladders at most twice until neither lock changes; otherwise escalate to Tier H | locks stable on the relaxed geometry |
-| S4 | Geometry/hyperfine/EFG finite size | `n = 2, 3, 4` at locked electronic settings, k by `max(1, round(k_2 x 2 / n))`, plus `n = 3` with `k = 1` vs `2`. The NV-09 state check is run on the relaxed geometry of each of `n = 2, 3, 4`. `n = 4` (511 atoms) needs owner cost approval. Its output is the lock record `LOCK-S4-n2n3` (settings, geometry IDs and tensors at `n = 2, 3`), then `LOCK-S4` once `n = 4` exists | hyperfine, EFG, geometry |
+| S4 | Geometry/hyperfine/EFG finite size | `n = 2, 3, 4` at locked electronic settings, k by `max(1, round(k_2 x 2 / n))` (`k_for_n`, ties rounded up, R12-1), plus `n = 3` with `k = 1` vs `2` (defined in "Tier H rulings on Tier M open items (revision 10)", R10-2: one relaxation at the rule's `k`, then SCF/GIPAW at the rule's `k` and one k rung higher on that geometry). The NV-09 state check is run on the relaxed geometry of each of `n = 2, 3, 4`. `n = 4` (511 atoms) needs owner cost approval. Its output is the lock record `LOCK-S4-n2n3` (settings, geometry IDs and tensors at `n = 2, 3`), then `LOCK-S4` once `n = 4` exists | hyperfine, EFG, geometry |
 | S5 | ZFS | Rendered as sub-matrices `S5.n2n3` and `S5.n4` (and the `D` re-ladder steps `S2D.*`, which need only `LOCK-S2S3`, the PyZFS prerequisites and the earlier `S2D` step records). `S5.n2n3` needs `LOCK-S4-n2n3`, `LOCK-S2S3`, `LOCK-S2D.k` and the PyZFS prerequisites. `S5.n4` additionally needs `LOCK-S4`, because the relaxed `n = 4` geometry exists only in that record. Together they include a zero-strain rank-count repeatability pair of `D` at each of `n = 2, 3, 4` (inputs to S7 noise); full `D` matrix in the NV frame; then the `D` finite size over `n = 2, 3, 4`. `LOCK-S5` needs `LOCK-S4` | `D_SS`, `E`, all `D` elements; `1%` finite-size tolerance |
 | S6 | GP-07 | See next section | acceptance |
 | S7a | Strain pre-checks | All six series at `n = 2` at the locked, one-higher-cutoff and one-higher-k settings, with the NV-09 state check on the four non-zero strain points of every series; `eps_zz` and `eps_yz` series additionally at `n = 3` (input to the post-hoc size diagnostic, see the S7a/S7b paragraph) | linearity, cutoff/k sensitivity of the slopes |
@@ -134,7 +143,8 @@ stay within half the tolerance, else the ladders are repeated on the new
 geometry (at most twice) and then escalated.
 **Reproducibility:** rerun one identical input with a different MPI rank
 count; differences must be within one fifth of the tolerance or the ladder
-results are invalid.
+results are invalid. Run names, resources and the meaning of "identical" are
+fixed by R10-1 in "Tier H rulings on Tier M open items (revision 10)".
 
 **Tolerances (numerical ladders).** 14N hyperfine components `0.05 MHz`;
 EFG principal `V_zz` 1% relative and `eta` 0.02 absolute; geometry
@@ -164,7 +174,7 @@ Fixed for every S0 run (ladder rungs vary only `ecutwfc` and the k-grid):
 | Output | `tprnfor = .true.`, `tstress = .true.`, `verbosity = 'high'`, `disk_io = 'low'` |
 | Restart | If `nstep` is exhausted without convergence, rerun as a **new** run from the last geometry; at most 2 restarts, then fail closed to Tier H |
 | Technical keys | `restart_mode = 'from_scratch'`, `ATOMIC_SPECIES` mass `12.011` (irrelevant to static output), `ATOMIC_POSITIONS crystal`, `CELL_PARAMETERS angstrom`, `pseudo_dir` (resolved pinned directory), `prefix`, `outdir` (owner scratch), `title`. Any other key in a rendered input that is not in this table is a defect; unlisted QE 7.6 defaults stay unspecified and are not emitted |
-| Final SCF | `calculation = 'scf'` in the relaxed cell with the same inputs; it must report `|P| <= 1 kbar`, else the rung is `incomplete` and counts as one restart (1 kbar is about `0.0003 Å` in `a` for diamond, below the `0.001 Å` tolerance) |
+| Final SCF | `calculation = 'scf'` in the relaxed cell (the relaxation's `geometries` entry), at the `ecutwfc`, `ecutrho` and k-grid of its relaxation. **Not emitted:** `nstep`, `etot_conv_thr`, `forc_conv_thr`, the `&IONS` namelist (`ion_dynamics`) and the `&CELL` namelist (`cell_dynamics`, `cell_dofree`, `press`, `press_conv_thr`, `cell_factor`). **Kept:** every other key of this table, including `tstress = .true.` (the pressure comes from it), `tprnfor`, `conv_thr` and the SCF-control keys. It must report `|P| <= 1 kbar` (1 kbar is about `0.0003 Å` in `a` for diamond, below the `0.001 Å` tolerance). Otherwise the final SCF is `incomplete`: nothing is rerun automatically, and the ladder or check that needs it cannot pass (R12-3 in "Tier H rulings (revision 12)") |
 
 `a0` is extracted from the final-SCF cell: `a = sqrt(2) x` the mean length of
 the three primitive vectors. The cell must be cubic: the three vector lengths
@@ -273,7 +283,7 @@ boundaries:
   record. `.relax`, `.restart<k>` and `.iter<j>` records follow
   this rule without being enumerated.
 - S0: `LOCK-S0.A` (after ladder A, fixes `ecutwfc`), `LOCK-S0.B` (after ladder
-  B, fixes the k-grid), `LOCK-S0.joint` (joint recheck and reproducibility
+  B, fixes the k-grid), `LOCK-S0.joint` (joint recheck and reproducibility (R10-1)
   rerun are sub-matrices rendered after `LOCK-S0.B`); `LOCK-S0` is final.
 - S2: `LOCK-S2.ecutwfc`, `LOCK-S2.dual`, `LOCK-S2.convthr`, `LOCK-S2.k`; the
   symmetry-check run and the repeatability pair are the sub-matrix `S2.final`,
@@ -294,6 +304,11 @@ boundaries:
   `LOCK-<stage>.restart<k>` (`k = 1, 2`).
 - S2/S3 closure: each iteration `j = 1, 2` is `LOCK-S2S3.iter<j>` with
   `.relax` and `.joint` sub-matrices as above.
+- `rep` runs (R10-1) sit in the same sub-matrix as the run they repeat. When
+  a relaxation is restarted, the R10-1 and R10-2 runs follow their partners
+  into every restart sub-matrix and its dependents (R11-1). Which
+  relaxations a restart relaunches, and which it carries forward, is fixed
+  by R12-8.
 - S4: relaxation sub-matrix, then a fresh-SCF/GIPAW sub-matrix per `n`,
   named `S4.n<k>.relax` and `S4.n<k>.scf` (or `.gipaw`, `.state`). These step
   records follow the chain rule without being enumerated; `LOCK-S4-n2n3`
@@ -730,9 +745,12 @@ exactly the unit's plan gates, empty if none),
 `renderer` (`{sources: [{path, sha256}] sorted by path, python_version:
 string, dependency_freeze_sha256: hash}`, defined below), `executables`
 (`{role: {path, sha256}}`), `upf_sha256` (`{element: hash}`), `resources`
-(array sorted by `supercell_n` of `{supercell_n: integer, mpi_ranks: integer,
-omp_threads: integer, scratch_dir: string, wall_time_seconds: integer}`, one
-entry per allowed size that the plan uses), `submatrices` (array sorted by
+(array sorted by `supercell_n`, then `role`, of `{supercell_n: integer,
+role: "primary" | "rep", mpi_ranks: integer, omp_threads: integer,
+scratch_dir: string, wall_time_seconds: integer}`: one `primary` entry per
+allowed size that the plan uses, plus one `rep` entry per size at which the
+plan enumerates a run of kind `rep` and none elsewhere, with `mpi_ranks`
+different from the `primary` entry of that size; R10-1), `submatrices` (array sorted by
 `stage`, below), and `max_total_runs` (integer, owner-chosen, at most the
 number of enumerated run names). `stage_plan_sha256` is the digest of its
 canonical bytes.
@@ -756,8 +774,11 @@ optional: boolean}`:
   `geometries` entry), `ecutwfc`, `ecutrho`, `conv_thr`, `k_grid`,
   `forc_conv_thr`. Every other rendered-input value must be a fixed value of
   this document or the YAML. At launch, every rendered key that is not fixed
-  must be in the whitelist, and its value must equal the `locked_values` entry
-  (or geometry object) of a listed prerequisite record.
+  must be in the whitelist, and its value must equal either the
+  `locked_values` entry (or geometry object) of a listed prerequisite record,
+  or the **derived value** that launch recomputes from those entries under
+  the closed rules of R12-1 ("Tier H rulings (revision 12)"): the symbolic
+  `*up` tags and the S4 k rule `k_for_n`. No other derived value is allowed.
 - `optional: true` marks a sub-matrix that may never run (restarts).
 
 **Restarts and iterations.** A restart sub-matrix `<stage>.restart<k>`
@@ -770,7 +791,11 @@ dependents of `<stage>.relax` are `<stage>.scf` (and `.gipaw`, `.zfs`,
 on), marked `optional: true`. Each has exactly one relaxation predecessor in
 its `allowed_prerequisites` (`LOCK-<stage>.relax` or
 `LOCK-<stage>.restart<k>`), which must have `verdict: locked`. The verdicts
-are exclusive, so exactly one dependent chain can launch.
+are exclusive, so exactly one dependent chain can launch. A restart
+sub-matrix and its dependents enumerate the same `rep` and `n3_kup` runs as
+the first pass (R11-1). A restart relaunches only the relaxations that did
+not converge plus the other member of each such pair; converged relaxations
+are carried forward, not rerun (R12-8).
 
 **Repeats and extensions** get new stage names, so their run names never
 collide with earlier ones:
@@ -822,18 +847,29 @@ other NV-14 check:
 1. the sub-matrix `stage` is in the plan and every launched run name is in
    its `run_names`;
 2. the `matrix_sha256` object names the same `stage_plan_sha256`, and each
-   run's `supercell_n` is allowed for the unit and equals its geometry's size;
-3. each run's resources equal the plan entry for its `supercell_n`, and its
-   executables and UPF hashes equal the plan's;
+   run's `supercell_n` is allowed for the unit and equals its geometry's
+   size; for a `rep` run it also equals its partner's `supercell_n`
+   (R12-4);
+3. each run's resources equal the plan entry for its `supercell_n` and role
+   (`rep` exactly when the run's kind is `rep`, else `primary`; R10-1), that
+   is `run.resources == select_resources(plan.resources, kind, supercell_n)`
+   (R12-4), and its executables and UPF hashes equal the plan's;
 4. the renderer identity recomputes equal;
 5. every name in `allowed_prerequisites` exists as a validated record with the
    hash named in the `matrix_sha256` object, with the restart and dependent
    rules above, and every plan gate's evidence recomputes to its
    `evidence_sha256`;
-6. every non-fixed rendered input is whitelisted and equals its record value;
+6. every non-fixed rendered input is whitelisted and equals its record value
+   or its R12-1 derived value;
 7. `launch_start` entries already in the ledger for this `stage_plan_sha256`,
    plus the runs about to launch, do not exceed `max_total_runs`; this is
-   checked **before** any run starts.
+   checked **before** any run starts;
+8. every `rep` input equals its partner's rendered input key for key, except
+   the run-location keys and a geometry taken from a rep relaxation (R10-1
+   item 3; R12-4);
+9. a launch that names one member of a pair (a `rep` run and its partner, or
+   an `n3_kup` run and its `n3` partner of the same kind) names the other in
+   the same invocation (R12-8).
 
 Anything else refuses launch and needs a new plan.
 
@@ -938,20 +974,27 @@ summarizer. No DFT, no network, and no scheduler is run by this work.
    and `launch` (requires `--execute`, `REVIEW.json` and `AUTHORIZATION.json`
    bound to the plan's `stage_plan_sha256`, explicit `--run` names, and the
    plan's resource fields; it recomputes every input, executable, UPF, geometry
-   and renderer hash at launch and refuses on mismatch; it applies the seven
-   launch checks and the ledger rules of "Stage-level authorization"; no
+   and renderer hash at launch and refuses on mismatch; it applies the nine
+   launch checks (seven until revision 12) and the ledger rules of "Stage-level authorization"; no
    scheduler submission, no background spawning, no retries).
    Required refusal tests: modified input, missing/mismatched review,
    missing/mismatched authorization, non-TTY `authorize`, wrong authorization
    phrase, plan or authorization for a different unit, sub-matrix not in plan,
    run name not enumerated, `supercell_n` outside the unit, resources differing
-   from the plan entry, renderer hash or uncommitted renderer source, missing or
+   from the plan entry, a `rep` resources entry missing, unused, or with the
+   same `mpi_ranks` as its `primary` entry, a `rep` input differing from its
+   partner outside the R10-1 exceptions, renderer hash or uncommitted renderer source, missing or
    mismatched direct prerequisite, non-whitelisted or record-mismatched input,
    restart without `relax_not_converged`, cap exceeded (counted before launch),
    replayed run name (including across sub-matrices and plans), failed run
    not re-runnable, missing ledger or broken ledger chain, orphan `launch_end`,
    gate evidence mismatch, dependent with the wrong predecessor, unnamed run, missing resource
-   field, drifted UPF/executable hash.
+   field, drifted UPF/executable hash; and (R12) a derived value that differs
+   from its R12-1 recomputation, a symbolic tag whose base value is off its
+   ladder or is the top rung, a base value that is ambiguous across the
+   direct prerequisites, the retired spelling `ecutup`, a `rep` run whose
+   `supercell_n` differs from its partner's, and a pair member launched
+   without the other.
 7. **Summarizer/checkers.** From retained outputs only: pw.x normal
    termination, convergence flags, final forces, relax step count, final
    geometry extraction as a new immutable geometry with parent hash, KS level
@@ -1287,3 +1330,385 @@ notes were not applied: the `launch_end` validity sentence does not itself
 repeat the one-per-run rule, which is stated in the ledger paragraph, and
 extensions inside a repeat (`S2S3.iter<j>.<step>.ext<m>`) follow the same
 naming rules without being spelled out.
+
+## Tier H rulings on Tier M open items (revision 10, 2026-12-17)
+
+Tier H (Claude Opus 5.5). Method: document and repository reading only.
+These rulings resolve the two `UNRESOLVED` entries in
+`spinham_ml/dft_backends/qe_nv_matrix.py` reported in the Tier M second
+tranche (HANDOFFS.md, 2026-12-17). No tolerance, ladder rung or `status`
+changed, and no lock, review or authorization is created. **Tier R must check
+revision 10 before any `REVIEW.json` is written for a plan of the units
+`S0`, `S2`, `S4.n2n3`, `S4.n4`, `S5.n2n3` or `S5.n4`.** Tier M may implement
+the rulings offline now.
+
+**R10-1. Rank-count reproducibility runs.** Applies to the S0 rerun, the S2
+repeatability pair, and the S5 zero-strain `D` pair at each `n`.
+
+1. *Run naming.* A reproducibility run has kind `rep`, sits in the same
+   sub-matrix as the run it repeats (its **partner**), and has tag
+   `<partner kind>_<partner tag>`. The partner kind is a bare-flag item.
+   Examples: `S0.joint.relax.rep.relax_lock`,
+   `S2.final.rep.gipaw_lock`, `S5.n2n3.rep.zfs_n3`.
+2. *Which runs.*
+   - **S0:** the `lock` vc-relax and its final SCF: `S0.joint.relax.rep.relax_lock`, then
+     `S0.joint.scf.rep.scf_lock`. The rep SCF uses the cell of the rep
+     relaxation (its own `geometries` entry in `LOCK-S0.joint.relax`), not
+     the cell of the partner. The compared quantity is `a0` by the S0
+     extraction rule **before** rounding: `|a0(A) - a0(B)| <= 0.0002 Å`.
+   - **S2:** `S2.final` holds, besides `S2.final.sym.sym`, the fresh pair
+     `S2.final.scf.lock` and `S2.final.gipaw.lock` (primary resources), and
+     `S2.final.rep.scf_lock` and `S2.final.rep.gipaw_lock`. All four run on
+     `G_ref` at the `LOCK-S2.k` settings. The pair is compared on every S2
+     GIPAW target with a numerical tolerance, at one fifth of it, and the
+     level pattern must be identical.
+   - **S5:** at each `n` of the unit, the existing `S5.<unit>.scf.n<k>` and
+     `S5.<unit>.zfs.n<k>` are partner A, and `S5.<unit>.rep.scf_n<k>` and
+     `S5.<unit>.rep.zfs_n<k>` are B. The pair gives `N_ij` (S7). It also
+     must agree within one fifth of the S2D `D` tolerances, or the S5
+     results at that `n` are invalid.
+3. *Identical input.* A rep input must equal its partner's rendered input
+   key for key, except for run-location keys (`prefix`, `outdir`, `title`,
+   and the equivalent keys of `gipaw.x`, `projwfc.x` and the PyZFS call) and
+   for a geometry that comes from a rep relaxation under item 2. Any other
+   difference is refused. A rep run that reads saved data (`gipaw.x`, PyZFS)
+   reads its rep `pw.x` run's data, never the partner's.
+4. *Resources.* `resources` entries gain `role`, which is `primary` or `rep`
+   ("Canonical serialization": stage plan). A run uses the `rep` entry of
+   its `supercell_n` exactly when its kind is `rep`. The plan refuses when a
+   size with `rep` runs has no `rep` entry, when a `rep` entry has no `rep`
+   run, and when the `rep` entry's `mpi_ranks` equals that of the `primary`
+   entry of the same size. The other `rep` fields are owner-chosen, with no
+   defaults, like every resource field. Executables, UPFs and the renderer
+   are the plan's, as for every run.
+   The stage-plan `schema_version` stays 1 because no plan has been rendered
+   or reviewed yet.
+5. `rep` runs count towards `max_total_runs`, are ledgered like every other
+   run, and their sub-matrices end in an evidence-only report, as before.
+
+**R10-2. S4 `n = 3` k check.** One relaxation, no second relaxation.
+
+1. `S4.n3.relax` relaxes once at the rule value
+   `k_3 = max(1, round(k_2 x 2 / 3))`. `S4.n3.scf` holds, besides the
+   `n3` runs, `S4.n3.scf.scf.n3_kup` and `S4.n3.scf.gipaw.n3_kup` (spelling
+   fixed in revision 11, R11-2) on the same relaxed
+   geometry. `kup` is the S2 k-ladder successor of `k_3`. Because an end rung
+   is never locked, `k_2 <= 3`, so `k_3` is 1 or 2 and `kup` is 2 or 3. When
+   `k_3 = 1` this is the literal "`k = 1` vs `2`"; when `k_3 = 2` it is `2`
+   vs `3` (**owner-confirmed 2026-12-17**). The launch check treats
+   `kup` like the other symbolic `*up` tags (the ladder successor of the
+   record-derived value).
+2. *Pass.* Two conditions:
+   - The `n3` and `n3_kup` 14N hyperfine and EFG agree within the full S2
+     numerical tolerances.
+   - Each atom's force component changes by at most the locked
+     `forc_conv_thr` between the two SCFs (`max |F(kup) - F(k_3)|`). That
+     threshold is the NV-08 fixed `1e-4 Ry/bohr` used by the S4 relaxation,
+     not the `LOCK-S3` value (R12-2).
+3. *Fail.* `LOCK-S4-n2n3` is not issued and the work escalates to Tier H.
+   There is no automatic re-relaxation at `kup` and no change to the k rule.
+   `S4.n4` stays blocked too, because it uses the same rule.
+4. The NV-09 state check stays at `k_3` only.
+
+Machine form: the YAML records the same rulings under
+`stages.S0_pristine_lattice.reproducibility_rerun`,
+`stages.S2_frozen_geometry_ladders.extra_runs`,
+`stages.S4_finite_size_geometry_hyperfine_efg.extra_check`,
+`repeatability_pairs` and `stage_plan.resources_entry`.
+
+## Tier H rulings on the Tier M third tranche (revision 11, 2026-12-17)
+
+Tier H (Claude Opus 5.5). Method: document and repository reading only. An
+independent Opus review of the Tier M third tranche (HANDOFFS.md, 2026-12-17)
+found two gaps in revision 10. No tolerance, ladder rung, run cap or `status`
+changed, and no lock, review or authorization is created. Tier R checks
+revisions 10 and 11 together under the revision-10 gate.
+
+**R11-1. R10 runs when a relaxation is restarted.** Revision 10 put the
+S0 `rep` runs and the S4 `n3_kup` runs only in the first-pass sub-matrices
+(`S0.joint.relax`, `S0.joint.scf`, `S4.n3.scf`). After a
+`relax_not_converged` verdict only the restart chain can launch, so the
+reproducibility check (R10-1) and the k check (R10-2) could not be evaluated.
+Ruling:
+
+1. *Placement: the runs follow their partners.* Every relaxation sub-matrix
+   of the chain (`<stage>.relax`, `<stage>.restart<k>`) enumerates the same
+   rep relaxation as the first pass, and every dependent sub-matrix
+   (`<stage>.<suffix>`, `<stage>.restart<k>.<suffix>`) enumerates the same
+   rep and `n3_kup` runs. The names keep the `<stage>.<kind>.<tag>` rule and
+   change only in the stage:
+   - S0: `S0.joint.restart<k>.rep.relax_lock` (partner
+     `S0.joint.restart<k>.relax.lock`) and
+     `S0.joint.restart<k>.scf.rep.scf_lock` (partner
+     `S0.joint.restart<k>.scf.scf.lock`), `k = 1, 2`.
+   - S4: `S4.n3.restart<k>.scf.scf.n3_kup` and
+     `S4.n3.restart<k>.scf.gipaw.n3_kup`, `k = 1, 2`.
+   Restart sub-matrices and their dependents stay `optional: true`. A
+   sub-matrix with `rep` runs carries the `rep` size (`supercell_n` 0 for
+   S0), so the `rep` resources invariants of R10-1 item 4 still hold: the S0
+   unit already has a `rep` entry for size 0, and the S4 runs are not `rep`.
+2. *Inputs.* A restart rep relaxation has exactly its partner's input (R10-1
+   item 3), so it starts from the partner's restart geometry (the partner's
+   `geometries` entry in the preceding record), not from the earlier rep
+   geometry. The rep SCF in `S0.joint.restart<k>.scf` uses the cell of
+   `S0.joint.restart<k>.rep.relax_lock` (its `geometries` entry in
+   `LOCK-S0.joint.restart<k>`). The `n3_kup` runs use the geometry of the
+   same predecessor record as their `n3` partners.
+3. *Verdict.* A relaxation step record has `verdict: locked` only if every
+   relaxation launched in its sub-matrix converged, the rep relaxation
+   included. A rep relaxation that does not converge makes the record
+   `relax_not_converged`, and the pair is restarted together. After the
+   second restart, the work fails closed to Tier H (NV-08). What else a
+   restart relaunches is fixed by R12-8.
+4. *Evaluation.* R10-1 (`a0` within 0.0002 Å) and R10-2 (hyperfine/EFG
+   within the full S2 tolerances, force change at most the locked
+   `forc_conv_thr`) are evaluated only on the runs of the one dependent
+   chain that may launch: the dependents of the relaxation record with
+   `verdict: locked`. Runs from sub-matrices whose record is
+   `relax_not_converged` are evidence only and are never compared. If that
+   chain lacks a required pair (not launched, or refused at launch), the
+   check fails closed: `LOCK-S0.joint` or `LOCK-S4-n2n3` is not issued, and
+   the work escalates to Tier H.
+5. *Cap.* The extra runs are enumerated, so the plan's run count rises. They
+   count towards `max_total_runs` and are ledgered like any run. The
+   owner's cap still bounds what launches, and running out of cap is refused
+   as before.
+6. *Unchanged:* relax-then-use, one relaxation predecessor per dependent,
+   restarts only after `relax_not_converged`, the R10-1 partner rule (same
+   sub-matrix, tag `<partner kind>_<partner tag>`), and the NV-09 state
+   check at `k_3` only (`S4.n3.restart<k>.state` gets no `n3_kup` run).
+
+*Tier M must change:* `_relax_chain` in
+`spinham_ml/dft_backends/qe_nv_matrix.py` applies `extras` to every index,
+not only `index == 0`: the `"relax"` extras (with their rep sizes) go into
+each `<base>.restart<k>` sub-matrix, and each dependent-suffix extra into
+`<base>.restart<k>.<suffix>`. The docstring changes to match. In
+`tests/test_qe_nv_matrix.py`, `test_r10_1_s0_rep_runs` currently asserts that
+`S0.joint.restart1.scf` has no rep sizes. It must instead assert that
+`S0.joint.restart<k>` holds `S0.joint.restart<k>.rep.relax_lock` and
+`S0.joint.restart<k>.scf` holds `S0.joint.restart<k>.scf.rep.scf_lock`, both
+with rep sizes `(0,)`, while `S0.A.relax` and `S0.B.*` have none.
+`test_r10_2_s4_n3_kup_runs` gains the assertion that
+`S4.n3.restart<k>.scf` holds both `n3_kup` runs and that no `n2` or `.state`
+sub-matrix does. `_check_rep_runs` must pass on every restart sub-matrix.
+
+**R11-2. R10-2 run names.** Revision 10 wrote `S4.n3.scf.n3_kup` and
+`S4.n3.gipaw.n3_kup`, which omit the matrix stage `S4.n3.scf` that the
+`<stage>.<kind>.<tag>` rule and its parse rule require. The correct names are
+`S4.n3.scf.scf.n3_kup` and `S4.n3.scf.gipaw.n3_kup` (kind `scf`/`gipaw`, tag
+`n3_kup`), as the code already emits. R10-2 item 1 and the YAML
+`extra_check.extra_runs` are corrected. The other R10 names were checked
+against the parse rule and the code and agree: `S0.joint.relax.rep.relax_lock`
+and `S0.joint.scf.rep.scf_lock`; `S2.final.sym.sym`, `S2.final.scf.lock`,
+`S2.final.gipaw.lock`, `S2.final.rep.scf_lock` and `S2.final.rep.gipaw_lock`;
+`S5.<unit>.scf.n<k>`, `S5.<unit>.zfs.n<k>`, `S5.<unit>.rep.scf_n<k>` and
+`S5.<unit>.rep.zfs_n<k>`.
+
+**Tier M follow-ups (not rulings; for items 1 and 6 and the renderer):**
+
+- The launch check must resolve the suffixed tag `n3_kup` (item `n3` plus the
+  symbolic `kup`), not only a bare `kup`. It must also select the `rep`
+  `resources` entry by run kind.
+- The size of a `rep` partner should be tied to the size of its `rep`
+  resources entry, so that a rep run cannot use the `rep` entry of a
+  different `supercell_n`.
+- `validate_stage_plan` should require the protocol argument rather than
+  skip the re-expansion against the protocol (sub-matrices, prerequisites,
+  gates, per-size `rep` entries) when the argument is absent.
+- The renderer should derive the `starting_magnetization` species indices
+  from `species_order`, not hard-code them.
+
+Machine form: `stages.S0_pristine_lattice.reproducibility_rerun.restarts`,
+`stages.S4_finite_size_geometry_hyperfine_efg.extra_check` (`extra_runs`,
+`restarts`) and `stage_plan.rep_runs.restarts`.
+
+## Tier H rulings (revision 12)
+
+Tier H (Claude Opus 5.5), 2026-12-17. Method: document and repository
+reading only. A Tier R review of the revision-11 state (verdict: accept with
+required changes) left the items below for Tier H. No tolerance, ladder rung,
+run cap or `status` changed. No lock, review or authorization is created, and
+the lock-prerequisite graph is unchanged. Tier R checks revisions 10 to 12
+together under the revision-10 gate.
+
+**R12-1. Derived values at launch.** Launch check 6 compares each non-fixed
+rendered value with a prerequisite `locked_values` entry. That cannot hold
+for the symbolic `*up` runs or for the S4 k values at `n = 3, 4`. Launch
+therefore also accepts a **derived value**, but only one from the closed set
+below. Launch recomputes every derived value from the records each time.
+Records never store a derived value, and no other derivation is allowed.
+
+1. *Base values.* The base value `b(key)` of a run is the `locked_values`
+   entry for `key` (`ecutwfc`, `ecutrho`, `conv_thr`, `k_grid`) in the
+   **direct** prerequisite records of its sub-matrix (never transitively). If
+   the key is missing, or the records hold two different values for it, launch
+   refuses. One exception: `S5.*` sub-matrices read the `D` settings from
+   `LOCK-S2D.k` only (as S5 already requires). Tier H writes each step record
+   so that it repeats every earlier value its dependents read. For example,
+   `LOCK-S0.B` repeats the `ecutwfc` of `LOCK-S0.A`. In defect-stage records
+   `k_grid` is always the `n = 2` grid number `k_2`. The base dual is
+   `d = b(ecutrho) / b(ecutwfc)`, computed exactly. In S0 the dual is the
+   fixed `8`.
+2. *Ladders.* Runs in `S0.*` sub-matrices use S0 ladder A for `ecutwfc` and
+   S0 ladder B for `k_grid`. Every other stage uses
+   `stages.S2_frozen_geometry_ladders.ladders` (S2D is `same_as_S2`). The
+   ladder is the YAML list under the plan's `protocol_yaml_sha256`, including
+   any rungs Tier H appends. `succ(L, v)` is the element after `v` in list
+   order. Launch refuses if `v` is not exactly a rung of `L` (exact decimal
+   comparison, no float tolerance), or if `v` is the last rung.
+3. *Symbolic tags.* A symbolic flag is only the **last** item of a tag, and
+   a tag has at most one. Keys the flag does not name take the values of the
+   sub-matrix's `lock` run (base values, with the k rule where it applies).
+   The table includes restart sub-matrices and their dependents.
+   `S2S3.iter<j>.(restart<k>.)joint` below means `S2S3.iter<j>.joint` and
+   `S2S3.iter<j>.restart<k>.joint`.
+
+   | Tag | Allowed in | Value |
+   | --- | --- | --- |
+   | `ecutwfcup` | `S0.joint.*` | `ecutwfc = succ(A, b(ecutwfc))`, `ecutrho = 8 x ecutwfc` |
+   | `kup` | `S0.joint.*` | `k = succ(B, b(k_grid))` |
+   | `ecutwfcup` | `S2S3.iter<j>.(restart<k>.)joint`, `S7a.*` | `ecutwfc = succ(S2 ecutwfc, b(ecutwfc))`, `ecutrho = d x ecutwfc` (dual held) |
+   | `dualup` | `S2S3.iter<j>.(restart<k>.)joint` | `ecutwfc = b(ecutwfc)`, `ecutrho = b(ecutwfc) x succ(S2 dual, d)` |
+   | `convthrup` | `S2S3.iter<j>.(restart<k>.)joint` | `conv_thr = succ(S2 conv_thr, b(conv_thr))` (the next, tighter rung) |
+   | `kup` | `S2S3.iter<j>.(restart<k>.)joint`, `S7a.*` (`n2_...`) | `k = succ(S2 k, b(k_grid))` |
+   | `n3_kup` | `S4.n3.scf`, `S4.n3.restart<k>.scf` | `k = succ(S2 k, k_for_n(b(k_grid), 3))` |
+
+   A tag that ends in a symbolic flag anywhere else is refused. A `rep`
+   run's values come from its partner's tag. No current partner tag is
+   symbolic.
+4. *k rule.* `k_for_n(k_2, n) = max(1, floor(2 k_2 / n + 1/2))`, computed
+   exactly on rationals with ties rounded **up**, toward the denser mesh. In
+   integers it is `max(1, (4 k_2 + n) // (2 n))`. Python's `round()`
+   (half-even) must not be used. On the current ladder `k_2` is 2 or 3, since
+   an end rung is never locked. That gives `k_3` = 1 or 2 and `k_4` = 1 or 2.
+   The only tie is `k_2 = 3`, `n = 4` (1.5 -> 2), where both rounding rules
+   agree, so this ruling changes no current value. It decides extended
+   ladders (`k_2 = 5`, `n = 4` gives 3). Its scope is the S4 runs at size `n`:
+   the `lock`-like runs at `k_n` and the `n3_kup` base. `k_for_n` is not
+   required to land on a ladder rung, except as the base of `n3_kup`.
+5. *Spelling (R12-9).* The one spelling is `ecutwfcup`. `ecutup` is retired:
+   no plan may enumerate it, and launch refuses it. No plan has been rendered
+   or reviewed yet, so nothing is invalidated.
+
+**R12-2. The `forc_conv_thr` in the R10-2 pass condition.** The "locked
+`forc_conv_thr`" of R10-2 item 2 and R11-1 item 4 is the **NV-08 fixed
+`1e-4 Ry/bohr`** (`defect_stage_fixed.forc_conv_thr_ry_per_bohr`). That is
+the threshold the S4 relaxation was rendered with. It is not the `LOCK-S3`
+value. All defect-stage relaxations outside the S3 ladder rungs render that
+fixed value, and no current sub-matrix takes `forc_conv_thr` from a record.
+`forc_conv_thr` stays in the whitelist vocabulary but is unused. In NV-01,
+"locked" for the relaxation threshold means that `LOCK-S3` records the
+plateau rung as evidence (NV-08: "checked by ladder S3"). On the current
+ladder the lockable rungs are `3e-4` and `1e-4`, so the fixed `1e-4` is
+always at least as tight. If an extension ever lets `LOCK-S3` lock a rung
+below `1e-4`, Tier H must amend NV-08 before any later relaxation renders.
+The comparison is `max |F(kup) - F(k_3)| <= 1e-4 Ry/bohr`, done exactly on
+the printed values.
+
+**R12-3. S0 final SCF.** The old text said that a failed final SCF "counts
+as one restart". That cannot happen: a final SCF is a dependent of a relax
+record with `verdict: locked`, and restarts follow only
+`relax_not_converged` (R11-1). The text is removed. An `|P| > 1 kbar` or
+cubic-check failure makes that final SCF `incomplete`. Nothing reruns
+automatically, and an `incomplete` result is never a pass. In ladder A or B,
+the lock rule has no value for that rung, so a plateau that needs it cannot
+be found. In `S0.joint` (`lock`, `ecutwfcup`, `kup`, `rep.scf_lock`), the
+joint or reproducibility check fails closed: no `LOCK-S0.joint` is issued
+(R11-1 item 4). In every case the work goes to Tier H, which may order a new
+plan. The key set is now explicit in the S0 table:
+
+- **Not emitted:** `nstep`, `etot_conv_thr`, `forc_conv_thr`, `&IONS` and
+  `&CELL`.
+- **Kept:** `tstress = .true.` and every other key, at the cutoffs and k-grid
+  of its relaxation.
+
+**R12-4. Launch checks for `rep` runs (Tier M requirements).** These are
+launch checks 2, 3 and 8 in "Stage-level authorization":
+
+- `run.supercell_n == geometry.supercell_n == partner.supercell_n`.
+- `run.resources == select_resources(plan.resources, kind, supercell_n)`.
+- The `rep` input equals the partner's rendered input key for key, except the
+  run-location keys and a geometry from a rep relaxation. Before, this was
+  only R10-1 item 3; it is now an explicit launch check.
+
+**R12-7. YAML.** `extra_check.k_grid_n` is now the symbolic `[k_3, kup]`. The
+literal `[1, 2]` held only when `k_3 = 1`.
+
+**R12-8. What a restart relaunches.**
+
+1. *Restart contents.* `<stage>.restart<k>` relaunches exactly two groups:
+   (a) each relaxation that did not converge in the preceding record, and
+   (b) the other member of each pair that has a member in (a). A pair is a
+   `rep` run and its partner. Other converged relaxations are **not rerun**;
+   Tier H carries them forward. The preceding `relax_not_converged` record
+   lists a `geometries` entry for every relaxation it covers: the final
+   geometry if converged, the last one if not. The restart record repeats
+   the carried runs' `geometries` and `evidence` entries, with the
+   `run_name` that produced them in the earlier sub-matrix. So every
+   relaxation of the chain has exactly one entry in the record its
+   dependents read. Tier H issues `verdict: locked` only if each relaxation
+   has a converged geometry, relaunched or carried. A converged relaxation
+   outside (b) must not be relaunched; if it is, Tier H does not cite it,
+   and it still counts against the cap. The NV-08 limit of two restarts per
+   chain is unchanged.
+2. *Dependents.* `<stage>.restart<k>.<suffix>` launches its full enumerated
+   set, because the first-pass dependents never launched (their predecessor
+   was not `locked`).
+3. *Cap.* The plan still enumerates every relaxation in every restart
+   sub-matrix, so the plan count and the bound on `max_total_runs` do not
+   change. In practice, restart `k` consumes only groups (a) and (b), plus
+   one full dependent set per chain.
+4. *Pairs launch together (launch check 9).* A `launch` that names one member
+   of a pair must name the other in the same invocation. This holds in the
+   first pass and in every restart. Pairs are a `rep` run and its partner, in
+   every unit, and `scf.n3_kup`/`gipaw.n3_kup` with `scf.n3`/`gipaw.n3`. A
+   missing member is refused at launch, so it can no longer be discovered
+   only at evaluation (R11-1 item 4).
+
+**Open questions for Tier H (with the owner).** These would be new
+scientific choices, so this revision does not decide them. Tier R must not
+accept a plan of the affected units until they are ruled.
+
+- **Q12-A (`S5.n2n3`, `S5.n4`, `S7a`):** do `D` runs at `n = 3, 4` use
+  `k_for_n` applied to the `D` lock `k_2`, or `k_2` unchanged? The protocol
+  states the k rule only for S4.
+- **Q12-B (`S7a`, `S7b`):** which electronic settings do the strain runs
+  use? The candidates are the `D` locks (`LOCK-S2D.k`, carried by `LOCK-S5`
+  and `LOCK-S7a`) and the GIPAW locks (`LOCK-S2S3`, carried by `LOCK-S4`).
+  Under R12-1 item 1, records that disagree make launch refuse, so the
+  source must be named.
+
+**Tier M must change** (offline; code and tests are Tier M's):
+
+1. `spinham_ml/dft_backends/qe_nv_matrix.py`:
+   - `_expand_s7` uses `("lock", "ecutwfcup", "kup")`.
+   - Remove `"ecutup"` from `SYMBOLIC_TAGS`, refuse it explicitly, and update
+     the `parse_symbolic_tag` docstring example.
+   - Restrict each flag to the sub-matrices in the R12-1 table.
+2. `spinham_ml/dft_backends/qe_nv_launch.py` (`check_run_values` and helpers):
+   - `ecutwfcup` derives `ecutrho = d x ecutwfc` (S0: `8 x`).
+   - `dualup` derives `ecutrho = b(ecutwfc) x succ(S2 dual, d)` and checks
+     `ecutrho`, not a `dual` render key.
+   - Every key that the flag does not name equals its base value.
+   - Base values must be unambiguous across the direct prerequisites, with
+     `S5` reading `LOCK-S2D.k`.
+   - `n3_kup` uses `k_for_n`, and only S4 applies `k_for_n`.
+   - Keep `k_rule` half-up, which matches this ruling. Its docstring loses
+     "Tier R to confirm".
+   - Add launch checks 2 (rep partner size), 3 (`select_resources`), 8 (rep
+     input identity) and 9 (pairs in one invocation), each with refusal
+     tests.
+3. The item-7 R10-2 checker reads the threshold from
+   `defect_stage_fixed.forc_conv_thr_ry_per_bohr`, never from a record.
+   `FULL_SETTING_KEYS` and the renderer are unchanged.
+4. The `LockRecord` validator must accept a `geometries`/`evidence` entry
+   whose `run_name` belongs to an earlier sub-matrix of the same chain
+   (R12-8).
+5. If the golden tests do not already assert the S0 final-SCF key set of
+   R12-3, add a test that does.
+
+Machine form: `stages.S0_pristine_lattice.final_scf`,
+`stages.S4_finite_size_geometry_hyperfine_efg` (`k_rule_rounding`,
+`extra_check`), `authorization.stage_plan.derived_values`,
+`authorization.stage_plan.rep_runs`, `authorization.restart_rule`,
+`authorization.launch_requires` and `authorization.launch_refuses`.

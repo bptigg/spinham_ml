@@ -1,0 +1,21 @@
+# Smoke-only interchange case (QE-01-SPECIES-POLICY-v0.1). Cutoffs are UPF header
+# minima rounded up, not converged values; geometry is unrelaxed. Isotopes are
+# the NMR-active ones so every species carries a non-zero g-factor.
+name: gp02b_diamond_b
+purpose: B species interchange (B-substituted diamond, 7 C + 1 B)
+cell_celldm1_bohr: 6.740322
+ecutwfc_rydberg: 43
+ecutrho_rydberg: 327
+tot_magnetization: 1
+species:
+  - {element: B, mass_number: 11, atomic_mass_amu: 11.00930536}
+  - {element: C, mass_number: 13, atomic_mass_amu: 13.00335484}
+atoms:
+  - [B, 0.00, 0.00, 0.00]
+  - [C, 0.00, 0.50, 0.50]
+  - [C, 0.50, 0.00, 0.50]
+  - [C, 0.50, 0.50, 0.00]
+  - [C, 0.25, 0.25, 0.25]
+  - [C, 0.25, 0.75, 0.75]
+  - [C, 0.75, 0.25, 0.75]
+  - [C, 0.75, 0.75, 0.25]

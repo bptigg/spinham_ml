@@ -1,0 +1,43 @@
+&control
+    calculation = 'scf'
+    restart_mode = 'from_scratch'
+    prefix = 'gp02b_diamond_b'
+    pseudo_dir = '/users/staff/juft2450/software/qe-pseudo/'
+    outdir = '/users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/diamond_b/out/'
+    verbosity = 'high'
+/
+&system
+    ibrav = 1
+    celldm(1) = 6.740322
+    nat = 8
+    ntyp = 2
+    ecutwfc = 43
+    ecutrho = 327
+    nspin = 2
+    tot_magnetization = 1
+    nosym = .true.
+/
+&electrons
+    diagonalization = 'david'
+    conv_thr = 1.0d-8
+    mixing_mode = 'plain'
+    mixing_beta = 0.3
+    electron_maxstep = 100
+/
+
+ATOMIC_SPECIES
+B  11.00930536  B.pbe-n-kjpaw_psl.1.0.0.UPF
+C  13.00335484  C.pbe-n-kjpaw_psl.1.0.0.UPF
+
+ATOMIC_POSITIONS crystal
+B  0.000000  0.000000  0.000000
+C  0.000000  0.500000  0.500000
+C  0.500000  0.000000  0.500000
+C  0.500000  0.500000  0.000000
+C  0.250000  0.250000  0.250000
+C  0.250000  0.750000  0.750000
+C  0.750000  0.250000  0.750000
+C  0.750000  0.750000  0.250000
+
+K_POINTS automatic
+1 1 1  0 0 0

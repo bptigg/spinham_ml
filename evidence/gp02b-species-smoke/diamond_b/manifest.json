@@ -1,0 +1,67 @@
+{
+  "case": "gp02b_diamond_b",
+  "checks": {
+    "atom_order_matches": true,
+    "efg": {
+      "job_done": true,
+      "nonfinite_tokens": false,
+      "returncode": 0,
+      "scf_converged": false,
+      "warnings": []
+    },
+    "g_factors_bound_per_atom": true,
+    "hyperfine": {
+      "job_done": true,
+      "nonfinite_tokens": false,
+      "returncode": 0,
+      "scf_converged": false,
+      "warnings": [
+        "Warning: core-relaxation is an experimental feature"
+      ]
+    },
+    "no_crash_file": true,
+    "scf": {
+      "job_done": true,
+      "nonfinite_tokens": false,
+      "returncode": 0,
+      "scf_converged": true,
+      "warnings": []
+    },
+    "species_order_matches": true
+  },
+  "executables": {
+    "gipaw_x": "/users/staff/juft2450/software/qe-gipaw/bin/gipaw.x",
+    "gipaw_x_sha256": "12ef40a91a37c7701e2983ec505e5be624d20b4700c32634779be8886a220d35",
+    "pw_x": "/shared/apps/qc_software/quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10/install/bin/pw.x",
+    "pw_x_sha256": "ccd7ece5facf9315bcaba0939fee4502db9956c6108f87c7c05309802ab78e3a"
+  },
+  "gate": "GP-02 (species-level)",
+  "interchange_passed": true,
+  "isotopes": {
+    "B": {
+      "Q_mb": 40.59,
+      "atomic_mass_amu": 11.00930536,
+      "g_n": 1.7924326,
+      "mass_number": 11
+    },
+    "C": {
+      "Q_mb": 0.0,
+      "atomic_mass_amu": 13.00335484,
+      "g_n": 1.4048236,
+      "mass_number": 13
+    }
+  },
+  "pseudopotentials": {
+    "B": {
+      "file": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+      "sha256": "fc93228892c01ba0a933c23be00acc4e2e1c97eb2474ac9cb98620cc9483730b"
+    },
+    "C": {
+      "file": "C.pbe-n-kjpaw_psl.1.0.0.UPF",
+      "sha256": "6c5a5cd54e82806fb56432609c50e8296c2b0c862332314410c325878ad1b448"
+    }
+  },
+  "purpose": "Retained non-production pw.x to gipaw.x interchange smoke only",
+  "scientific_acceptance": false,
+  "settings_status": "smoke-only values from UPF header minima, rounded up; not convergence or production approval"
+}

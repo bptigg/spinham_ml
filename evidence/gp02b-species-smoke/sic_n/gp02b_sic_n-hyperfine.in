@@ -1,0 +1,11 @@
+&inputgipaw
+    job = 'hyperfine'
+    prefix = 'gp02b_sic_n'
+    tmp_dir = '/users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/sic_n/out/'
+    restart_mode = 'from_scratch'
+    verbosity = 'high'
+    hfi_output_unit = 'MHz'
+    hfi_nuclear_g_factor(1) = -1.11058
+    hfi_nuclear_g_factor(2) = 1.4048236
+    hfi_nuclear_g_factor(3) = 0.403761
+/

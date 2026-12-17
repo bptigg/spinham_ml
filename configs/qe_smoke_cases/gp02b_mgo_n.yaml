@@ -1,0 +1,22 @@
+# Smoke-only interchange case (QE-01-SPECIES-POLICY-v0.1). Cutoffs are UPF header
+# minima rounded up, not converged values; geometry is unrelaxed. Isotopes are
+# the NMR-active ones so every species carries a non-zero g-factor.
+name: gp02b_mgo_n
+purpose: Mg and O species interchange (N-on-O in rocksalt MgO, 4 Mg + 3 O + 1 N)
+cell_celldm1_bohr: 7.959500
+ecutwfc_rydberg: 98
+ecutrho_rydberg: 398
+tot_magnetization: 1
+species:
+  - {element: Mg, mass_number: 25, atomic_mass_amu: 24.98583698}
+  - {element: O, mass_number: 17, atomic_mass_amu: 16.99913170}
+  - {element: N, mass_number: 14, atomic_mass_amu: 14.00307400}
+atoms:
+  - [Mg, 0.00, 0.00, 0.00]
+  - [Mg, 0.00, 0.50, 0.50]
+  - [Mg, 0.50, 0.00, 0.50]
+  - [Mg, 0.50, 0.50, 0.00]
+  - [N, 0.50, 0.50, 0.50]
+  - [O, 0.50, 0.00, 0.00]
+  - [O, 0.00, 0.50, 0.00]
+  - [O, 0.00, 0.00, 0.50]

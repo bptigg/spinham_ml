@@ -1,0 +1,77 @@
+{
+  "case": "gp02b_mgo_n",
+  "checks": {
+    "atom_order_matches": true,
+    "efg": {
+      "job_done": true,
+      "nonfinite_tokens": false,
+      "returncode": 0,
+      "scf_converged": false,
+      "warnings": []
+    },
+    "g_factors_bound_per_atom": true,
+    "hyperfine": {
+      "job_done": true,
+      "nonfinite_tokens": false,
+      "returncode": 0,
+      "scf_converged": false,
+      "warnings": [
+        "Warning: core-relaxation is an experimental feature"
+      ]
+    },
+    "no_crash_file": true,
+    "scf": {
+      "job_done": true,
+      "nonfinite_tokens": false,
+      "returncode": 0,
+      "scf_converged": true,
+      "warnings": []
+    },
+    "species_order_matches": true
+  },
+  "executables": {
+    "gipaw_x": "/users/staff/juft2450/software/qe-gipaw/bin/gipaw.x",
+    "gipaw_x_sha256": "12ef40a91a37c7701e2983ec505e5be624d20b4700c32634779be8886a220d35",
+    "pw_x": "/shared/apps/qc_software/quantum-espresso/7.6/gcc-14.2.0/ompi-4.1.6/scalapack-2.2.0/openblas-3.30/fftw-3.3.10/install/bin/pw.x",
+    "pw_x_sha256": "ccd7ece5facf9315bcaba0939fee4502db9956c6108f87c7c05309802ab78e3a"
+  },
+  "gate": "GP-02 (species-level)",
+  "interchange_passed": true,
+  "isotopes": {
+    "Mg": {
+      "Q_mb": 199.4,
+      "atomic_mass_amu": 24.98583698,
+      "g_n": -0.34218,
+      "mass_number": 25
+    },
+    "N": {
+      "Q_mb": 20.44,
+      "atomic_mass_amu": 14.003074,
+      "g_n": 0.403761,
+      "mass_number": 14
+    },
+    "O": {
+      "Q_mb": -25.58,
+      "atomic_mass_amu": 16.9991317,
+      "g_n": -0.757516,
+      "mass_number": 17
+    }
+  },
+  "pseudopotentials": {
+    "Mg": {
+      "file": "Mg.pbe-spn-kjpaw_psl.1.0.0.UPF",
+      "sha256": "2277b6ee3d75ed066c4beba3d3ebaecfee51dadd0439989da86a97e168be12d4"
+    },
+    "N": {
+      "file": "N.pbe-n-kjpaw_psl.1.0.0.UPF",
+      "sha256": "a2b53b7cdb916338035f169a88190f063c787ab3448d342d68e5643440c89e1b"
+    },
+    "O": {
+      "file": "O.pbe-n-kjpaw_psl.1.0.0.UPF",
+      "sha256": "674cfd117821e7b9834b61d7878b159d503bb61adafb859e0c34779eface946e"
+    }
+  },
+  "purpose": "Retained non-production pw.x to gipaw.x interchange smoke only",
+  "scientific_acceptance": false,
+  "settings_status": "smoke-only values from UPF header minima, rounded up; not convergence or production approval"
+}

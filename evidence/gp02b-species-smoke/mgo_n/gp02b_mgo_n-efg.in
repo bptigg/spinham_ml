@@ -1,0 +1,10 @@
+&inputgipaw
+    job = 'efg'
+    prefix = 'gp02b_mgo_n'
+    tmp_dir = '/users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/mgo_n/out/'
+    restart_mode = 'from_scratch'
+    verbosity = 'high'
+    Q_efg(1) = 199.4
+    Q_efg(2) = -25.58
+    Q_efg(3) = 20.44
+/

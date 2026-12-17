@@ -1,0 +1,1406 @@
+
+     Program GIPAW v.7.6 starts on 10Dec2026 at 10:52:27 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on     1 processors
+
+     MPI processes distributed on     1 nodes
+     59134 MiB available memory on the printing compute node when the environment starts
+
+
+     ***** This is GIPAW git revision 02e76b670b7c298c2f9be6bae87a9094d13225c9 *****
+     ***** you can cite: N. Varini et al., Comp. Phys. Comm. 184, 1827 (2013)  *****
+     ***** in publications or presentations arising from this work.            *****
+
+     Parallelizing q-star over 1 images
+     Reading input from gp02b_diamond_h-hyperfine.in
+
+     ------------------- Input file: --------------------
+&inputgipaw
+    job = 'hyperfine'
+    prefix = 'gp02b_diamond_h'
+    tmp_dir = '/users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/diamond_h/out/'
+    restart_mode = 'from_scratch'
+    verbosity = 'high'
+    hfi_output_unit = 'MHz'
+    hfi_nuclear_g_factor(1) = 5.5856946893
+    hfi_nuclear_g_factor(2) = 1.4048236
+/
+
+
+     Reading xml data from directory:
+
+     /users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/diamond_h/out/gp02b_diamond_h.save/
+     file H.pbe-kjpaw_psl.1.0.0.UPF: wavefunction(s)  1S renormalized
+     file C.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum        1185     665    169                30647    12965    1575
+
+     Using Slab Decomposition
+
+
+     Check: negative core charge=   -0.000015
+     Reading collected, re-writing distributed wavefunctions
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+     GIPAW projectors -----------------------------------------------
+     atom=H      l=0  rc=    1.0000  rs=    0.6667
+     atom=H      l=0  rc=    1.0000  rs=    0.6667
+     projs nearly linearly dependent: l=0  n1,n2= 1, 2  s=  0.99968852
+
+     atom=C      l=0  rc=    1.2000  rs=    0.8000
+     atom=C      l=0  rc=    1.2000  rs=    0.8000
+     atom=C      l=1  rc=    1.4000  rs=    0.9333
+     atom=C      l=1  rc=    1.4000  rs=    0.9333
+     projs nearly linearly dependent: l=1  n1,n2= 1, 2  s=  0.99951560
+     -----------------------------------------------------------------
+
+     GIPAW integrals: -------------------------------------------
+     Atom  i/j   nmr_para   nmr_dia   epr_rmc  epr_para   epr_dia
+     H     1 1   0.39E+02  0.19E+00  0.29E+00  0.78E+05  0.13E+02
+     H     2 1   0.41E+02  0.21E+00  0.32E+00  0.82E+05  0.14E+02
+     H     2 2   0.43E+02  0.22E+00  0.36E+00  0.86E+05  0.15E+02
+     C     1 1   0.83E+03  0.17E-01  0.93E+01  0.24E+08  0.24E+03
+     C     2 1   0.86E+03 -0.61E-01  0.94E+01  0.25E+08  0.25E+03
+     C     2 2   0.90E+03 -0.15E+00  0.97E+01  0.26E+08  0.26E+03
+     C     3 3   0.33E+01  0.34E+00  0.18E+01  0.55E+03  0.21E+02
+     C     4 3   0.35E+01  0.37E+00  0.20E+01  0.59E+03  0.22E+02
+     C     4 4   0.38E+01  0.39E+00  0.22E+01  0.63E+03  0.24E+02
+     ------------------------------------------------------------
+
+     alpha_pv=     44.5440 eV
+
+     Number of occupied bands for each k-point:
+     k-point:     1    nbnd_occ=  17    spin=1
+     k-point:     2    nbnd_occ=  16    spin=2
+
+
+     Message from routine gipaw_summary:
+     spline_ps is .false., expect some extrapolation errors
+
+     q-space interpolation up to    55.20 Rydberg
+
+     GIPAW job: hyperfine                                                                       
+
+
+     (RHO,ZETA) => (RHO_UP,RHO_DOWN)
+
+     select_spin: s_maj=1 s_min=2 rho_diff=    1.000000
+
+     select_spin: s_maj=1 s_min=2 rho_diff=    1.000000
+
+
+      the computed rT is     0.000053:
+      the number of points inside rT is      0:
+
+
+      the first point is      1:
+      the n lambda quantum number is      1:
+      the l lambda quantum number is      0:
+      the n kappa quantum number is      1:
+      the l kappa quantum number is      0:
+      the value of lambda is      1:
+      the value of kappa is      1:
+      the first spin density is     0.647016:
+      the average spin density is          NaN:
+      using the average spin density
+
+
+      the first point is      1:
+      the n lambda quantum number is      1:
+      the l lambda quantum number is      0:
+      the n kappa quantum number is      2:
+      the l kappa quantum number is      0:
+      the value of lambda is      1:
+      the value of kappa is      2:
+      the first spin density is     0.680071:
+      the average spin density is          NaN:
+      using the average spin density
+
+
+      the first point is      1:
+      the n lambda quantum number is      2:
+      the l lambda quantum number is      0:
+      the n kappa quantum number is      1:
+      the l kappa quantum number is      0:
+      the value of lambda is      2:
+      the value of kappa is      1:
+      the first spin density is     0.680071:
+      the average spin density is          NaN:
+      using the average spin density
+
+
+      the first point is      1:
+      the n lambda quantum number is      2:
+      the l lambda quantum number is      0:
+      the n kappa quantum number is      2:
+      the l kappa quantum number is      0:
+      the value of lambda is      2:
+      the value of kappa is      2:
+      the first spin density is     0.714771:
+      the average spin density is          NaN:
+      using the average spin density
+
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+
+      the first point is      1:
+      the n lambda quantum number is      1:
+      the l lambda quantum number is      0:
+      the n kappa quantum number is      1:
+      the l kappa quantum number is      0:
+      the value of lambda is      1:
+      the value of kappa is      1:
+      the first spin density is    11.742010:
+      the average spin density is    11.729200:
+      using the average spin density
+
+
+      the first point is      1:
+      the n lambda quantum number is      1:
+      the l lambda quantum number is      0:
+      the n kappa quantum number is      2:
+      the l kappa quantum number is      0:
+      the value of lambda is      1:
+      the value of kappa is      2:
+      the first spin density is    12.323542:
+      the average spin density is    12.310028:
+      using the average spin density
+
+
+      the first point is      1:
+      the n lambda quantum number is      2:
+      the l lambda quantum number is      0:
+      the n kappa quantum number is      1:
+      the l kappa quantum number is      0:
+      the value of lambda is      2:
+      the value of kappa is      1:
+      the first spin density is    12.323542:
+      the average spin density is    12.310028:
+      using the average spin density
+
+
+      the first point is      1:
+      the n lambda quantum number is      2:
+      the l lambda quantum number is      0:
+      the n kappa quantum number is      2:
+      the l kappa quantum number is      0:
+      the value of lambda is      2:
+      the value of kappa is      2:
+      the first spin density is    12.921265:
+      the average spin density is    12.907008:
+      using the average spin density
+
+     select_spin: s_maj=1 s_min=2 rho_diff=    1.000000
+
+      the atom type is      1:
+      the number of beta functions is      2:
+      the atom is      1:
+      the bec product is       0.213099562519:
+      the density is                  NaN:
+      the GIPAW is                  NaN:
+
+      the atom type is      2:
+      the number of beta functions is      8:
+      the atom is      2:
+      the bec product is       0.070280237370:
+      the density is      49.256263535338:
+      the GIPAW is       0.830576298550:
+
+      the atom type is      2:
+      the number of beta functions is      8:
+      the atom is      3:
+      the bec product is       0.022322775755:
+      the density is      49.256263535338:
+      the GIPAW is       0.264180826429:
+
+      the atom type is      2:
+      the number of beta functions is      8:
+      the atom is      4:
+      the bec product is       0.022323235141:
+      the density is      49.256263535338:
+      the GIPAW is       0.264186214607:
+
+      the atom type is      2:
+      the number of beta functions is      8:
+      the atom is      5:
+      the bec product is       0.022326443194:
+      the density is      49.256263535338:
+      the GIPAW is       0.264224006573:
+
+      the atom type is      2:
+      the number of beta functions is      8:
+      the atom is      6:
+      the bec product is      -0.002108373219:
+      the density is      49.256263535338:
+      the GIPAW is      -0.024761663203:
+
+      the atom type is      2:
+      the number of beta functions is      8:
+      the atom is      7:
+      the bec product is      -0.002098704557:
+      the density is      49.256263535338:
+      the GIPAW is      -0.024647681319:
+
+      the atom type is      2:
+      the number of beta functions is      8:
+      the atom is      8:
+      the bec product is      -0.002099187355:
+      the density is      49.256263535338:
+      the GIPAW is      -0.024653367998:
+
+      the atom type is      2:
+      the number of beta functions is      8:
+      the atom is      9:
+      the bec product is      -0.002108826968:
+      the density is      49.256263535338:
+      the GIPAW is      -0.024767015917:
+
+     Warning: core-relaxation is an experimental feature
+     core-relax: calculating AE orbitals
+     core-relax: method = 1
+     C         1S   eig=************ Ry   norm=      0.7461
+     C         2S   eig=************ Ry   norm=      0.9698
+     C         3S   eig=************ Ry   norm=      0.9954
+     C         4S   eig=-591361.8764 Ry   norm=      0.9993
+     C         5S   eig= -92619.0082 Ry   norm=      0.9999
+     C         6S   eig= -14061.2797 Ry   norm=      1.0000
+     C         7S   eig=  -1969.7279 Ry   norm=      1.0000
+     C         8S   eig=   -231.1388 Ry   norm=      1.0000
+     C         9S   eig=    -23.0143 Ry   norm=      1.0000
+     C         *S   eig=     -2.3814 Ry   norm=      1.0000
+
+     select_spin: s_maj=1 s_min=2 rho_diff=    1.000000
+
+     core-relax: max core radius (r_max) =        0.2796
+     core-relax: projecting around atom   2
+
+     core-relax: max core radius (r_max) =        5.0000
+     core-relax: number of points inside (nr_max) =   833
+
+     core-relax: integrated charge (core) =     2.0000
+     core-relax: integrated charge (bare) =    56.8732
+     core-relax: integrated charge (GIPAW) =    -0.0642
+     core-relax: integrated charge (total) =    58.8089
+     core-relax: projecting around atom   3
+
+     core-relax: max core radius (r_max) =        5.0000
+     core-relax: number of points inside (nr_max) =   833
+
+     core-relax: integrated charge (core) =     2.0000
+     core-relax: integrated charge (bare) =    58.0023
+     core-relax: integrated charge (GIPAW) =    -0.0642
+     core-relax: integrated charge (total) =    59.9380
+     core-relax: projecting around atom   4
+
+     core-relax: max core radius (r_max) =        5.0000
+     core-relax: number of points inside (nr_max) =   833
+
+     core-relax: integrated charge (core) =     2.0000
+     core-relax: integrated charge (bare) =    58.0023
+     core-relax: integrated charge (GIPAW) =    -0.0642
+     core-relax: integrated charge (total) =    59.9380
+     core-relax: projecting around atom   5
+
+     core-relax: max core radius (r_max) =        5.0000
+     core-relax: number of points inside (nr_max) =   833
+
+     core-relax: integrated charge (core) =     2.0000
+     core-relax: integrated charge (bare) =    58.0023
+     core-relax: integrated charge (GIPAW) =    -0.0642
+     core-relax: integrated charge (total) =    59.9380
+     core-relax: projecting around atom   6
+
+     core-relax: max core radius (r_max) =        5.0000
+     core-relax: number of points inside (nr_max) =   833
+
+     core-relax: integrated charge (core) =     2.0000
+     core-relax: integrated charge (bare) =    57.5403
+     core-relax: integrated charge (GIPAW) =    -0.0642
+     core-relax: integrated charge (total) =    59.4760
+     core-relax: projecting around atom   7
+
+     core-relax: max core radius (r_max) =        5.0000
+     core-relax: number of points inside (nr_max) =   833
+
+     core-relax: integrated charge (core) =     2.0000
+     core-relax: integrated charge (bare) =    57.5403
+     core-relax: integrated charge (GIPAW) =    -0.0642
+     core-relax: integrated charge (total) =    59.4760
+     core-relax: projecting around atom   8
+
+     core-relax: max core radius (r_max) =        5.0000
+     core-relax: number of points inside (nr_max) =   833
+
+     core-relax: integrated charge (core) =     2.0000
+     core-relax: integrated charge (bare) =    57.5403
+     core-relax: integrated charge (GIPAW) =    -0.0642
+     core-relax: integrated charge (total) =    59.4760
+     core-relax: projecting around atom   9
+
+     core-relax: max core radius (r_max) =        5.0000
+     core-relax: number of points inside (nr_max) =   833
+
+     core-relax: integrated charge (core) =     2.0000
+     core-relax: integrated charge (bare) =    57.5403
+     core-relax: integrated charge (GIPAW) =    -0.0642
+     core-relax: integrated charge (total) =    59.4760
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+     C       2  1S splitting:   -0.062786
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00089083
+      the value of lambda is      1:
+      the value of kapa is      2:
+      the first spin density is     0.272172:
+      the average spin density is     0.111818:
+      using the average spin density
+
+     C       2  1S -> 2S :    0.272172
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00034892
+      the value of lambda is      1:
+      the value of kapa is      3:
+      the first spin density is     0.037033:
+      the average spin density is     0.014758:
+      using the average spin density
+
+     C       2  1S -> 3S :    0.037033
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00013883
+      the value of lambda is      1:
+      the value of kapa is      4:
+      the first spin density is     0.005762:
+      the average spin density is     0.002285:
+      using the average spin density
+
+     C       2  1S -> 4S :    0.005762
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00005521
+      the value of lambda is      1:
+      the value of kapa is      5:
+      the first spin density is     0.000909:
+      the average spin density is     0.000360:
+      using the average spin density
+
+     C       2  1S -> 5S :    0.000909
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00002179
+      the value of lambda is      1:
+      the value of kapa is      6:
+      the first spin density is     0.000142:
+      the average spin density is     0.000056:
+      using the average spin density
+
+     C       2  1S -> 6S :    0.000142
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000841
+      the value of lambda is      1:
+      the value of kapa is      7:
+      the first spin density is     0.000021:
+      the average spin density is     0.000008:
+      using the average spin density
+
+     C       2  1S -> 7S :    0.000021
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000304
+      the value of lambda is      1:
+      the value of kapa is      8:
+      the first spin density is     0.000003:
+      the average spin density is     0.000001:
+      using the average spin density
+
+     C       2  1S -> 8S :    0.000003
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000097
+      the value of lambda is      1:
+      the value of kapa is      9:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       2  1S -> 9S :    0.000000
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000031
+      the value of lambda is      1:
+      the value of kapa is     10:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       2  1S -> *S :    0.000000
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+     C       3  1S splitting:   -0.062526
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00088731
+      the value of lambda is      1:
+      the value of kapa is      2:
+      the first spin density is     0.271097:
+      the average spin density is     0.111377:
+      using the average spin density
+
+     C       3  1S -> 2S :    0.271097
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00034753
+      the value of lambda is      1:
+      the value of kapa is      3:
+      the first spin density is     0.036886:
+      the average spin density is     0.014699:
+      using the average spin density
+
+     C       3  1S -> 3S :    0.036886
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00013828
+      the value of lambda is      1:
+      the value of kapa is      4:
+      the first spin density is     0.005739:
+      the average spin density is     0.002276:
+      using the average spin density
+
+     C       3  1S -> 4S :    0.005739
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00005499
+      the value of lambda is      1:
+      the value of kapa is      5:
+      the first spin density is     0.000905:
+      the average spin density is     0.000359:
+      using the average spin density
+
+     C       3  1S -> 5S :    0.000905
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00002171
+      the value of lambda is      1:
+      the value of kapa is      6:
+      the first spin density is     0.000141:
+      the average spin density is     0.000056:
+      using the average spin density
+
+     C       3  1S -> 6S :    0.000141
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000838
+      the value of lambda is      1:
+      the value of kapa is      7:
+      the first spin density is     0.000021:
+      the average spin density is     0.000008:
+      using the average spin density
+
+     C       3  1S -> 7S :    0.000021
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000302
+      the value of lambda is      1:
+      the value of kapa is      8:
+      the first spin density is     0.000003:
+      the average spin density is     0.000001:
+      using the average spin density
+
+     C       3  1S -> 8S :    0.000003
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000096
+      the value of lambda is      1:
+      the value of kapa is      9:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       3  1S -> 9S :    0.000000
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000031
+      the value of lambda is      1:
+      the value of kapa is     10:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       3  1S -> *S :    0.000000
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+     C       4  1S splitting:   -0.062526
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00088731
+      the value of lambda is      1:
+      the value of kapa is      2:
+      the first spin density is     0.271097:
+      the average spin density is     0.111377:
+      using the average spin density
+
+     C       4  1S -> 2S :    0.271097
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00034753
+      the value of lambda is      1:
+      the value of kapa is      3:
+      the first spin density is     0.036886:
+      the average spin density is     0.014699:
+      using the average spin density
+
+     C       4  1S -> 3S :    0.036886
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00013828
+      the value of lambda is      1:
+      the value of kapa is      4:
+      the first spin density is     0.005739:
+      the average spin density is     0.002276:
+      using the average spin density
+
+     C       4  1S -> 4S :    0.005739
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00005499
+      the value of lambda is      1:
+      the value of kapa is      5:
+      the first spin density is     0.000905:
+      the average spin density is     0.000359:
+      using the average spin density
+
+     C       4  1S -> 5S :    0.000905
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00002171
+      the value of lambda is      1:
+      the value of kapa is      6:
+      the first spin density is     0.000141:
+      the average spin density is     0.000056:
+      using the average spin density
+
+     C       4  1S -> 6S :    0.000141
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000838
+      the value of lambda is      1:
+      the value of kapa is      7:
+      the first spin density is     0.000021:
+      the average spin density is     0.000008:
+      using the average spin density
+
+     C       4  1S -> 7S :    0.000021
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000302
+      the value of lambda is      1:
+      the value of kapa is      8:
+      the first spin density is     0.000003:
+      the average spin density is     0.000001:
+      using the average spin density
+
+     C       4  1S -> 8S :    0.000003
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000096
+      the value of lambda is      1:
+      the value of kapa is      9:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       4  1S -> 9S :    0.000000
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000031
+      the value of lambda is      1:
+      the value of kapa is     10:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       4  1S -> *S :    0.000000
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+     C       5  1S splitting:   -0.062526
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00088731
+      the value of lambda is      1:
+      the value of kapa is      2:
+      the first spin density is     0.271097:
+      the average spin density is     0.111377:
+      using the average spin density
+
+     C       5  1S -> 2S :    0.271097
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00034753
+      the value of lambda is      1:
+      the value of kapa is      3:
+      the first spin density is     0.036886:
+      the average spin density is     0.014699:
+      using the average spin density
+
+     C       5  1S -> 3S :    0.036886
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00013828
+      the value of lambda is      1:
+      the value of kapa is      4:
+      the first spin density is     0.005739:
+      the average spin density is     0.002276:
+      using the average spin density
+
+     C       5  1S -> 4S :    0.005739
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00005499
+      the value of lambda is      1:
+      the value of kapa is      5:
+      the first spin density is     0.000905:
+      the average spin density is     0.000359:
+      using the average spin density
+
+     C       5  1S -> 5S :    0.000905
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00002171
+      the value of lambda is      1:
+      the value of kapa is      6:
+      the first spin density is     0.000141:
+      the average spin density is     0.000056:
+      using the average spin density
+
+     C       5  1S -> 6S :    0.000141
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000838
+      the value of lambda is      1:
+      the value of kapa is      7:
+      the first spin density is     0.000021:
+      the average spin density is     0.000008:
+      using the average spin density
+
+     C       5  1S -> 7S :    0.000021
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000302
+      the value of lambda is      1:
+      the value of kapa is      8:
+      the first spin density is     0.000003:
+      the average spin density is     0.000001:
+      using the average spin density
+
+     C       5  1S -> 8S :    0.000003
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000096
+      the value of lambda is      1:
+      the value of kapa is      9:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       5  1S -> 9S :    0.000000
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000031
+      the value of lambda is      1:
+      the value of kapa is     10:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       5  1S -> *S :    0.000000
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+     C       6  1S splitting:   -0.062366
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00088514
+      the value of lambda is      1:
+      the value of kapa is      2:
+      the first spin density is     0.270434:
+      the average spin density is     0.111104:
+      using the average spin density
+
+     C       6  1S -> 2S :    0.270434
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00034667
+      the value of lambda is      1:
+      the value of kapa is      3:
+      the first spin density is     0.036795:
+      the average spin density is     0.014663:
+      using the average spin density
+
+     C       6  1S -> 3S :    0.036795
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00013794
+      the value of lambda is      1:
+      the value of kapa is      4:
+      the first spin density is     0.005725:
+      the average spin density is     0.002271:
+      using the average spin density
+
+     C       6  1S -> 4S :    0.005725
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00005486
+      the value of lambda is      1:
+      the value of kapa is      5:
+      the first spin density is     0.000903:
+      the average spin density is     0.000358:
+      using the average spin density
+
+     C       6  1S -> 5S :    0.000903
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00002165
+      the value of lambda is      1:
+      the value of kapa is      6:
+      the first spin density is     0.000141:
+      the average spin density is     0.000056:
+      using the average spin density
+
+     C       6  1S -> 6S :    0.000141
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000836
+      the value of lambda is      1:
+      the value of kapa is      7:
+      the first spin density is     0.000021:
+      the average spin density is     0.000008:
+      using the average spin density
+
+     C       6  1S -> 7S :    0.000021
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000302
+      the value of lambda is      1:
+      the value of kapa is      8:
+      the first spin density is     0.000003:
+      the average spin density is     0.000001:
+      using the average spin density
+
+     C       6  1S -> 8S :    0.000003
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000096
+      the value of lambda is      1:
+      the value of kapa is      9:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       6  1S -> 9S :    0.000000
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000031
+      the value of lambda is      1:
+      the value of kapa is     10:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       6  1S -> *S :    0.000000
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+     C       7  1S splitting:   -0.062366
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00088514
+      the value of lambda is      1:
+      the value of kapa is      2:
+      the first spin density is     0.270435:
+      the average spin density is     0.111104:
+      using the average spin density
+
+     C       7  1S -> 2S :    0.270435
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00034667
+      the value of lambda is      1:
+      the value of kapa is      3:
+      the first spin density is     0.036796:
+      the average spin density is     0.014663:
+      using the average spin density
+
+     C       7  1S -> 3S :    0.036796
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00013794
+      the value of lambda is      1:
+      the value of kapa is      4:
+      the first spin density is     0.005725:
+      the average spin density is     0.002271:
+      using the average spin density
+
+     C       7  1S -> 4S :    0.005725
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00005486
+      the value of lambda is      1:
+      the value of kapa is      5:
+      the first spin density is     0.000903:
+      the average spin density is     0.000358:
+      using the average spin density
+
+     C       7  1S -> 5S :    0.000903
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00002165
+      the value of lambda is      1:
+      the value of kapa is      6:
+      the first spin density is     0.000141:
+      the average spin density is     0.000056:
+      using the average spin density
+
+     C       7  1S -> 6S :    0.000141
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000836
+      the value of lambda is      1:
+      the value of kapa is      7:
+      the first spin density is     0.000021:
+      the average spin density is     0.000008:
+      using the average spin density
+
+     C       7  1S -> 7S :    0.000021
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000302
+      the value of lambda is      1:
+      the value of kapa is      8:
+      the first spin density is     0.000003:
+      the average spin density is     0.000001:
+      using the average spin density
+
+     C       7  1S -> 8S :    0.000003
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000096
+      the value of lambda is      1:
+      the value of kapa is      9:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       7  1S -> 9S :    0.000000
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000031
+      the value of lambda is      1:
+      the value of kapa is     10:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       7  1S -> *S :    0.000000
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+     C       8  1S splitting:   -0.062366
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00088514
+      the value of lambda is      1:
+      the value of kapa is      2:
+      the first spin density is     0.270435:
+      the average spin density is     0.111104:
+      using the average spin density
+
+     C       8  1S -> 2S :    0.270435
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00034667
+      the value of lambda is      1:
+      the value of kapa is      3:
+      the first spin density is     0.036796:
+      the average spin density is     0.014663:
+      using the average spin density
+
+     C       8  1S -> 3S :    0.036796
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00013794
+      the value of lambda is      1:
+      the value of kapa is      4:
+      the first spin density is     0.005725:
+      the average spin density is     0.002271:
+      using the average spin density
+
+     C       8  1S -> 4S :    0.005725
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00005486
+      the value of lambda is      1:
+      the value of kapa is      5:
+      the first spin density is     0.000903:
+      the average spin density is     0.000358:
+      using the average spin density
+
+     C       8  1S -> 5S :    0.000903
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00002165
+      the value of lambda is      1:
+      the value of kapa is      6:
+      the first spin density is     0.000141:
+      the average spin density is     0.000056:
+      using the average spin density
+
+     C       8  1S -> 6S :    0.000141
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000836
+      the value of lambda is      1:
+      the value of kapa is      7:
+      the first spin density is     0.000021:
+      the average spin density is     0.000008:
+      using the average spin density
+
+     C       8  1S -> 7S :    0.000021
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000302
+      the value of lambda is      1:
+      the value of kapa is      8:
+      the first spin density is     0.000003:
+      the average spin density is     0.000001:
+      using the average spin density
+
+     C       8  1S -> 8S :    0.000003
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000096
+      the value of lambda is      1:
+      the value of kapa is      9:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       8  1S -> 9S :    0.000000
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000031
+      the value of lambda is      1:
+      the value of kapa is     10:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       8  1S -> *S :    0.000000
+
+      the computed rT is     0.000320:
+      the number of points inside rT is     60:
+
+     C       9  1S splitting:   -0.062366
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00088514
+      the value of lambda is      1:
+      the value of kapa is      2:
+      the first spin density is     0.270434:
+      the average spin density is     0.111104:
+      using the average spin density
+
+     C       9  1S -> 2S :    0.270434
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00034667
+      the value of lambda is      1:
+      the value of kapa is      3:
+      the first spin density is     0.036795:
+      the average spin density is     0.014663:
+      using the average spin density
+
+     C       9  1S -> 3S :    0.036795
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00013794
+      the value of lambda is      1:
+      the value of kapa is      4:
+      the first spin density is     0.005725:
+      the average spin density is     0.002271:
+      using the average spin density
+
+     C       9  1S -> 4S :    0.005725
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00005486
+      the value of lambda is      1:
+      the value of kapa is      5:
+      the first spin density is     0.000903:
+      the average spin density is     0.000358:
+      using the average spin density
+
+     C       9  1S -> 5S :    0.000903
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00002165
+      the value of lambda is      1:
+      the value of kapa is      6:
+      the first spin density is     0.000141:
+      the average spin density is     0.000056:
+      using the average spin density
+
+     C       9  1S -> 6S :    0.000141
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000836
+      the value of lambda is      1:
+      the value of kapa is      7:
+      the first spin density is     0.000021:
+      the average spin density is     0.000008:
+      using the average spin density
+
+     C       9  1S -> 7S :    0.000021
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000302
+      the value of lambda is      1:
+      the value of kapa is      8:
+      the first spin density is     0.000003:
+      the average spin density is     0.000001:
+      using the average spin density
+
+     C       9  1S -> 8S :    0.000003
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000096
+      the value of lambda is      1:
+      the value of kapa is      9:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       9  1S -> 9S :    0.000000
+
+      the first point is      1:
+      the value of the integral in eq. (15) =      -0.00000031
+      the value of lambda is      1:
+      the value of kapa is     10:
+      the first spin density is     0.000000:
+      the average spin density is     0.000000:
+      using the average spin density
+
+     C       9  1S -> *S :    0.000000
+
+
+     NUCLEAR G-TENSORS FROM INPUT:
+     H       1      5.585695
+     C       2      1.404824
+     C       3      1.404824
+     C       4      1.404824
+     C       5      1.404824
+     C       6      1.404824
+     C       7      1.404824
+     C       8      1.404824
+     C       9      1.404824
+
+     NUCLEAR HYPERFINE COUPLINGS IN MHz       :
+
+     DIPOLAR COUPLINGS:
+     ----- bare term -----
+     H       1       -0.000365       -0.008454        0.000596
+     H       1       -0.008454       -0.000365        0.002505
+     H       1        0.000596        0.002505        0.000730
+
+     C       2       -0.001542        0.003670       -0.000169
+     C       2        0.003670       -0.001443       -0.000341
+     C       2       -0.000169       -0.000341        0.002985
+
+     C       3        1.468429       -0.001878       -0.000189
+     C       3       -0.001878       -0.733385       -0.000174
+     C       3       -0.000189       -0.000174       -0.735044
+
+     C       4       -0.733184       -0.001886        0.000039
+     C       4       -0.001886        1.468370        0.000055
+     C       4        0.000039        0.000055       -0.735187
+
+     C       5       -0.734417        0.002906       -0.000085
+     C       5        0.002906       -0.734838       -0.000077
+     C       5       -0.000085       -0.000077        1.469256
+
+     C       6        0.003137        2.337153        2.337668
+     C       6        2.337153        0.002510        2.337202
+     C       6        2.337668        2.337202       -0.005647
+
+     C       7       -0.000346       -2.337854       -2.338503
+     C       7       -2.337854       -0.001467        2.338056
+     C       7       -2.338503        2.338056        0.001812
+
+     C       8       -0.001821       -2.337788        2.338455
+     C       8       -2.337788       -0.000705       -2.339023
+     C       8        2.338455       -2.339023        0.002526
+
+     C       9        0.001955        2.336932       -2.337137
+     C       9        2.336932        0.002761       -2.337835
+     C       9       -2.337137       -2.337835       -0.004716
+
+     ----- GIPAW term -----
+     H       1       -0.000000        0.000000        0.000000
+     H       1        0.000000        0.000000        0.000000
+     H       1        0.000000        0.000000       -0.000000
+
+     C       2       -0.001098        0.003905       -0.000091
+     C       2        0.003905       -0.001041        0.000163
+     C       2       -0.000091        0.000163        0.002139
+
+     C       3       -1.011390       -0.002065       -0.000219
+     C       3       -0.002065        0.506144       -0.000197
+     C       3       -0.000219       -0.000197        0.505246
+
+     C       4        0.506274       -0.002093       -0.000045
+     C       4       -0.002093       -1.011435        0.000212
+     C       4       -0.000045        0.000212        0.505162
+
+     C       5        0.505479        0.003427       -0.000115
+     C       5        0.003427        0.505177        0.000107
+     C       5       -0.000115        0.000107       -1.010656
+
+     C       6        0.001996       -0.484677       -0.484120
+     C       6       -0.484677        0.001729       -0.484396
+     C       6       -0.484120       -0.484396       -0.003725
+
+     C       7       -0.000224        0.484219        0.483370
+     C       7        0.484219       -0.000725       -0.483647
+     C       7        0.483370       -0.483647        0.000949
+
+     C       8       -0.000991        0.484296       -0.483484
+     C       8        0.484296       -0.000433        0.483041
+     C       8       -0.483484        0.483041        0.001424
+
+     C       9        0.001351       -0.484991        0.484699
+     C       9       -0.484991        0.001865        0.484154
+     C       9        0.484699        0.484154       -0.003216
+
+     ----- total dipolar -----
+     H       1       -0.000365       -0.008454        0.000596
+     H       1       -0.008454       -0.000365        0.002505
+     H       1        0.000596        0.002505        0.000730
+
+     C       2       -0.002640        0.007576       -0.000260
+     C       2        0.007576       -0.002484       -0.000178
+     C       2       -0.000260       -0.000178        0.005124
+
+     C       3        0.457039       -0.003943       -0.000408
+     C       3       -0.003943       -0.227240       -0.000371
+     C       3       -0.000408       -0.000371       -0.229798
+
+     C       4       -0.226910       -0.003979       -0.000006
+     C       4       -0.003979        0.456935        0.000266
+     C       4       -0.000006        0.000266       -0.230025
+
+     C       5       -0.228938        0.006333       -0.000200
+     C       5        0.006333       -0.229661        0.000030
+     C       5       -0.000200        0.000030        0.458599
+
+     C       6        0.005133        1.852476        1.853548
+     C       6        1.852476        0.004239        1.852807
+     C       6        1.853548        1.852807       -0.009372
+
+     C       7       -0.000570       -1.853635       -1.855133
+     C       7       -1.853635       -0.002192        1.854409
+     C       7       -1.855133        1.854409        0.002761
+
+     C       8       -0.002811       -1.853492        1.854971
+     C       8       -1.853492       -0.001138       -1.855981
+     C       8        1.854971       -1.855981        0.003950
+
+     C       9        0.003306        1.851941       -1.852438
+     C       9        1.851941        0.004626       -1.853681
+     C       9       -1.852438       -1.853681       -0.007932
+
+     ----- total dipolar (symmetrized) -----
+     H       1       -0.000365       -0.008454        0.000596
+     H       1       -0.008454       -0.000365        0.002505
+     H       1        0.000596        0.002505        0.000730
+
+     C       2       -0.002640        0.007576       -0.000260
+     C       2        0.007576       -0.002484       -0.000178
+     C       2       -0.000260       -0.000178        0.005124
+
+     C       3        0.457039       -0.003943       -0.000408
+     C       3       -0.003943       -0.227240       -0.000371
+     C       3       -0.000408       -0.000371       -0.229798
+
+     C       4       -0.226910       -0.003979       -0.000006
+     C       4       -0.003979        0.456935        0.000266
+     C       4       -0.000006        0.000266       -0.230025
+
+     C       5       -0.228938        0.006333       -0.000200
+     C       5        0.006333       -0.229661        0.000030
+     C       5       -0.000200        0.000030        0.458599
+
+     C       6        0.005133        1.852476        1.853548
+     C       6        1.852476        0.004239        1.852807
+     C       6        1.853548        1.852807       -0.009372
+
+     C       7       -0.000570       -1.853635       -1.855133
+     C       7       -1.853635       -0.002192        1.854409
+     C       7       -1.855133        1.854409        0.002761
+
+     C       8       -0.002811       -1.853492        1.854971
+     C       8       -1.853492       -0.001138       -1.855981
+     C       8        1.854971       -1.855981        0.003950
+
+     C       9        0.003306        1.851941       -1.852438
+     C       9        1.851941        0.004626       -1.853681
+     C       9       -1.852438       -1.853681       -0.007932
+
+
+     PRINCIPAL AXIS OF THE DIPOLAR COUPLINGS:
+     H       1    Axx=    0.0010    axis=(  0.280640  0.023512  0.959525)
+     H       1    Ayy=    0.0083    axis=(  0.678842 -0.711599 -0.181109)
+     H       1    Azz=   -0.0093    axis=(  0.678539  0.702192 -0.215664)
+
+     C       2    Axx=    0.0048    axis=(  0.537401  0.546600  0.642206)
+     C       2    Ayy=    0.0054    axis=( -0.453848 -0.454385  0.766522)
+     C       2    Azz=   -0.0101    axis=( -0.710790  0.703394 -0.003887)
+
+     C       3    Axx=   -0.2272    axis=( -0.005619 -0.989740  0.142768)
+     C       3    Ayy=   -0.2299    axis=( -0.001407 -0.142763 -0.989756)
+     C       3    Azz=    0.4571    axis=(  0.999983 -0.005762 -0.000590)
+
+     C       4    Axx=   -0.2269    axis=(  0.999982  0.005819 -0.001573)
+     C       4    Ayy=   -0.2300    axis=(  0.001575 -0.000379  0.999999)
+     C       4    Azz=    0.4570    axis=(  0.005818 -0.999983 -0.000388)
+
+     C       5    Axx=   -0.2230    axis=(  0.726976  0.686662  0.000184)
+     C       5    Ayy=   -0.2356    axis=( -0.686662  0.726976 -0.000229)
+     C       5    Azz=    0.4586    axis=( -0.000291  0.000041  1.000000)
+
+     C       6    Axx=   -1.8478    axis=(  0.700218 -0.713803  0.013408)
+     C       6    Ayy=   -1.8581    axis=( -0.419201 -0.395875  0.817039)
+     C       6    Azz=    3.7059    axis=(  0.577897  0.577727  0.576426)
+
+     C       7    Axx=   -1.8538    axis=(  0.436786 -0.379549  0.815573)
+     C       7    Ayy=   -1.8550    axis=( -0.689895 -0.723160  0.032936)
+     C       7    Azz=    3.7088    axis=(  0.577289 -0.577046 -0.577715)
+
+     C       8    Axx=   -1.8542    axis=( -0.461198  0.353726  0.813741)
+     C       8    Ayy=   -1.8555    axis=( -0.674122 -0.736002 -0.062133)
+     C       8    Azz=    3.7096    axis=(  0.576937 -0.577216  0.577897)
+
+     C       9    Axx=   -1.8480    axis=( -0.721320  0.691993 -0.029058)
+     C       9    Ayy=   -1.8574    axis=(  0.382215  0.432699  0.816507)
+     C       9    Azz=    3.7054    axis=( -0.577590 -0.577856  0.576604)
+
+
+     ISOTROPIC (FERMI-CONTACT) COUPLINGS WITHOUT ZORA:
+     USING CORE-RELAXATION METHOD: PRB 76, 035124 (2007)
+     Warning: core-relaxation is an experimental feature
+     ----- spin-densities in bohrradius^-3 -----
+               bare            GIPAW           core-relax      total
+     H       1        0.171535             NaN        0.000000             NaN
+     C       2        0.020099        0.830576        0.129287        0.979962
+     C       3        0.004166        0.264181        0.128776        0.397123
+     C       4        0.004166        0.264186        0.128776        0.397128
+     C       5        0.004167        0.264224        0.128776        0.397167
+     C       6       -0.003992       -0.024762        0.128461        0.099707
+     C       7       -0.003989       -0.024648        0.128461        0.099824
+     C       8       -0.003990       -0.024653        0.128461        0.099818
+     C       9       -0.003993       -0.024767        0.128461        0.099701
+     ----- Fermi contact in MHz -----
+               bare            GIPAW           core-relax      total
+     H       1      766.741060             NaN        0.000000             NaN
+     C       2       22.594804      933.727550      145.343457     1101.665811
+     C       3        4.683623      296.990073      144.768846      446.442543
+     C       4        4.683778      296.996131      144.768861      446.448770
+     C       5        4.684878      297.038616      144.768957      446.492450
+     C       6       -4.488189      -27.836873      144.414471      112.089409
+     C       7       -4.484857      -27.708736      144.414831      112.221238
+     C       8       -4.485021      -27.715129      144.414806      112.214657
+     C       9       -4.488348      -27.842891      144.414444      112.083206
+
+     ==================================================================
+     Finite field isotropic Knight shifts in ppm:
+     estimated Bext in Tesla: -733.850816
+     H       1             NaN
+     C       2    70095.087237
+     C       3    28405.555167
+     C       4    28405.951389
+     C       5    28408.730613
+     C       6     7131.851437
+     C       7     7140.239260
+     C       8     7139.820512
+     C       9     7131.456780
+     (be sure these numbers are converged w.r.t. k points and smearing)
+     ==================================================================
+
+     Initialization:
+     gipaw_setup  :      0.22s CPU      0.22s WALL (       1 calls)
+
+     Linear response
+
+     Apply operators
+
+     Induced current
+
+     Other routines
+     hyperfine    :      1.52s CPU      1.56s WALL (       1 calls)
+     core_relax   :      1.43s CPU      1.47s WALL (       1 calls)
+
+     General routines
+     calbec       :      0.00s CPU      0.01s WALL (      20 calls)
+     fft          :      0.22s CPU      0.22s WALL (      42 calls)
+     ffts         :      0.11s CPU      0.11s WALL (       4 calls)
+     fftw         :      0.07s CPU      0.07s WALL (      34 calls)
+     davcio       :      0.00s CPU      0.01s WALL (      24 calls)
+
+     Parallel routines
+
+     Plugins
+
+
+     GIPAW        :      2.40s CPU      2.50s WALL
+
+
+   This run was terminated on:  10:52:29  10Dec2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=
+Note: The following floating-point exceptions are signalling: IEEE_INVALID_FLAG

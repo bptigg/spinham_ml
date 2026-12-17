@@ -640,7 +640,16 @@ def check_pseudopotentials(pseudo_dir: str | None) -> CheckResult:
             f"Computed digests: {len(lines)}."
         )
     else:
-        detail = f"Found {len(upfs)} UPF file(s) and {manifest.name}."
+        manifest_issues, manifest_count = _verify_checksum_manifest(
+            manifest, directory
+        )
+        compatibility_issues.extend(
+            f"{manifest.name}: {issue}" for issue in manifest_issues
+        )
+        detail = (
+            f"Found {len(upfs)} UPF file(s) and {manifest.name} "
+            f"({manifest_count} entries checked)."
+        )
     if compatibility_issues:
         detail += " Compatibility audit failed: " + "; ".join(
             compatibility_issues
@@ -666,6 +675,55 @@ def check_pseudopotentials(pseudo_dir: str | None) -> CheckResult:
         digests={str(path.relative_to(directory)): _sha256_file(path) for path in upfs},
         remediation="Confirm Tier H scientific approval before production use.",
     )
+
+
+def _verify_checksum_manifest(
+    manifest: Path, directory: Path
+) -> tuple[list[str], int]:
+    """Verify GNU-style SHA-256 entries without allowing paths outside a root."""
+    issues: list[str] = []
+    seen: set[str] = set()
+    root = directory.resolve()
+    count = 0
+    try:
+        lines = manifest.read_text(encoding="utf-8", errors="strict").splitlines()
+    except (OSError, UnicodeError) as exc:
+        return [f"cannot read manifest: {exc}"], 0
+    for line_number, raw in enumerate(lines, start=1):
+        line = raw.strip()
+        if not line:
+            continue
+        match = re.fullmatch(r"([0-9a-fA-F]{64})[\s]+[*]?(.+)", line)
+        if match is None:
+            issues.append(f"line {line_number} is not a SHA-256 entry")
+            continue
+        expected, raw_name = match.groups()
+        name = raw_name.strip()
+        relative = Path(name)
+        if relative.is_absolute():
+            issues.append(f"line {line_number} uses an absolute path")
+            continue
+        candidate = (root / relative).resolve()
+        try:
+            candidate.relative_to(root)
+        except ValueError:
+            issues.append(f"line {line_number} escapes the manifest directory")
+            continue
+        normalized = candidate.relative_to(root).as_posix()
+        if normalized in seen:
+            issues.append(f"line {line_number} duplicates {normalized}")
+            continue
+        seen.add(normalized)
+        count += 1
+        if not candidate.is_file():
+            issues.append(f"{normalized} is missing")
+            continue
+        actual = _sha256_file(candidate)
+        if actual != expected.lower():
+            issues.append(f"{normalized} SHA-256 differs")
+    if not count:
+        issues.append("contains no valid entries")
+    return issues, count
 
 
 def _pseudo_remediation() -> str:
@@ -730,14 +788,26 @@ def _inspect_upf(path: Path) -> dict[str, object]:
     return {
         "version": version_match.group(1) if version_match else None,
         "has_gipaw": "<PP_GIPAW" in text.upper()
-        or 'has_gipaw="true"' in header.lower(),
-        "is_paw": 'is_paw="true"' in header.lower()
+        or _upf_header_flag(header, "has_gipaw"),
+        "is_paw": _upf_header_flag(header, "is_paw")
         or 'pseudo_type="paw"' in header.lower(),
         "is_pbe": "PBE" in functional_text
         or all(code in functional_text.split() for code in ("PW", "PBX", "PBC")),
         "issues": issues,
-        "paw_as_gipaw": 'paw_as_gipaw="true"' in header.lower(),
+        "paw_as_gipaw": _upf_header_flag(header, "paw_as_gipaw"),
     }
+
+
+def _is_upf_true(value: str | None) -> bool:
+    """Accept both ``true`` and the legacy Fortran ``T`` / ``.true.`` spellings."""
+    return (value or "").strip().lower() in {"true", "t", ".true."}
+
+
+def _upf_header_flag(header: str, name: str) -> bool:
+    match = re.search(
+        rf"\b{name}\s*=\s*[\"']([^\"']*)", header, re.IGNORECASE
+    )
+    return _is_upf_true(match.group(1) if match else None)
 
 
 def _upf_float(element: ET.Element | None, attribute: str) -> float | None:
@@ -759,9 +829,8 @@ def _inspect_gipaw_block(
 ) -> list[str]:
     issues: list[str] = []
     header = root.find("PP_HEADER")
-    paw_as_gipaw = (
-        header is not None
-        and header.get("paw_as_gipaw", "").lower() == "true"
+    paw_as_gipaw = header is not None and _is_upf_true(
+        header.get("paw_as_gipaw")
     )
     core_container = gipaw.find("PP_GIPAW_CORE_ORBITALS")
     orbitals_container = gipaw.find("PP_GIPAW_ORBITALS")

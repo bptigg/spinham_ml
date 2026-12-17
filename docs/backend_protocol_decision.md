@@ -142,6 +142,7 @@ owner confirms an executable and licence and amends this record.
 | QE-01a | Amended 2026-12-07 | See [QE-PILOT-SET-REVIEW-v0.1](qe_pilot_set_tier_h_review.md). The site `pw.x` plus the separately built `gipaw.x` is a conditionally approved pilot candidate. Only C, O and Mg among the original 103-file host set had `PP_GIPAW`; the later 154-file set is addressed in QE-01b and QE-01c. Every species in a cell must be GIPAW-capable. |
 | QE-01b | Amended 2026-12-07 | See [QE-UPF-SET-REVIEW-v0.2](qe_upf_set_v2_tier_h_review.md). The regenerated 154-file PSlibrary set (all with `PP_GIPAW`) is rejected as built: every GIPAW reconstruction radius is 0 and 110 files have an invalid GIPAW core-orbital block. The generator must also set `use_paw_as_gipaw=.true.`, and the doctor gate must validate radii and core occupancy before the set is reconsidered. |
 | QE-01c | Status update 2026-12-10 | UP-02/03/04 have since been implemented and the root 154-file set regenerated. A static recheck found 88 UP-03 passes and 66 failing variants across 55 elements; two Au inputs failed generation. Additional nested fallback collections make the recursive aggregate doctor result partial. No whole set is approved. The GP-02 C/N run was conditionally accepted for non-production interchange only; QE-04 and GP-07 remain open. See [the current handoff](../HANDOFFS.md) and [next steps](next_steps.md). |
+| QE-01d | Added 2026-12-10, amended v0.3 (QE01-12 user-supplied intake) | See [QE-01-SPECIES-POLICY-v0.3](qe01_species_policy_tier_h_decision.md). Family is the root PSlibrary 1.0.0 PBE PAW set only; one hash-pinned file per element, non-`l` variants; the 66 UP-03 failures stay excluded; eight pilot species (C, N, B, O, Mg, Si, P, H) are pinned in `configs/qe_species_pins.yaml`; each QE species type binds UPF hash, isotope, mass, g-factor and Q. Species interchange smokes pass for C, N, B, O, Mg, Si, P and fail for H (NaN Fermi contact), so H is blocked for GIPAW targets. QE target capabilities remain `prepared_unsupported`. |
 | QE-02 | Approved | An approved profile binds each pseudopotential's filename, source, and SHA-256. Changed or unlisted files are rejected. |
 | QE-03 | Approved | Universal `ecutrho/ecutwfc` ratios are initialization hints only, never acceptance rules. |
 | QE-04 | Revised (data slot) | Target-specific cutoffs, k-mesh, smearing, SCF, hybrid/Fock q-mesh, magnetization, and charged-cell protocol are blocked data slots. |
@@ -248,9 +249,15 @@ or a sibling) that:
 - validates a profile entry shape (backend, exact version/build string,
   executable path per tool, optional module name, optional pseudopotential
   name/source/SHA-256 entries), allowing a tool such as `gipaw.x` to be
-  explicitly absent;
+  explicitly absent. For QE, a runtime-eligible GIPAW entry additionally binds
+  the isotope mass number, atomic mass, nuclear g-factor, quadrupole moment,
+  UPF origin, intake provenance when user-supplied, and interchange evidence
+  status. One profile must not mix pseudopotential origins;
 - rejects unknown keys, empty versions, non-hex or wrong-length hashes, and
   duplicate profile names;
+- requires a live pseudopotential hash to match the profile pin before QE
+  preparation; a missing, drifted, unbound-isotope, pending, or failed pin is
+  rejected for a GIPAW target;
 - exposes "no approved profile" as a deterministic fail-closed result.
 
 Package the file in the same way as the existing resources if loaded at

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -53,6 +54,14 @@ class QEPseudopotential:
     functional: str
     sha256: str
     gipaw_compatible: bool
+    source: str | None = None
+    mass_number: int | None = None
+    hfi_nuclear_g_factor: float | None = None
+    quadrupole_moment_mb: float | None = None
+    origin: str = "standard"
+    intake: Mapping[str, object] | None = None
+    status: str | None = None
+    evidence: str | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -99,6 +108,47 @@ class QEPseudopotential:
             ) from exc
         if not isinstance(self.gipaw_compatible, bool):
             raise DFTConfigError("gipaw_compatible must be a boolean")
+        if self.source is not None and (
+            not isinstance(self.source, str) or not self.source.strip()
+        ):
+            raise DFTConfigError("pseudopotential source must be non-empty")
+        if self.mass_number is not None and (
+            not isinstance(self.mass_number, int)
+            or isinstance(self.mass_number, bool)
+            or self.mass_number <= 0
+        ):
+            raise DFTConfigError("pseudopotential mass_number must be positive")
+        for name, value in (
+            ("hfi_nuclear_g_factor", self.hfi_nuclear_g_factor),
+            ("quadrupole_moment_mb", self.quadrupole_moment_mb),
+        ):
+            if value is not None and (
+                not isinstance(value, (int, float))
+                or isinstance(value, bool)
+                or not np.isfinite(value)
+            ):
+                raise DFTConfigError(f"pseudopotential {name} must be finite")
+        if self.origin not in {"standard", "user_supplied"}:
+            raise DFTConfigError("pseudopotential origin is invalid")
+        if self.origin == "user_supplied" and not isinstance(self.intake, Mapping):
+            raise DFTConfigError(
+                "user-supplied pseudopotential requires intake provenance"
+            )
+        if self.origin == "standard" and self.intake is not None:
+            raise DFTConfigError(
+                "standard pseudopotential cannot declare intake provenance"
+            )
+        if self.status is not None and self.status not in {
+            "interchange_evidenced",
+            "interchange_failed",
+            "pinned_pending_smoke",
+        }:
+            raise DFTConfigError("pseudopotential pin status is invalid")
+        for name, value in (("status", self.status), ("evidence", self.evidence)):
+            if value is not None and (
+                not isinstance(value, str) or not value.strip()
+            ):
+                raise DFTConfigError(f"pseudopotential {name} must be non-empty")
 
     def to_dict(self) -> dict[str, object]:
         """Return pseudopotential provenance for the dry-run manifest."""
@@ -110,7 +160,67 @@ class QEPseudopotential:
             "functional": self.functional,
             "sha256": self.sha256.lower(),
             "gipaw_compatible": self.gipaw_compatible,
+            **({"source": self.source} if self.source is not None else {}),
+            "mass_number": self.mass_number,
+            "hfi_nuclear_g_factor": self.hfi_nuclear_g_factor,
+            "quadrupole_moment_mb": self.quadrupole_moment_mb,
+            "origin": self.origin,
+            **({"intake": dict(self.intake)} if self.intake is not None else {}),
+            **({"status": self.status} if self.status is not None else {}),
+            **({"evidence": self.evidence} if self.evidence is not None else {}),
         }
+
+    @classmethod
+    def from_profile_entry(
+        cls, element: str, entry: Mapping[str, object]
+    ) -> QEPseudopotential:
+        """Build a QE species binding from a validated backend profile entry."""
+        required = {
+            "atomic_number",
+            "atomic_mass_amu",
+            "family",
+            "functional",
+            "gipaw_compatible",
+        }
+        missing = sorted(required - set(entry))
+        if missing:
+            raise DFTConfigError(
+                f"QE profile pseudopotential {element!r} is missing {missing}"
+            )
+        atomic_number = entry["atomic_number"]
+        filename = entry["name"]
+        family = entry["family"]
+        functional = entry["functional"]
+        digest = entry["sha256"]
+        if (
+            not isinstance(atomic_number, int)
+            or atomic_number not in ELEMENT_SYMBOLS
+            or ELEMENT_SYMBOLS[atomic_number] != element
+            or not all(
+                isinstance(value, str)
+                for value in (filename, family, functional, digest)
+            )
+        ):
+            raise DFTConfigError(
+                f"QE profile pseudopotential {element!r} has invalid identity data"
+            )
+        return cls(
+            atomic_number=atomic_number,
+            atomic_mass_amu=entry["atomic_mass_amu"],  # type: ignore[arg-type]
+            filename=filename,
+            family=family,
+            functional=functional,
+            sha256=digest,
+            gipaw_compatible=entry["gipaw_compatible"],  # type: ignore[arg-type]
+            source=entry["source"],  # type: ignore[arg-type]
+            mass_number=entry.get("mass_number"),  # type: ignore[arg-type]
+            hfi_nuclear_g_factor=entry.get("hfi_nuclear_g_factor"),  # type: ignore[arg-type]
+            quadrupole_moment_mb=entry.get("quadrupole_moment_mb"),  # type: ignore[arg-type]
+            origin=entry.get("origin", "standard"),  # type: ignore[arg-type]
+            intake=entry.get("intake"),  # type: ignore[arg-type]
+            status=entry.get("status"),  # type: ignore[arg-type]
+            evidence=entry.get("evidence"),  # type: ignore[arg-type]
+        )
 
 
 @dataclass(frozen=True)
@@ -204,12 +314,13 @@ class QEBackend(BaseDFTBackend):
         self,
         *,
         settings: QEStaticSettings,
-        pseudopotentials: Mapping[int, QEPseudopotential],
+        pseudopotentials: Mapping[int, QEPseudopotential] | None = None,
         executables: Mapping[str, str] | None = None,
         mpi_command: tuple[str, ...] = (),
         scheduler: str = "none",
         tool_probe: Callable[[str], bool] | None = None,
         pseudopotential_probe: Callable[[Path], bool] | None = None,
+        pseudopotential_hash: Callable[[Path], str] | None = None,
         scheduler_probe: Callable[[], bool] | None = None,
         profile: BackendProfile | Mapping[str, object] | None = None,
         allow_ambient_lookup: bool = False,
@@ -217,7 +328,24 @@ class QEBackend(BaseDFTBackend):
         if not isinstance(settings, QEStaticSettings):
             raise DFTConfigError("QE settings must be a QEStaticSettings instance")
         self._settings = settings
-        self._pseudopotentials = dict(pseudopotentials)
+        if pseudopotentials is None:
+            if (
+                not isinstance(profile, BackendProfile)
+                or profile.pseudopotentials is None
+            ):
+                raise DFTConfigError(
+                    "QE pseudopotentials require an explicit mapping or a "
+                    "validated backend profile"
+                )
+            profile_species = (
+                QEPseudopotential.from_profile_entry(element, entry)
+                for element, entry in profile.pseudopotentials.items()
+            )
+            self._pseudopotentials = {
+                item.atomic_number: item for item in profile_species
+            }
+        else:
+            self._pseudopotentials = dict(pseudopotentials)
         defaults = {
             "pw.x": "pw.x",
             "gipaw.x": "gipaw.x",
@@ -248,6 +376,7 @@ class QEBackend(BaseDFTBackend):
         self._pseudopotential_probe = (
             pseudopotential_probe or (lambda path: path.is_file())
         )
+        self._pseudopotential_hash = pseudopotential_hash or _sha256_file
         self._scheduler_probe = scheduler_probe
         for atomic_number, pseudopotential in self._pseudopotentials.items():
             if not isinstance(atomic_number, int) or not isinstance(
@@ -318,6 +447,12 @@ class QEBackend(BaseDFTBackend):
                     "calculation": "gipaw",
                     "execution": "blocked",
                     "targets": sorted(targets & {"hyperfine", "efg"}),
+                    "pseudopotentials": {
+                        str(number): self._pseudopotentials[number].to_dict()
+                        for number in sorted(
+                            set(int(value) for value in structure.atomic_numbers)
+                        )
+                    },
                     "reason": (
                         "GIPAW settings and retained outputs require Tier-H review"
                     ),
@@ -384,6 +519,12 @@ class QEBackend(BaseDFTBackend):
                         for tool, resolved in resolved_tools.items()
                     },
                     "pseudopotential_availability": "explicit probe passed",
+                    "retained_output_contract": {
+                        "warnings": "retain all GIPAW warning lines",
+                        "nonfinite_blocks": (
+                            "record and fail closed on any non-finite block"
+                        ),
+                    },
                     "scientific_status": "unvalidated offline plan",
                     "parser_status": "blocked",
                     "preset_status": "non-production scaffolding",
@@ -501,6 +642,20 @@ class QEBackend(BaseDFTBackend):
                 "QE pseudopotential files are unavailable for atomic numbers "
                 f"{unavailable}"
             )
+        mismatched = [
+            int(number)
+            for number in atomic_numbers
+            if self._pseudopotential_hash(
+                Path(self._settings.pseudo_dir)
+                / self._pseudopotentials[number].filename
+            ).lower()
+            != self._pseudopotentials[number].sha256.lower()
+        ]
+        if mismatched:
+            raise DFTConfigError(
+                "QE pseudopotential SHA-256 differs from the approved pin for "
+                f"atomic numbers {mismatched}"
+            )
         if targets & {"hyperfine", "efg"}:
             incompatible = [
                 int(number)
@@ -511,6 +666,42 @@ class QEBackend(BaseDFTBackend):
                 raise DFTConfigError(
                     "GIPAW-incompatible pseudopotential metadata for atomic "
                     f"numbers {incompatible}"
+                )
+            unbound = [
+                int(number)
+                for number in atomic_numbers
+                if (
+                    self._pseudopotentials[number].mass_number is None
+                    or self._pseudopotentials[number].hfi_nuclear_g_factor is None
+                    or self._pseudopotentials[number].quadrupole_moment_mb is None
+                )
+            ]
+            if unbound:
+                raise DFTConfigError(
+                    "GIPAW pseudopotentials require isotope mass number, "
+                    "nuclear g-factor, and quadrupole moment for atomic numbers "
+                    f"{unbound}"
+                )
+            blocked = [
+                int(number)
+                for number in atomic_numbers
+                if self._pseudopotentials[number].status != "interchange_evidenced"
+            ]
+            if blocked:
+                raise DFTConfigError(
+                    "GIPAW pseudopotentials are not interchange-evidenced for "
+                    f"atomic numbers {blocked}"
+                )
+        if "hyperfine" in targets:
+            default_g = [
+                int(number)
+                for number in atomic_numbers
+                if self._pseudopotentials[number].hfi_nuclear_g_factor == 1.0
+            ]
+            if default_g:
+                raise DFTConfigError(
+                    "GIPAW hyperfine target rejects default nuclear g-factor 1.0 "
+                    f"for atomic numbers {default_g}"
                 )
 
     def _write_pw_request(
@@ -607,3 +798,11 @@ def _tool_available(command: str) -> bool:
     if path.parent != Path("."):
         return path.is_file() and bool(path.stat().st_mode & 0o111)
     return shutil.which(command) is not None
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()

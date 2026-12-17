@@ -9,24 +9,89 @@ binding rules. The historical work inventories
 
 ## Priority 0 — Review the UPF gates and keep candidate sets separate
 
-- **Owner/tier:** Tier R; project owner/Tier H decides scientific scope.
-- **Status:** UP-02/03/04 implementation and tests are present. The root
-  generated set has 154 files: 88 pass the structural UP-03 checks and 66 do
-  not; two Au inputs failed generation and are surfaced by UP-04. The external
-  directory also contains 271 nested UPFs from other sources, which cause its
-  recursive aggregate doctor result to be `PARTIAL`.
-- **Prerequisites/blockers:** Review
-  [docs/qe_upf_set_v2_tier_h_review.md](qe_upf_set_v2_tier_h_review.md),
-  `scripts/bootstrap_dependencies.py`, its tests, and the current external
-  manifest/report. Treat the root PSlibrary output and nested source
-  collections as distinct candidates. No whole-set approval is implied.
-- **Verification:** Independent review confirms the implemented invariants
-  match UP-03, failed generation is surfaced under UP-04, hashes match the
-  reviewed root files, and invalid candidates cannot be selected. Record
-  dispositions for all required species; leave the aggregate collection
-  partial until the owner selects and pins a reviewed set.
+- **Owner/tier:** Project owner/Tier H decides scientific scope; Tier R review
+  complete.
+- **Status:** Independent review confirmed the UP-03 structural checks and
+  invalid-candidate filtering, UP-04 reporting of two failed Au inputs, and
+  the current root set's 88/154 passing structural checks. All 154 entries in
+  the root `SHA256SUMS` matched. The external directory also contains 271
+  nested UPFs; its recursive aggregate remains `PARTIAL` and is not the root
+  set verdict.
+- **Finding resolved (2026-12-16):** the doctor verifies each `SHA256SUMS`
+  entry against file bytes and fails the check for malformed, missing, escaped,
+  duplicate, or mismatched entries. Resolver/profile paths continue to hash
+  selected files live.
+- **Remaining owner action:** Choose the required species/source/variant
+  scope, disposition failed candidates, and pin the selected files/hashes.
+  No whole-set or scientific approval is implied.
+- **Review record:** See [HANDOFFS.md](../HANDOFFS.md#2026-12-10-independent-upf-gate-review).
+- **Tier H decision (2026-12-10):**
+  [QE-01-SPECIES-POLICY-v0.3](qe01_species_policy_tier_h_decision.md) fixes the
+  family, variant, failure-disposition and pin rules; the owner approved the
+  eight-species pilot (C, N, B, O, Mg, Si, P, H), kept it limited, and
+  authorized the species smokes. Pins and smoke cases are data
+  ([pins](../configs/qe_species_pins.yaml),
+  [cases](../configs/qe_smoke_cases/)); `python -m scripts.qe_species_smoke`
+  provides `verify-pins`, `propose-pin` and `smoke`, which is the expansion
+  path.
+- **User-supplied UPFs (QE01-12):** `python -m scripts.upf_intake stage
+  --source <folder|file|https://github.com/...> --staging-dir <dir> [--ref R]
+  [--subdir D] [--label L]` quarantines, hashes and UP-03-checks files outside
+  `$ESPRESSO_PSEUDO` and writes `INTAKE.json` and an unapproved
+  `proposed_pins.yaml`; `verify --staged-dir` re-hashes. Owner action: choose
+  files, state the license stance, request the Tier H amendment, then authorize
+  a smoke run.
+- **Smoke result:**
+  [evidence/gp02b-species-smoke/](../evidence/gp02b-species-smoke/EVIDENCE_SUMMARY.md):
+  B, P, Si, Mg, O pass (interchange only); **H fails** (NaN Fermi contact), so H
+  is blocked for GIPAW targets pending a Tier H ruling (QE01-10).
 
 ## Priority 1 — Close the immediate QE/GIPAW operational gaps
+
+### Tier M: QE pin/profile integrity and retained-run status
+
+- **Status:** Complete 2026-12-16. Backend profiles accept exact UPF filename,
+  source, hash, isotope mass/g-factor/quadrupole binding, interchange status,
+  origin, and intake provenance. A `user_supplied` origin cannot omit intake
+  data, and one profile cannot mix origins.
+- **Enforcement:** QE GIPAW preparation now re-hashes each selected file,
+  rejects an unpinned/drifted or non-interchange-evidenced entry, requires the
+  isotope binding, and rejects the default hyperfine g-factor `1.0`.
+- **Run records:** Reusable GIPAW log inspection retains warning lines and
+  records non-finite occurrences by target block; a retained run with
+  non-finite blocks is marked `failed`.
+- **Remaining blocker:** This is schema and fail-closed enforcement only.
+  Production capability still waits for the owner/Tier H QE-04 and GP-07
+  decisions, an ED-02-approved profile, and Tier R acceptance of actual
+  retained evidence.
+
+Owner update (2026-12-16): the first intended pilot is diamond NV- with 14N,
+charge -1, triplet `S=1`, and hyperfine/EFG/`D_SS`/spin-strain requests. The
+owner keeps H excluded and requests no additional species. However, the
+relaxed geometry, every numeric QE-04 value, ED-02 executable/build identity,
+user-intake policy, GP-07 tolerances/references, TR-06, and TM-11 remain
+unresolved. The requested HSE06 level also needs a new Tier H amendment or a
+switch to the currently approved PBE-only route. Local live-DFT intent was
+expressed, but it is not executable authorization while these exact inputs are
+missing.
+Functional follow-up: the owner selected PBE, so no HSE06 amendment is required
+for the first pilot. The owner does not yet know the QE-04 values; these remain
+a Tier H convergence-study/data decision, not a Tier M default.
+
+### Tier H / Tier R / Tier M: NV- pilot protocol (QE-04, TM-11)
+
+- **Status:** Tier H proposed
+  [QE-04-NV-PILOT-PROTOCOL-v0.2](qe04_nv_pilot_tier_h_protocol.md) after one
+  Tier R round and a second Tier R review; the target is the Udvarhelyi et al.
+  spin-strain set. Round 2 returned **accept with required changes**.
+- **Next:** Tier H revision 4 (2026-12-17) applied the round-3, round-4 and
+  round-5 required changes; round 6 returned only mechanical findings, now
+  applied but **not re-reviewed**. A short fresh Tier R confirmation is still
+  needed, then owner confirmation of NV-01..NV-17, then Tier H sets `status`.
+  See the last HANDOFFS.md entry. No DFT, authorization, or lock may be
+  created by Tier M.
+- **Open:** H-termination conflict for GP-07 R-B, independent `D_SS` reference,
+  ED-02 PyZFS/QE profile, resources, strain/`n = 4` cost approval.
 
 ### Tier M: GIPAW input contract and warning retention
 
@@ -75,7 +140,7 @@ defaults.
 
 | Owner/tier | Decision | Prerequisite | Verification/record |
 | --- | --- | --- | --- |
-| Project owner / Tier H | QE-01 species family, source, license, per-element variant policy, and required host/defect coverage; disposition the 66 UP-03 failures and the two failed Au inputs. Resolve remaining ED-02 add-on/build identities. | Priority 0 review and intended Phase-1 target matrix. | Versioned profile/decision record pins each used file and SHA-256; only reviewed species are eligible. |
+| Project owner / Tier H | QE-01: **ruled for the eight pilot species** in [QE-01-SPECIES-POLICY-v0.1](qe01_species_policy_tier_h_decision.md) (family, variant, failure disposition, pins, isotope binding). Still open: license stance for redistribution, the H blocker, per-element rulings for any other species, and remaining ED-02 add-on/build identities. | Priority 0 review and intended Phase-1 target matrix. | Versioned amendment; only pinned, reviewed species are eligible. |
 | Project owner / Tier H | TR-06 host/defect/spin regime and spin-orbit escalation matrix; TM-11 strain points/relaxation; UN-03 unit, sign, and component evidence. | Binding rules in `docs/backend_protocol_decision.md`; any candidate route and target scope. | Approved versioned records; unfilled slots continue to fail closed. |
 | Tier H / project owner | Calibration and OOD policy: answer the current 106 questionnaire items, define frozen real-data populations and label identity, then specify held-out validation. | Approved backend/target scope and eventual real labels. | Questionnaire remains `awaiting_tier_h` until the approval record and empirical evidence exist; Tier R independently adjudicates. |
 | Tier H / project owner | Canonical isotope identity and structure equivalence, atom mapping, tolerance, tensor-frame, and collision rules. | Existing exact ordered-geometry boundary and [decision table](structure_equivalence_decision_table.md). | Versioned decisions plus adversarial mappings/tests before any non-exact canonicalization or schema change. |

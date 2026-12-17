@@ -1,0 +1,55 @@
+schema_version: 1
+record: QE-01-SPECIES-POLICY-v0.3
+# User-supplied UPFs (folder or GitHub link) never go in this table directly:
+# stage them with `python -m scripts.upf_intake stage --source <path|url>` (QE01-12).
+# Data hook for QE01-3/QE01-9. To add a species, run
+#   python -m scripts.qe_species_smoke propose-pin --element <El>
+# and submit the printed entry with an owner/Tier H amendment. An entry here is
+# eligibility only: it approves no cutoff, tensor accuracy, or target support.
+family: pslibrary-1.0.0-pbe-paw-scalar-relativistic
+pseudo_dir_env: ESPRESSO_PSEUDO
+# interchange_evidenced: a retained pw.x + gipaw.x run passed for the exact hash.
+# pinned_pending_smoke: pinned, but not usable for hyperfine/EFG targets yet.
+# interchange_failed: a retained run failed; not usable for GIPAW targets.
+species:
+  C:
+    file: C.pbe-n-kjpaw_psl.1.0.0.UPF
+    sha256: 6c5a5cd54e82806fb56432609c50e8296c2b0c862332314410c325878ad1b448
+    status: interchange_evidenced
+    evidence: evidence/gp02-c-n-smoke
+  N:
+    file: N.pbe-n-kjpaw_psl.1.0.0.UPF
+    sha256: a2b53b7cdb916338035f169a88190f063c787ab3448d342d68e5643440c89e1b
+    status: interchange_evidenced
+    evidence: evidence/gp02-c-n-smoke
+  B:
+    file: B.pbe-n-kjpaw_psl.1.0.0.UPF
+    sha256: fc93228892c01ba0a933c23be00acc4e2e1c97eb2474ac9cb98620cc9483730b
+    status: interchange_evidenced
+    evidence: evidence/gp02b-species-smoke/diamond_b
+  O:
+    file: O.pbe-n-kjpaw_psl.1.0.0.UPF
+    sha256: 674cfd117821e7b9834b61d7878b159d503bb61adafb859e0c34779eface946e
+    status: interchange_evidenced
+    evidence: evidence/gp02b-species-smoke/mgo_n
+  Mg:
+    file: Mg.pbe-spn-kjpaw_psl.1.0.0.UPF
+    sha256: 2277b6ee3d75ed066c4beba3d3ebaecfee51dadd0439989da86a97e168be12d4
+    status: interchange_evidenced
+    evidence: evidence/gp02b-species-smoke/mgo_n
+  Si:
+    file: Si.pbe-n-kjpaw_psl.1.0.0.UPF
+    sha256: a5d1852606f75ef51e70ca5f1e5cd6cec4312b0cbc40e9dc5b4794f085c0872f
+    status: interchange_evidenced
+    evidence: evidence/gp02b-species-smoke/sic_n
+  P:
+    file: P.pbe-n-kjpaw_psl.1.0.0.UPF
+    sha256: dd8d3b2b5a835a0f5da77a19970302849bb4243afe1688b9fc8dfd93f09dac30
+    status: interchange_evidenced
+    evidence: evidence/gp02b-species-smoke/diamond_p
+  H:
+    file: H.pbe-kjpaw_psl.1.0.0.UPF
+    sha256: 9541460ddc34bb729b7e354c35f5adb30928f02b24228f12c1be0fab2c92b702
+    status: interchange_failed
+    evidence: evidence/gp02b-species-smoke/diamond_h
+    note: gipaw.x hyperfine Fermi contact is NaN for H (no mesh point inside the Thomson radius, 0/0); not usable for GIPAW targets

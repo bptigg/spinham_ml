@@ -1,0 +1,9 @@
+&inputgipaw
+    job = 'efg'
+    prefix = 'gp02b_diamond_p'
+    tmp_dir = '/users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/diamond_p/out/'
+    restart_mode = 'from_scratch'
+    verbosity = 'high'
+    Q_efg(1) = 0.0
+    Q_efg(2) = 0.0
+/

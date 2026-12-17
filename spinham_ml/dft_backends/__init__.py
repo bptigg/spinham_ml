@@ -25,6 +25,7 @@ from .resolver import (
     load_backend_profiles,
     resolve_executable,
 )
+from .run_records import build_gipaw_run_status, inspect_gipaw_log
 from .vasp import VASPBackend
 
 __all__ = [
@@ -49,7 +50,9 @@ __all__ = [
     "VASPBackend",
     "ZFSRegimeDecision",
     "approved_backend_profile",
+    "build_gipaw_run_status",
     "classify_zfs_request",
     "load_backend_profiles",
+    "inspect_gipaw_log",
     "resolve_executable",
 ]

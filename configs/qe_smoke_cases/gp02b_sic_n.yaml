@@ -1,0 +1,22 @@
+# Smoke-only interchange case (QE-01-SPECIES-POLICY-v0.1). Cutoffs are UPF header
+# minima rounded up, not converged values; geometry is unrelaxed. Isotopes are
+# the NMR-active ones so every species carries a non-zero g-factor.
+name: gp02b_sic_n
+purpose: Si species interchange (N-on-C in zincblende 3C-SiC, 4 Si + 3 C + 1 N)
+cell_celldm1_bohr: 8.238600
+ecutwfc_rydberg: 44
+ecutrho_rydberg: 327
+tot_magnetization: 1
+species:
+  - {element: Si, mass_number: 29, atomic_mass_amu: 28.97649466}
+  - {element: C, mass_number: 13, atomic_mass_amu: 13.00335484}
+  - {element: N, mass_number: 14, atomic_mass_amu: 14.00307400}
+atoms:
+  - [Si, 0.00, 0.00, 0.00]
+  - [Si, 0.00, 0.50, 0.50]
+  - [Si, 0.50, 0.00, 0.50]
+  - [Si, 0.50, 0.50, 0.00]
+  - [N, 0.25, 0.25, 0.25]
+  - [C, 0.25, 0.75, 0.75]
+  - [C, 0.75, 0.25, 0.75]
+  - [C, 0.75, 0.75, 0.25]

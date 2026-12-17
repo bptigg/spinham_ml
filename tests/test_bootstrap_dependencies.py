@@ -831,8 +831,11 @@ def test_pseudopotential_check_rejects_zero_core_orbital(tmp_path: Path) -> None
 
 @pytest.mark.unit
 def test_pseudopotential_check_accepts_valid_gipaw_data(tmp_path: Path) -> None:
-    _write_upf(tmp_path / "C.UPF")
-    (tmp_path / "SHA256SUMS").write_text("manifest\n", encoding="utf-8")
+    upf = tmp_path / "C.UPF"
+    _write_upf(upf)
+    (tmp_path / "SHA256SUMS").write_text(
+        f"{bootstrap._sha256_file(upf)}  C.UPF\n", encoding="utf-8"
+    )
     (tmp_path / "PSLIBRARY_BUILD_REPORT.json").write_text(
         json.dumps({"failed_inputs": []}),
         encoding="utf-8",
@@ -842,6 +845,19 @@ def test_pseudopotential_check_accepts_valid_gipaw_data(tmp_path: Path) -> None:
 
     assert result.status == "installed"
     assert "Compatibility audit failed" not in result.detail
+
+
+@pytest.mark.unit
+def test_pseudopotential_check_verifies_manifest_content(tmp_path: Path) -> None:
+    upf = tmp_path / "C.UPF"
+    _write_upf(upf)
+    manifest = tmp_path / "SHA256SUMS"
+    manifest.write_text(f"{'0' * 64}  C.UPF\n", encoding="utf-8")
+
+    result = bootstrap.check_pseudopotentials(str(tmp_path))
+
+    assert result.status == "partial"
+    assert "C.UPF SHA-256 differs" in result.detail
 
 
 @pytest.mark.unit

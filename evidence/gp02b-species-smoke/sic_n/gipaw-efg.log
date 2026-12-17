@@ -1,0 +1,374 @@
+
+     Program GIPAW v.7.6 starts on 10Dec2026 at 10:52:56 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on     1 processors
+
+     MPI processes distributed on     1 nodes
+     60166 MiB available memory on the printing compute node when the environment starts
+
+
+     ***** This is GIPAW git revision 02e76b670b7c298c2f9be6bae87a9094d13225c9 *****
+     ***** you can cite: N. Varini et al., Comp. Phys. Comm. 184, 1827 (2013)  *****
+     ***** in publications or presentations arising from this work.            *****
+
+     Parallelizing q-star over 1 images
+     Reading input from gp02b_sic_n-efg.in
+
+     ------------------- Input file: --------------------
+&inputgipaw
+    job = 'efg'
+    prefix = 'gp02b_sic_n'
+    tmp_dir = '/users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/sic_n/out/'
+    restart_mode = 'from_scratch'
+    verbosity = 'high'
+    Q_efg(1) = 0.0
+    Q_efg(2) = 0.0
+    Q_efg(3) = 20.44
+/
+
+
+     Reading xml data from directory:
+
+     /users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/sic_n/out/gp02b_sic_n.save/
+     file Si.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file C.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file N.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S renormalized
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum        1765     949    241                55803    22119    2777
+
+     Using Slab Decomposition
+
+
+     Check: negative core charge=   -0.000004
+     Reading collected, re-writing distributed wavefunctions
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+     GIPAW projectors -----------------------------------------------
+     atom=Si     l=0  rc=    1.8000  rs=    1.2000
+     atom=Si     l=0  rc=    1.8000  rs=    1.2000
+     atom=Si     l=1  rc=    1.8000  rs=    1.2000
+     atom=Si     l=1  rc=    1.8000  rs=    1.2000
+     atom=Si     l=2  rc=    1.8000  rs=    1.2000
+     atom=Si     l=2  rc=    1.8000  rs=    1.2000
+     projs nearly linearly dependent: l=2  n1,n2= 1, 2  s=  0.99992180
+
+     atom=C      l=0  rc=    1.2000  rs=    0.8000
+     atom=C      l=0  rc=    1.2000  rs=    0.8000
+     atom=C      l=1  rc=    1.4000  rs=    0.9333
+     atom=C      l=1  rc=    1.4000  rs=    0.9333
+     projs nearly linearly dependent: l=1  n1,n2= 1, 2  s=  0.99951560
+
+     atom=N      l=0  rc=    1.3000  rs=    0.8667
+     atom=N      l=0  rc=    1.3000  rs=    0.8667
+     atom=N      l=1  rc=    1.3500  rs=    0.9000
+     atom=N      l=1  rc=    1.3500  rs=    0.9000
+     projs nearly linearly dependent: l=1  n1,n2= 1, 2  s=  0.99908189
+     -----------------------------------------------------------------
+
+     GIPAW integrals: -------------------------------------------
+     Atom  i/j   nmr_para   nmr_dia   epr_rmc  epr_para   epr_dia
+     Si    1 1   0.12E+04 -0.54E-01  0.93E+01  0.18E+09  0.37E+03
+     Si    2 1   0.17E+04  0.68E-01  0.12E+02  0.26E+09  0.52E+03
+     Si    2 2   0.24E+04  0.31E+00  0.19E+02  0.37E+09  0.74E+03
+     Si    3 3   0.18E+02  0.34E+00  0.10E+02  0.13E+05  0.11E+03
+     Si    4 3   0.21E+02  0.27E+00  0.11E+02  0.15E+05  0.13E+03
+     Si    4 4   0.23E+02  0.18E+00  0.12E+02  0.18E+05  0.14E+03
+     Si    5 5   0.26E+00  0.79E-01  0.58E+00  0.29E+02  0.79E+01
+     Si    6 5   0.27E+00  0.84E-01  0.62E+00  0.30E+02  0.81E+01
+     Si    6 6   0.29E+00  0.89E-01  0.66E+00  0.31E+02  0.84E+01
+     C     1 1   0.83E+03  0.17E-01  0.93E+01  0.24E+08  0.24E+03
+     C     2 1   0.86E+03 -0.61E-01  0.94E+01  0.25E+08  0.25E+03
+     C     2 2   0.90E+03 -0.15E+00  0.97E+01  0.26E+08  0.26E+03
+     C     3 3   0.33E+01  0.34E+00  0.18E+01  0.55E+03  0.21E+02
+     C     4 3   0.35E+01  0.37E+00  0.20E+01  0.59E+03  0.22E+02
+     C     4 4   0.38E+01  0.39E+00  0.22E+01  0.63E+03  0.24E+02
+     N     1 1   0.67E+03 -0.31E+00  0.62E+01  0.27E+08  0.20E+03
+     N     2 1   0.75E+03 -0.37E+00  0.67E+01  0.30E+08  0.23E+03
+     N     2 2   0.85E+03 -0.45E+00  0.74E+01  0.35E+08  0.26E+03
+     N     3 3   0.59E+01  0.56E+00  0.34E+01  0.12E+04  0.45E+02
+     N     4 3   0.65E+01  0.61E+00  0.38E+01  0.13E+04  0.48E+02
+     N     4 4   0.71E+01  0.67E+00  0.43E+01  0.15E+04  0.52E+02
+     ------------------------------------------------------------
+
+     alpha_pv=     34.4930 eV
+
+     Number of occupied bands for each k-point:
+     k-point:     1    nbnd_occ=  17    spin=1
+     k-point:     2    nbnd_occ=  16    spin=2
+
+
+     Message from routine gipaw_summary:
+     spline_ps is .false., expect some extrapolation errors
+
+     q-space interpolation up to    52.80 Rydberg
+
+     GIPAW job: efg                                                                             
+
+
+     (RHO,ZETA) => (RHO_UP,RHO_DOWN)
+
+     select_spin: s_maj=1 s_min=2 rho_diff=    1.000000
+
+
+     ELECTRIC FIELD GRADIENTS TENSORS IN Hartree/bohrradius^2:
+
+     ----- bare term -----
+     Si      1       -0.000010        0.000533        0.000514
+     Si      1        0.000533        0.000012        0.000536
+     Si      1        0.000514        0.000536       -0.000003
+
+     Si      2       -0.000006       -0.000533       -0.000513
+     Si      2       -0.000533        0.000012        0.000536
+     Si      2       -0.000513        0.000536       -0.000005
+
+     Si      3       -0.000007       -0.000533        0.000512
+     Si      3       -0.000533        0.000013       -0.000537
+     Si      3        0.000512       -0.000537       -0.000005
+
+     Si      4       -0.000008        0.000532       -0.000513
+     Si      4        0.000532        0.000013       -0.000537
+     Si      4       -0.000513       -0.000537       -0.000004
+
+     N       5        0.000001       -0.000000       -0.000000
+     N       5       -0.000000       -0.000003       -0.000002
+     N       5       -0.000000       -0.000002        0.000002
+
+     C       6       -0.037567       -0.000002       -0.000003
+     C       6       -0.000002        0.018805       -0.000000
+     C       6       -0.000003       -0.000000        0.018762
+
+     C       7        0.018769       -0.000001        0.000001
+     C       7       -0.000001       -0.037549       -0.000000
+     C       7        0.000001       -0.000000        0.018779
+
+     C       8        0.018756        0.000002        0.000001
+     C       8        0.000002        0.018808       -0.000002
+     C       8        0.000001       -0.000002       -0.037564
+
+     ----- ionic term -----
+     Si      1       -0.000000        0.018993        0.018993
+     Si      1        0.018993       -0.000000        0.018993
+     Si      1        0.018993        0.018993       -0.000000
+
+     Si      2       -0.000000       -0.018993       -0.018993
+     Si      2       -0.018993       -0.000000        0.018993
+     Si      2       -0.018993        0.018993       -0.000000
+
+     Si      3       -0.000000       -0.018993        0.018993
+     Si      3       -0.018993       -0.000000       -0.018993
+     Si      3        0.018993       -0.018993       -0.000000
+
+     Si      4       -0.000000        0.018993       -0.018993
+     Si      4        0.018993       -0.000000       -0.018993
+     Si      4       -0.018993       -0.018993       -0.000000
+
+     N       5       -0.000000        0.000000        0.000000
+     N       5        0.000000       -0.000000        0.000000
+     N       5        0.000000        0.000000       -0.000000
+
+     C       6       -0.015500        0.000000        0.000000
+     C       6        0.000000        0.007750        0.000000
+     C       6        0.000000        0.000000        0.007750
+
+     C       7        0.007750        0.000000        0.000000
+     C       7        0.000000       -0.015500        0.000000
+     C       7        0.000000        0.000000        0.007750
+
+     C       8        0.007750        0.000000        0.000000
+     C       8        0.000000        0.007750        0.000000
+     C       8        0.000000        0.000000       -0.015500
+
+     ----- GIPAW term -----
+     Si      1       -0.000168        0.141553        0.141492
+     Si      1        0.141553        0.000243        0.141538
+     Si      1        0.141492        0.141538       -0.000075
+
+     Si      2       -0.000137       -0.141537       -0.141482
+     Si      2       -0.141537        0.000230        0.141555
+     Si      2       -0.141482        0.141555       -0.000093
+
+     Si      3       -0.000156       -0.141547        0.141474
+     Si      3       -0.141547        0.000243       -0.141548
+     Si      3        0.141474       -0.141548       -0.000087
+
+     Si      4       -0.000157        0.141518       -0.141499
+     Si      4        0.141518        0.000250       -0.141552
+     Si      4       -0.141499       -0.141552       -0.000093
+
+     N       5        0.000038       -0.000001       -0.000002
+     N       5       -0.000001       -0.000058       -0.000003
+     N       5       -0.000002       -0.000003        0.000021
+
+     C       6       -0.053739       -0.000002       -0.000002
+     C       6       -0.000002        0.026887       -0.000001
+     C       6       -0.000002       -0.000001        0.026852
+
+     C       7        0.026881       -0.000002       -0.000000
+     C       7       -0.000002       -0.053771        0.000000
+     C       7       -0.000000        0.000000        0.026890
+
+     C       8        0.026852        0.000002        0.000002
+     C       8        0.000002        0.026894       -0.000003
+     C       8        0.000002       -0.000003       -0.053746
+
+     ----- total EFG -----
+     Si      1       -0.000178        0.161079        0.160999
+     Si      1        0.161079        0.000256        0.161067
+     Si      1        0.160999        0.161067       -0.000078
+
+     Si      2       -0.000143       -0.161062       -0.160988
+     Si      2       -0.161062        0.000242        0.161083
+     Si      2       -0.160988        0.161083       -0.000099
+
+     Si      3       -0.000163       -0.161073        0.160979
+     Si      3       -0.161073        0.000256       -0.161077
+     Si      3        0.160979       -0.161077       -0.000093
+
+     Si      4       -0.000165        0.161043       -0.161005
+     Si      4        0.161043        0.000262       -0.161081
+     Si      4       -0.161005       -0.161081       -0.000097
+
+     N       5        0.000039       -0.000001       -0.000002
+     N       5       -0.000001       -0.000062       -0.000005
+     N       5       -0.000002       -0.000005        0.000023
+
+     C       6       -0.106807       -0.000003       -0.000006
+     C       6       -0.000003        0.053442       -0.000001
+     C       6       -0.000006       -0.000001        0.053365
+
+     C       7        0.053400       -0.000003        0.000001
+     C       7       -0.000003       -0.106820        0.000000
+     C       7        0.000001        0.000000        0.053420
+
+     C       8        0.053359        0.000004        0.000003
+     C       8        0.000004        0.053452       -0.000005
+     C       8        0.000003       -0.000005       -0.106811
+
+     ----- total EFG (symmetrized) -----
+     Si      1       -0.000178        0.161079        0.160999
+     Si      1        0.161079        0.000256        0.161067
+     Si      1        0.160999        0.161067       -0.000078
+
+     Si      2       -0.000143       -0.161062       -0.160988
+     Si      2       -0.161062        0.000242        0.161083
+     Si      2       -0.160988        0.161083       -0.000099
+
+     Si      3       -0.000163       -0.161073        0.160979
+     Si      3       -0.161073        0.000256       -0.161077
+     Si      3        0.160979       -0.161077       -0.000093
+
+     Si      4       -0.000165        0.161043       -0.161005
+     Si      4        0.161043        0.000262       -0.161081
+     Si      4       -0.161005       -0.161081       -0.000097
+
+     N       5        0.000039       -0.000001       -0.000002
+     N       5       -0.000001       -0.000062       -0.000005
+     N       5       -0.000002       -0.000005        0.000023
+
+     C       6       -0.106807       -0.000003       -0.000006
+     C       6       -0.000003        0.053442       -0.000001
+     C       6       -0.000006       -0.000001        0.053365
+
+     C       7        0.053400       -0.000003        0.000001
+     C       7       -0.000003       -0.106820        0.000000
+     C       7        0.000001        0.000000        0.053420
+
+     C       8        0.053359        0.000004        0.000003
+     C       8        0.000004        0.053452       -0.000005
+     C       8        0.000003       -0.000005       -0.106811
+
+
+     NQR/NMR SPECTROSCOPIC PARAMETERS:
+     Si      1    Vxx=   -0.1610    axis=(  0.250574 -0.797976  0.548130)
+     Si      1    Vyy=   -0.1611    axis=( -0.777271  0.171698  0.605285)
+     Si      1    Vzz=    0.3221    axis=(  0.577116  0.577715  0.577220)
+     Si      1  Q=         0.0000 1e-30 m^2  Cq=         0.0000 MHz  eta= 0.00054
+
+     Si      2    Vxx=   -0.1610    axis=( -0.406717 -0.816242  0.410281)
+     Si      2    Vyy=   -0.1611    axis=(  0.708166  0.002024  0.706043)
+     Si      2    Vzz=    0.3221    axis=(  0.577133 -0.577707 -0.577211)
+     Si      2  Q=         0.0000 1e-30 m^2  Cq=         0.0000 MHz  eta= 0.00040
+
+     Si      3    Vxx=   -0.1610    axis=( -0.309096 -0.808727 -0.500420)
+     Si      3    Vyy=   -0.1611    axis=( -0.755909 -0.110388  0.645303)
+     Si      3    Vzz=    0.3221    axis=(  0.577114 -0.577733  0.577204)
+     Si      3  Q=         0.0000 1e-30 m^2  Cq=         0.0000 MHz  eta= 0.00041
+
+     Si      4    Vxx=   -0.1610    axis=(  0.417889 -0.816169 -0.399045)
+     Si      4    Vyy=   -0.1611    axis=(  0.701653  0.010927  0.712435)
+     Si      4    Vzz=    0.3221    axis=(  0.577107  0.577710 -0.577234)
+     Si      4  Q=         0.0000 1e-30 m^2  Cq=         0.0000 MHz  eta= 0.00058
+
+     N       5    Vxx=    0.0000    axis=(  0.113085 -0.054732  0.992077)
+     N       5    Vyy=    0.0000    axis=( -0.993543  0.003006  0.113418)
+     N       5    Vzz=   -0.0001    axis=( -0.009190 -0.998497 -0.054038)
+     N       5  Q=        20.4400 1e-30 m^2  Cq=        -0.0030 MHz  eta= 0.26370
+
+     C       6    Vxx=    0.0534    axis=(  0.000036 -0.015550 -0.999879)
+     C       6    Vyy=    0.0534    axis=(  0.000020 -0.999879  0.015550)
+     C       6    Vzz=   -0.1068    axis=(  1.000000  0.000020  0.000035)
+     C       6  Q=         0.0000 1e-30 m^2  Cq=        -0.0000 MHz  eta= 0.00072
+
+     C       7    Vxx=    0.0534    axis=(  0.998659 -0.000019 -0.051780)
+     C       7    Vyy=    0.0534    axis=(  0.051780  0.000001  0.998659)
+     C       7    Vzz=   -0.1068    axis=(  0.000019  1.000000 -0.000002)
+     C       7  Q=         0.0000 1e-30 m^2  Cq=        -0.0000 MHz  eta= 0.00019
+
+     C       8    Vxx=    0.0534    axis=(  0.999016 -0.044341  0.000021)
+     C       8    Vyy=    0.0535    axis=(  0.044341  0.999016 -0.000029)
+     C       8    Vzz=   -0.1068    axis=( -0.000019  0.000030  1.000000)
+     C       8  Q=         0.0000 1e-30 m^2  Cq=        -0.0000 MHz  eta= 0.00088
+
+     Initialization:
+     gipaw_setup  :      0.52s CPU      0.57s WALL (       1 calls)
+
+     Linear response
+
+     Apply operators
+
+     Induced current
+
+     Other routines
+     efg          :      0.20s CPU      0.20s WALL (       1 calls)
+
+     General routines
+     calbec       :      0.00s CPU      0.00s WALL (       2 calls)
+     fft          :      0.29s CPU      0.29s WALL (      26 calls)
+     ffts         :      0.18s CPU      0.18s WALL (       3 calls)
+     fftw         :      0.17s CPU      0.17s WALL (      34 calls)
+     davcio       :      0.00s CPU      0.01s WALL (       6 calls)
+
+     Parallel routines
+
+     Plugins
+
+
+     GIPAW        :      2.34s CPU      2.54s WALL
+
+
+   This run was terminated on:  10:52:58  10Dec2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=
+Note: The following floating-point exceptions are signalling: IEEE_UNDERFLOW_FLAG IEEE_DENORMAL

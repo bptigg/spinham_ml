@@ -24,7 +24,21 @@ _PROFILE_KEYS = {
     "module",
     "pseudopotentials",
 }
-_PSEUDOPOTENTIAL_KEYS = {"name", "source", "sha256"}
+_PSEUDOPOTENTIAL_REQUIRED_KEYS = {"name", "source", "sha256"}
+_PSEUDOPOTENTIAL_OPTIONAL_KEYS = {
+    "atomic_number",
+    "atomic_mass_amu",
+    "mass_number",
+    "hfi_nuclear_g_factor",
+    "quadrupole_moment_mb",
+    "family",
+    "functional",
+    "gipaw_compatible",
+    "origin",
+    "intake",
+    "status",
+    "evidence",
+}
 
 
 class BackendNotFoundError(DFTConfigError):
@@ -51,7 +65,7 @@ class BackendProfile:
     version: str
     tools: Mapping[str, str | None]
     module: str | None = None
-    pseudopotentials: Mapping[str, Mapping[str, str]] | None = None
+    pseudopotentials: Mapping[str, Mapping[str, Any]] | None = None
 
 
 class _UniqueKeyLoader(yaml.SafeLoader):
@@ -173,28 +187,41 @@ def _validate_profile(name: str, value: object) -> BackendProfile:
 
 def _validate_pseudopotentials(
     value: object, profile_name: str
-) -> dict[str, dict[str, str]] | None:
+) -> dict[str, dict[str, Any]] | None:
     if value is None:
         return None
     if not isinstance(value, Mapping):
         raise DFTConfigError(
             f"backend profile {profile_name!r} pseudopotentials must be a mapping"
         )
-    result: dict[str, dict[str, str]] = {}
+    result: dict[str, dict[str, Any]] = {}
+    origins: set[str] = set()
     for element, entry in value.items():
         if not isinstance(element, str) or not element.strip():
             raise DFTConfigError(
                 "backend profile pseudopotential names must be strings"
             )
-        if not isinstance(entry, Mapping) or set(entry) != _PSEUDOPOTENTIAL_KEYS:
+        if not isinstance(entry, Mapping):
+            raise DFTConfigError(
+                f"backend profile pseudopotential {element!r} must be a mapping"
+            )
+        keys = set(entry)
+        missing = _PSEUDOPOTENTIAL_REQUIRED_KEYS - keys
+        unknown = keys - _PSEUDOPOTENTIAL_REQUIRED_KEYS - _PSEUDOPOTENTIAL_OPTIONAL_KEYS
+        if missing or unknown:
             raise DFTConfigError(
                 f"backend profile pseudopotential {element!r} requires "
-                "name, source, and sha256 only"
+                f"name, source, and sha256; missing={sorted(missing)}, "
+                f"unknown={sorted(unknown)}"
             )
         normalized = dict(entry)
-        if not all(isinstance(item, str) and item for item in normalized.values()):
+        if not all(
+            isinstance(normalized[key], str) and normalized[key].strip()
+            for key in _PSEUDOPOTENTIAL_REQUIRED_KEYS
+        ):
             raise DFTConfigError(
-                f"backend profile pseudopotential {element!r} fields must be strings"
+                f"backend profile pseudopotential {element!r} "
+                "name, source, and sha256 must be non-empty strings"
             )
         if not _HASH_PATTERN.fullmatch(normalized["sha256"]):
             raise DFTConfigError(
@@ -202,8 +229,80 @@ def _validate_pseudopotentials(
                 "64 hexadecimal characters"
             )
         normalized["sha256"] = normalized["sha256"].lower()
+        _validate_optional_pseudopotential_fields(element, normalized)
+        origin = normalized.get("origin", "standard")
+        origins.add(origin)
         result[element] = normalized
+    if len(origins) > 1:
+        raise DFTConfigError(
+            f"backend profile {profile_name!r} cannot mix pseudopotential origins"
+        )
     return result
+
+
+def _validate_optional_pseudopotential_fields(
+    element: str, entry: dict[str, Any]
+) -> None:
+    for key in ("atomic_number", "mass_number"):
+        if key in entry and (
+            not isinstance(entry[key], int)
+            or isinstance(entry[key], bool)
+            or entry[key] <= 0
+        ):
+            raise DFTConfigError(
+                f"backend profile pseudopotential {element!r} {key} must be "
+                "a positive integer"
+            )
+    for key in (
+        "atomic_mass_amu",
+        "hfi_nuclear_g_factor",
+        "quadrupole_moment_mb",
+    ):
+        if key in entry and (
+            not isinstance(entry[key], (int, float))
+            or isinstance(entry[key], bool)
+            or not _is_finite_number(entry[key])
+        ):
+            raise DFTConfigError(
+                f"backend profile pseudopotential {element!r} {key} must be finite"
+            )
+    for key in ("family", "functional", "status", "evidence"):
+        if key in entry and (
+            not isinstance(entry[key], str) or not entry[key].strip()
+        ):
+            raise DFTConfigError(
+                f"backend profile pseudopotential {element!r} {key} must be "
+                "a non-empty string"
+            )
+    if "gipaw_compatible" in entry and not isinstance(
+        entry["gipaw_compatible"], bool
+    ):
+        raise DFTConfigError(
+            f"backend profile pseudopotential {element!r} "
+            "gipaw_compatible must be a boolean"
+        )
+    origin = entry.get("origin", "standard")
+    if origin not in {"standard", "user_supplied"}:
+        raise DFTConfigError(
+            f"backend profile pseudopotential {element!r} has unknown origin "
+            f"{origin!r}"
+        )
+    if origin == "user_supplied":
+        intake = entry.get("intake")
+        if not isinstance(intake, Mapping) or not intake:
+            raise DFTConfigError(
+                f"backend profile pseudopotential {element!r} with user_supplied "
+                "origin requires intake provenance"
+            )
+    elif "intake" in entry:
+        raise DFTConfigError(
+            f"backend profile pseudopotential {element!r} standard origin "
+            "cannot declare user intake provenance"
+        )
+
+
+def _is_finite_number(value: int | float) -> bool:
+    return value == value and value not in {float("inf"), float("-inf")}
 
 
 def resolve_executable(

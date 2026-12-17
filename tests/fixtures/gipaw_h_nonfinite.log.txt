@@ -1,0 +1,15 @@
+     NUCLEAR HYPERFINE COUPLINGS IN MHz       :
+
+     ISOTROPIC (FERMI-CONTACT) COUPLINGS WITHOUT ZORA:
+     USING CORE-RELAXATION METHOD: PRB 76, 035124 (2007)
+     Warning: core-relaxation is an experimental feature
+     ----- spin-densities in bohrradius^-3 -----
+               bare            GIPAW           core-relax      total
+     H       1        0.171535             NaN        0.000000             NaN
+
+     Finite field isotropic Knight shifts in ppm:
+     estimated Bext in Tesla: -733.850816
+     H       1             NaN
+     C       2    70095.087237
+
+ JOB DONE.

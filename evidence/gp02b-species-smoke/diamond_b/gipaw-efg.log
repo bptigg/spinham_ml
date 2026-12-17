@@ -1,0 +1,354 @@
+
+     Program GIPAW v.7.6 starts on 10Dec2026 at 10:51:39 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on     1 processors
+
+     MPI processes distributed on     1 nodes
+     59608 MiB available memory on the printing compute node when the environment starts
+
+
+     ***** This is GIPAW git revision 02e76b670b7c298c2f9be6bae87a9094d13225c9 *****
+     ***** you can cite: N. Varini et al., Comp. Phys. Comm. 184, 1827 (2013)  *****
+     ***** in publications or presentations arising from this work.            *****
+
+     Parallelizing q-star over 1 images
+     Reading input from gp02b_diamond_b-efg.in
+
+     ------------------- Input file: --------------------
+&inputgipaw
+    job = 'efg'
+    prefix = 'gp02b_diamond_b'
+    tmp_dir = '/users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/diamond_b/out/'
+    restart_mode = 'from_scratch'
+    verbosity = 'high'
+    Q_efg(1) = 40.59
+    Q_efg(2) = 0.0
+/
+
+
+     Reading xml data from directory:
+
+     /users/staff/juft2450/Documents/GitHub/spinham_ml/evidence/gp02b-species-smoke/diamond_b/out/gp02b_diamond_b.save/
+     file C.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum        1185     621    149                30647    11633    1419
+
+     Using Slab Decomposition
+
+
+     Check: negative core charge=   -0.000013
+     Reading collected, re-writing distributed wavefunctions
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+     GIPAW projectors -----------------------------------------------
+     atom=B      l=0  rc=    1.2000  rs=    0.8000
+     atom=B      l=0  rc=    1.2000  rs=    0.8000
+     atom=B      l=1  rc=    1.4000  rs=    0.9333
+     atom=B      l=1  rc=    1.4000  rs=    0.9333
+     projs nearly linearly dependent: l=1  n1,n2= 1, 2  s=  0.99303953
+
+     atom=C      l=0  rc=    1.2000  rs=    0.8000
+     atom=C      l=0  rc=    1.2000  rs=    0.8000
+     atom=C      l=1  rc=    1.4000  rs=    0.9333
+     atom=C      l=1  rc=    1.4000  rs=    0.9333
+     projs nearly linearly dependent: l=1  n1,n2= 1, 2  s=  0.99951560
+     -----------------------------------------------------------------
+
+     GIPAW integrals: -------------------------------------------
+     Atom  i/j   nmr_para   nmr_dia   epr_rmc  epr_para   epr_dia
+     B     1 1   0.11E+04  0.85E+00  0.14E+02  0.21E+08  0.32E+03
+     B     2 1   0.10E+04  0.67E+00  0.14E+02  0.20E+08  0.30E+03
+     B     2 2   0.98E+03  0.48E+00  0.13E+02  0.19E+08  0.28E+03
+     B     3 3   0.18E+01  0.20E+00  0.93E+00  0.27E+03  0.14E+02
+     B     4 3   0.24E+01  0.27E+00  0.14E+01  0.34E+03  0.17E+02
+     B     4 4   0.31E+01  0.36E+00  0.20E+01  0.44E+03  0.21E+02
+     C     1 1   0.83E+03  0.17E-01  0.93E+01  0.24E+08  0.24E+03
+     C     2 1   0.86E+03 -0.61E-01  0.94E+01  0.25E+08  0.25E+03
+     C     2 2   0.90E+03 -0.15E+00  0.97E+01  0.26E+08  0.26E+03
+     C     3 3   0.33E+01  0.34E+00  0.18E+01  0.55E+03  0.21E+02
+     C     4 3   0.35E+01  0.37E+00  0.20E+01  0.59E+03  0.22E+02
+     C     4 4   0.38E+01  0.39E+00  0.22E+01  0.63E+03  0.24E+02
+     ------------------------------------------------------------
+
+     alpha_pv=     44.0787 eV
+
+     Number of occupied bands for each k-point:
+     k-point:     1    nbnd_occ=  16    spin=1
+     k-point:     2    nbnd_occ=  15    spin=2
+
+
+     Message from routine gipaw_summary:
+     spline_ps is .false., expect some extrapolation errors
+
+     q-space interpolation up to    51.60 Rydberg
+
+     GIPAW job: efg                                                                             
+
+
+     (RHO,ZETA) => (RHO_UP,RHO_DOWN)
+
+     select_spin: s_maj=1 s_min=2 rho_diff=    1.000000
+
+
+     ELECTRIC FIELD GRADIENTS TENSORS IN Hartree/bohrradius^2:
+
+     ----- bare term -----
+     B       1       -0.046629       -0.000000        0.000002
+     B       1       -0.000000       -0.046630       -0.000017
+     B       1        0.000002       -0.000017        0.093260
+
+     C       2       -0.090466        0.000000        0.000003
+     C       2        0.000000       -0.043743       -0.000024
+     C       2        0.000003       -0.000024        0.134209
+
+     C       3       -0.043740        0.000000        0.000004
+     C       3        0.000000       -0.090469       -0.000012
+     C       3        0.000004       -0.000012        0.134210
+
+     C       4       -0.024557       -0.000000        0.000002
+     C       4       -0.000000       -0.024561       -0.000010
+     C       4        0.000002       -0.000010        0.049119
+
+     C       5       -0.068556       -0.062665       -0.040368
+     C       5       -0.062665       -0.068555       -0.040389
+     C       5       -0.040368       -0.040389        0.137111
+
+     C       6       -0.068556        0.062666        0.040375
+     C       6        0.062666       -0.068554       -0.040391
+     C       6        0.040375       -0.040391        0.137110
+
+     C       7       -0.068557        0.062659       -0.040362
+     C       7        0.062659       -0.068553        0.040348
+     C       7       -0.040362        0.040348        0.137110
+
+     C       8       -0.068558       -0.062660        0.040368
+     C       8       -0.062660       -0.068551        0.040349
+     C       8        0.040368        0.040349        0.137108
+
+     ----- ionic term -----
+     B       1       -0.000000        0.000000        0.000000
+     B       1        0.000000       -0.000000        0.000000
+     B       1        0.000000        0.000000       -0.000000
+
+     C       2        0.028305        0.000000        0.000000
+     C       2        0.000000       -0.014153        0.000000
+     C       2        0.000000        0.000000       -0.014153
+
+     C       3       -0.014153        0.000000        0.000000
+     C       3        0.000000        0.028305        0.000000
+     C       3        0.000000       -0.000000       -0.014153
+
+     C       4       -0.014153        0.000000       -0.000000
+     C       4        0.000000       -0.014153        0.000000
+     C       4       -0.000000        0.000000        0.028305
+
+     C       5       -0.000000       -0.034682       -0.034682
+     C       5       -0.034682       -0.000000       -0.034682
+     C       5       -0.034682       -0.034682       -0.000000
+
+     C       6       -0.000000        0.034682        0.034682
+     C       6        0.034682       -0.000000       -0.034682
+     C       6        0.034682       -0.034682       -0.000000
+
+     C       7       -0.000000        0.034682       -0.034682
+     C       7        0.034682       -0.000000        0.034682
+     C       7       -0.034682        0.034682        0.000000
+
+     C       8        0.000000       -0.034682        0.034682
+     C       8       -0.034682        0.000000        0.034682
+     C       8        0.034682        0.034682       -0.000000
+
+     ----- GIPAW term -----
+     B       1       -0.027270       -0.000000        0.000001
+     B       1       -0.000000       -0.027270       -0.000010
+     B       1        0.000001       -0.000010        0.054540
+
+     C       2       -0.056963        0.000000        0.000002
+     C       2        0.000000       -0.063146       -0.000026
+     C       2        0.000002       -0.000026        0.120109
+
+     C       3       -0.063145        0.000000        0.000003
+     C       3        0.000000       -0.056965       -0.000011
+     C       3        0.000003       -0.000011        0.120109
+
+     C       4       -0.046906       -0.000000        0.000002
+     C       4       -0.000000       -0.046908       -0.000009
+     C       4        0.000002       -0.000009        0.093814
+
+     C       5       -0.069010       -0.102388       -0.077628
+     C       5       -0.102388       -0.069014       -0.077649
+     C       5       -0.077628       -0.077649        0.138024
+
+     C       6       -0.069011        0.102389        0.077634
+     C       6        0.102389       -0.069013       -0.077650
+     C       6        0.077634       -0.077650        0.138023
+
+     C       7       -0.069015        0.102383       -0.077621
+     C       7        0.102383       -0.069009        0.077607
+     C       7       -0.077621        0.077607        0.138025
+
+     C       8       -0.069016       -0.102384        0.077627
+     C       8       -0.102384       -0.069008        0.077608
+     C       8        0.077627        0.077608        0.138024
+
+     ----- total EFG -----
+     B       1       -0.073899       -0.000000        0.000004
+     B       1       -0.000000       -0.073900       -0.000027
+     B       1        0.000004       -0.000027        0.147799
+
+     C       2       -0.119124        0.000000        0.000005
+     C       2        0.000000       -0.121042       -0.000051
+     C       2        0.000005       -0.000051        0.240166
+
+     C       3       -0.121037        0.000000        0.000007
+     C       3        0.000000       -0.119129       -0.000023
+     C       3        0.000007       -0.000023        0.240166
+
+     C       4       -0.085616       -0.000000        0.000005
+     C       4       -0.000000       -0.085622       -0.000018
+     C       4        0.000005       -0.000018        0.171238
+
+     C       5       -0.137566       -0.199735       -0.152678
+     C       5       -0.199735       -0.137569       -0.152720
+     C       5       -0.152678       -0.152720        0.275135
+
+     C       6       -0.137567        0.199737        0.152690
+     C       6        0.199737       -0.137566       -0.152723
+     C       6        0.152690       -0.152723        0.275133
+
+     C       7       -0.137572        0.199724       -0.152665
+     C       7        0.199724       -0.137562        0.152637
+     C       7       -0.152665        0.152637        0.275134
+
+     C       8       -0.137574       -0.199725        0.152677
+     C       8       -0.199725       -0.137558        0.152639
+     C       8        0.152677        0.152639        0.275132
+
+     ----- total EFG (symmetrized) -----
+     B       1       -0.073899       -0.000000        0.000004
+     B       1       -0.000000       -0.073900       -0.000027
+     B       1        0.000004       -0.000027        0.147799
+
+     C       2       -0.119124        0.000000        0.000005
+     C       2        0.000000       -0.121042       -0.000051
+     C       2        0.000005       -0.000051        0.240166
+
+     C       3       -0.121037        0.000000        0.000007
+     C       3        0.000000       -0.119129       -0.000023
+     C       3        0.000007       -0.000023        0.240166
+
+     C       4       -0.085616       -0.000000        0.000005
+     C       4       -0.000000       -0.085622       -0.000018
+     C       4        0.000005       -0.000018        0.171238
+
+     C       5       -0.137566       -0.199735       -0.152678
+     C       5       -0.199735       -0.137569       -0.152720
+     C       5       -0.152678       -0.152720        0.275135
+
+     C       6       -0.137567        0.199737        0.152690
+     C       6        0.199737       -0.137566       -0.152723
+     C       6        0.152690       -0.152723        0.275133
+
+     C       7       -0.137572        0.199724       -0.152665
+     C       7        0.199724       -0.137562        0.152637
+     C       7       -0.152665        0.152637        0.275134
+
+     C       8       -0.137574       -0.199725        0.152677
+     C       8       -0.199725       -0.137558        0.152639
+     C       8        0.152677        0.152639        0.275132
+
+
+     NQR/NMR SPECTROSCOPIC PARAMETERS:
+     B       1    Vxx=   -0.0739    axis=(  0.943050 -0.332652 -0.000056)
+     B       1    Vyy=   -0.0739    axis=(  0.332652  0.943050  0.000110)
+     B       1    Vzz=    0.1478    axis=(  0.000016 -0.000122  1.000000)
+     B       1  Q=        40.5900 1e-30 m^2  Cq=        14.0957 MHz  eta= 0.00001
+
+     C       2    Vxx=   -0.1191    axis=(  1.000000  0.000221 -0.000014)
+     C       2    Vyy=   -0.1210    axis=( -0.000221  1.000000  0.000141)
+     C       2    Vzz=    0.2402    axis=(  0.000014 -0.000141  1.000000)
+     C       2  Q=         0.0000 1e-30 m^2  Cq=         0.0000 MHz  eta= 0.00799
+
+     C       3    Vxx=   -0.1191    axis=(  0.000123  1.000000  0.000065)
+     C       3    Vyy=   -0.1210    axis=(  1.000000 -0.000123 -0.000019)
+     C       3    Vzz=    0.2402    axis=(  0.000019 -0.000065  1.000000)
+     C       3  Q=         0.0000 1e-30 m^2  Cq=         0.0000 MHz  eta= 0.00795
+
+     C       4    Vxx=   -0.0856    axis=(  0.996933 -0.078257 -0.000024)
+     C       4    Vyy=   -0.0856    axis=(  0.078257  0.996933  0.000070)
+     C       4    Vzz=    0.1712    axis=(  0.000019 -0.000072  1.000000)
+     C       4  Q=         0.0000 1e-30 m^2  Cq=         0.0000 MHz  eta= 0.00004
+
+     C       5    Vxx=    0.0622    axis=(  0.707143 -0.707070 -0.000089)
+     C       5    Vyy=    0.3436    axis=(  0.213689  0.213831 -0.953212)
+     C       5    Vzz=   -0.4058    axis=(  0.674007  0.674038  0.302303)
+     C       5  Q=         0.0000 1e-30 m^2  Cq=        -0.0000 MHz  eta= 0.69360
+
+     C       6    Vxx=    0.0622    axis=(  0.707133  0.707080  0.000070)
+     C       6    Vyy=    0.3436    axis=( -0.213713  0.213824 -0.953208)
+     C       6    Vzz=   -0.4058    axis=( -0.674010  0.674030  0.302314)
+     C       6  Q=         0.0000 1e-30 m^2  Cq=        -0.0000 MHz  eta= 0.69359
+
+     C       7    Vxx=    0.0622    axis=(  0.707078  0.707136  0.000051)
+     C       7    Vyy=    0.3436    axis=(  0.213757 -0.213670 -0.953233)
+     C       7    Vzz=   -0.4057    axis=( -0.674054  0.674021 -0.302237)
+     C       7  Q=         0.0000 1e-30 m^2  Cq=        -0.0000 MHz  eta= 0.69361
+
+     C       8    Vxx=    0.0622    axis=(  0.707066 -0.707147 -0.000070)
+     C       8    Vyy=    0.3436    axis=( -0.213780 -0.213662 -0.953230)
+     C       8    Vzz=   -0.4057    axis=(  0.674059  0.674011 -0.302247)
+     C       8  Q=         0.0000 1e-30 m^2  Cq=        -0.0000 MHz  eta= 0.69361
+
+     Initialization:
+     gipaw_setup  :      0.27s CPU      0.27s WALL (       1 calls)
+
+     Linear response
+
+     Apply operators
+
+     Induced current
+
+     Other routines
+     efg          :      0.09s CPU      0.09s WALL (       1 calls)
+
+     General routines
+     calbec       :      0.00s CPU      0.00s WALL (       2 calls)
+     fft          :      0.22s CPU      0.22s WALL (      26 calls)
+     ffts         :      0.11s CPU      0.11s WALL (       3 calls)
+     fftw         :      0.08s CPU      0.08s WALL (      32 calls)
+     davcio       :      0.00s CPU      0.00s WALL (       6 calls)
+
+     Parallel routines
+
+     Plugins
+
+
+     GIPAW        :      1.10s CPU      1.15s WALL
+
+
+   This run was terminated on:  10:51:40  10Dec2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=
+Note: The following floating-point exceptions are signalling: IEEE_UNDERFLOW_FLAG IEEE_DENORMAL

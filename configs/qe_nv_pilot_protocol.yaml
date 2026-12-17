@@ -1,0 +1,474 @@
+schema_version: 1
+record: QE-04-NV-PILOT-PROTOCOL-v0.2
+# Machine-readable form of docs/qe04_nv_pilot_tier_h_protocol.md. The document
+# carries the rationale and gates; if the two disagree, the document wins and
+# this file is a defect. Nothing here is a locked production value: every
+# `rungs` list is a convergence ladder, and a locked value exists only after a
+# Tier H lock record cites retained, hash-verified results.
+#
+# Tier M may render offline request trees from this file only when `status` is
+# `tier_h_accepted_offline_render`. No value may be defaulted or invented in
+# code. A field with the value `DATA_SLOT` is deliberately unfilled; any stage
+# that needs it must refuse to render and name the field.
+status: tier_h_proposed
+approves_production: false
+owner_confirmation: pending
+tier_r_review: rounds_4_5_6_findings_applied_in_revision_4_confirmation_pending
+
+system:
+  host: diamond
+  defect: NV-
+  charge: -1
+  spin_multiplicity: 3
+  tot_magnetization: 2
+  functional: PBE
+  pseudopotentials: {C: qe_species_pins, N: qe_species_pins}
+  # Pilot-only technical binding, not an isotope-identity decision: the host
+  # type uses the 13C binding retained in GP-02/gp02b (finite GIPAW output);
+  # host-atom outputs are recorded but never become labels. Label atom: 14N.
+  host_isotope_binding: {element: C, mass_number: 13, role: technical_only}
+  label_isotope: {element: N, mass_number: 14}
+  pristine_cell: fcc_primitive_2_atoms
+  supercell_family: cubic_conventional_n_by_n_by_n   # sites = 8*n**3
+  defect_construction:
+    vacancy_site_fractional_of_conventional_cell: [0.0, 0.0, 0.0]   # removed
+    nitrogen_site_fractional_of_conventional_cell: [0.25, 0.25, 0.25]
+    quantization_axis: unit(r_N - r_V)          # = [1,1,1]/sqrt(3)
+    frame: {e_z: [1, 1, 1], e_y: [1, -1, 0], e_x: e_y_cross_e_z, source: udvarhelyi2018_fig1}
+    atom_order: nitrogen_first_then_remaining_carbon_in_ascending_site_order
+    site_enumeration:
+      index: [i, j, k, b]            # i slowest, b fastest; i,j,k in 0..n-1
+      b_basis: [[0, 0, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.5, 0.5, 0],
+                [0.25, 0.25, 0.25], [0.25, 0.75, 0.75], [0.75, 0.25, 0.75], [0.75, 0.75, 0.25]]
+      crystal_coordinate: ((i + bx)/n, (j + by)/n, (k + bz)/n)
+      vacancy_site: [0, 0, 0, 0]
+      nitrogen_site: [0, 0, 0, 4]
+    geometry_object:
+      fields: [schema_version, role, supercell_n, parent_geometry_id,
+               lattice_vectors_angstrom, atoms]
+      atom_fields: [index, element, mass_number, position_crystal]
+      decimal_rounding: half_even_1e-9_canonical_decimal_string
+      parent_geometry_id_none_value: none
+      geometry_id: sha256_of_canonical_json_bytes
+    seeded_perturbation:
+      generator: python_random_Random_seed        # Mersenne Twister, documented stable stream
+      per_atom_in_index_order: {draw: "x,y,z = 2*random()-1", reject_unless: "0 < r2 <= 1",
+                                displacement_angstrom: 0.03, direction: xyz_over_norm,
+                                frame: cubic, centre_of_mass_correction: false}
+    atom_order_invariant: identical_index_means_identical_atom_in_every_derived_run
+  reproduction_target:
+    reference: Udvarhelyi_et_al_PRB_98_075201_2018
+    file: docs/references/nv_udvarhelyi2018_extracted_parameters.md
+    dft_acceptance: [h41, h43, h25, h26, h15, h16]
+    plausibility_only: [D, A_par, A_perp, quadrupole_P]
+    paper_h_mhz_per_strain:        # value, standard deviation (Table I)
+      h43: [2300, 200]
+      h41: [-6420, 90]
+      h25: [-2600, 80]
+      h26: [-2830, 70]
+      h15: [5700, 200]
+      h16: [19660, 90]
+
+# Settings shared by the defect stages. S0 is neutral and non-magnetic and does
+# not use `defect_stage_fixed`.
+defect_stage_fixed:
+  calculation_family: [scf, relax]
+  occupations: fixed
+  nspin: 2
+  tot_charge: -1
+  tot_magnetization: 2
+  assume_isolated: none
+  symmetry: qe_default_on
+  k_points_form: automatic_gamma_centered_no_shift   # never `K_POINTS gamma`
+  forbidden: [K_POINTS gamma, spline_ps, assume_isolated_other_than_none, Makov-Payne]
+  mixing_mode: local-TF
+  mixing_beta: 0.3
+  geometry_keys: {ibrav: 0, nat: from_geometry, ntyp: 2, species_order: [N, C],
+                  cell_parameters: angstrom_from_geometry, atomic_positions: crystal_from_geometry}
+  not_emitted_on_purpose: [nbnd, nosym, noinv]   # QE defaults; nosym/noinv only in symmetry_check_run
+  electron_maxstep: 200
+  diagonalization: david
+  startingpot: atomic
+  startingwfc: atomic+random
+  ion_dynamics: bfgs               # relax only
+  nstep: 100
+  forc_conv_thr_ry_per_bohr: 1.0e-4
+  etot_conv_thr_ry: 1.0e-6
+  outputs_requested: {tprnfor: true, verbosity: high, disk_io: low}
+  technical_keys: {restart_mode: from_scratch,
+                   atomic_species_mass_amu: {C: 13.00335484, N: 14.00307400},
+                   atomic_positions: crystal, cell_parameters: angstrom,
+                   others: [pseudo_dir, prefix, outdir, title],
+                   any_other_rendered_key: defect}
+  header_minimum_cutoff_ry: {ecutwfc: 44, ecutrho: 327}   # C/N UPF headers, rounded up
+
+state_check:
+  # One deterministic from-scratch start; never retried with other starts.
+  # Outcome vocabulary: triplet_consistent | not_triplet_consistent |
+  # unverified | incomplete. No irreducible representation is assigned.
+  calculation: scf
+  start: from_scratch_no_restart       # startingpot atomic, startingwfc atomic+random
+  occupations: smearing
+  smearing: gaussian
+  degauss_ry: 0.005
+  nspin: 2
+  tot_charge: -1
+  tot_magnetization: unset_free
+  starting_magnetization: {N: 0.5, C: 0.1}
+  nbnd: n_up_plus_10
+  verbosity: high
+  projection: projwfc_lowdin
+  electrons: {formula: "32*n**3 - 2", n_up: "N_el/2 + 1", n_dn: "N_el/2 - 1",
+              examples: {n2: [128, 126], n3: [432, 430], n4: [1024, 1022]}}
+  defect_shell: [N, three_C_bonded_to_vacancy_site, three_C_bonded_to_N]
+  unstrained_criteria:
+    total_magnetization_bohr_mag: {value: 2.0, tolerance: 0.01}
+    occupation: {occupied_min: 0.99, empty_max: 0.01}
+    up_e_pair_split_ev_max: 0.01              # bands N_up, N_up-1
+    up_a1_to_e_gap_ev_min: 0.05               # bands N_up-2 to N_up-1
+    up_empty_gap_ev_min: 0.3                  # bands N_up to N_up+1
+    down_e_pair_split_ev_max: 0.01            # bands N_dn+1, N_dn+2
+    down_a1_to_e_gap_ev_min: 0.05             # bands N_dn to N_dn+1
+    defect_level_bands: {up: [N_up-2, N_up], down: [N_dn, N_dn+2]}
+    defect_level_lowdin_weight_threshold: DATA_SLOT   # Tier H fills from first retained S1 run
+    c3v_bond_length_spread_angstrom_max: 0.005
+  strained_criteria:
+    applies: [total_magnetization, occupation, defect_level_lowdin_weight_threshold,
+              up_a1_to_e_gap_ev_min, up_empty_gap_ev_min, down_a1_to_e_gap_ev_min,
+              same_band_indices_as_unstrained_reference_of_same_n]
+    not_required: [e_pair_degeneracy, c3v_bond_length_spread]
+    on_failure: {series_outcome: inconclusive, reason: state_discontinuity,
+                 discard_points: false, rerun_with_changed_start: false,
+                 escalate: tier_h}
+    character_fingerprint: {vector: per_atom_total_lowdin_weight_over_defect_shell_at_gamma,
+                            e_pairs: summed, max_abs_component_difference: 0.05,
+                            on_ambiguity: fail_closed}
+  k_resolved: {gamma_always_in_grid: true, degeneracy_gap_weight_fingerprint_at: gamma,
+               occupations_at: all_k, resonant_defect_level: not_triplet_consistent}
+  threshold_bootstrap: {s1_run: observation_only_renders_without_threshold,
+                        yields: [unverified, six_band_weight_table],
+                        tier_h_writes_threshold_into: LOCK-S1,
+                        independent_test: [closure, s3, s4, strained]}
+  required_on: [G_ref, s2_s3_closure_geometry, every_final_s3_geometry,
+                s4_relaxed_n2_n3_n4, s4_n3_both_k, every_nonzero_strain_point_s7a_s7b]
+  production_consistency_note: {unstrained_up_e_pair_split_ev_max: 0.01,
+                                total_magnetization: 2, gating: false}
+  symmetry_check_run: {nosym: true, noinv: true, hyperfine_perp_split_mhz_max: 0.01}
+  projwfc_input:
+    namelist: PROJWFC
+    keys: {prefix: from_run, outdir: from_run, lsym: false, kresolveddos: true,
+           filpdos: pdos, filproj: proj}
+    any_other_key: defect
+    on_rejection_or_missing_weights: incomplete_escalate_tier_h
+    executable_role: projwfc_x
+  gipaw_input:
+    rendered_as: retained_gp02_gp02b_inputs         # scripts/qe_species_smoke.py renderer
+    namelist: inputgipaw
+    common_keys: {job: from_stage, prefix: from_run, tmp_dir: from_run,
+                  restart_mode: from_scratch, verbosity: high}
+    hyperfine_keys: {hfi_output_unit: MHz, hfi_nuclear_g_factor: per_species_isotope_table}
+    efg_keys: {Q_efg: per_species_isotope_table}
+    species_isotopes: {N: 14, C: 13}
+
+stages:
+  S0_pristine_lattice:
+    purpose: lock the PBE/PAW lattice parameter of diamond with the pinned C file
+    calculation: vc-relax
+    ibrav: 0
+    cell_primitive_fcc_angstrom_factors: [[0, 0.5, 0.5], [0.5, 0, 0.5], [0.5, 0.5, 0]]
+    atoms_crystal: [[0, 0, 0], [0.25, 0.25, 0.25]]
+    tot_charge: 0
+    nspin: 1
+    occupations: fixed
+    forbidden_inputs: [tot_magnetization, starting_magnetization, nbnd, smearing,
+                       input_dft, nosym, assume_isolated_other_than_none]
+    ion_dynamics: bfgs
+    cell_dynamics: bfgs
+    cell_dofree: all
+    press: 0.0
+    cell_factor: 2.0
+    nstep: 100
+    etot_conv_thr_ry: 1.0e-8
+    forc_conv_thr_ry_per_bohr: 1.0e-4
+    press_conv_thr_kbar: 0.1
+    conv_thr_ry: 1.0e-10
+    electron_maxstep: 200
+    mixing_mode: plain
+    mixing_beta: 0.7
+    diagonalization: david
+    startingpot: atomic
+    startingwfc: atomic+random
+    outputs_requested: {tprnfor: true, tstress: true, verbosity: high, disk_io: low}
+    restart: {rerun_from_last_geometry_as_new_run: true, restarts_max: 2, then: fail_closed_to_tier_h}
+    technical_keys: {restart_mode: from_scratch, atomic_species_mass_amu: 12.011,
+                     atomic_positions: crystal, cell_parameters: angstrom,
+                     others: [pseudo_dir, prefix, outdir, title],
+                     any_other_rendered_key: defect}
+    starting_lattice_angstrom: 3.567
+    ecutrho_over_ecutwfc: 8
+    k_points: automatic_gamma_centred_no_shift
+    ladder_A_ecutwfc_ry: [45, 55, 65, 80, 100]   # k fixed at ladder_A_provisional_k_grid_n
+    ladder_A_provisional_k_grid_n: 10
+    ladder_B_k_grid_n: [6, 8, 10, 12, 14]        # at the locked ecutwfc
+    final_scf: {required: true, abs_pressure_kbar_max: 1.0, on_failure: incomplete_counts_as_one_restart}
+    cubic_check: {vector_length_relative_max: 1.0e-4, angle_deg: 60, angle_tolerance_deg: 0.01}
+    a0_extraction: {rule: sqrt2_times_mean_primitive_vector_length_of_final_scf_cell,
+                    record: decimal_string_angstrom_rounded_half_even_0p0001}
+    joint_recheck: {tolerance_fraction_of_a0_tolerance: 0.5}
+    reproducibility_rerun: different_mpi_rank_count
+    tolerance: {a0_angstrom: 0.001}
+    outputs: [a0_locked_angstrom, immutable_pristine_geometry_id]
+    lock_record: LOCK-S0
+  S1_provisional_relaxation:
+    purpose: reference geometry G_ref for frozen-geometry ladders
+    supercell_n: 2
+    cell: fixed_at_a0_locked
+    relaxation: {scope: ions_only, ion_dynamics: bfgs, nstep: 100,
+                 forc_conv_thr_ry_per_bohr: 1.0e-4, etot_conv_thr_ry: 1.0e-6,
+                 restarts_max: 2}
+    provisional_settings_carry_no_approval:
+      ecutwfc_ry: 65
+      ecutrho_ry: 520
+      k_grid: [1, 1, 1]
+      conv_thr_ry: 1.0e-9
+    includes: [state_check]
+    state_check_mode: observation_only_then_offline_reevaluation_with_threshold
+    lock_s1_requires_reevaluated_outcome: triplet_consistent
+  S2_frozen_geometry_ladders:
+    geometry: G_ref
+    supercell_n: 2
+    order: [ecutwfc, ecutrho_dual, conv_thr, k_grid]   # each step is its own sub-matrix
+    fixed_baseline_for_unvaried_keys: {ecutrho_over_ecutwfc: 8, conv_thr_ry: 1.0e-10,
+                                       k_grid_n: 1}
+    step_records: [LOCK-S2.ecutwfc, LOCK-S2.dual, LOCK-S2.convthr, LOCK-S2.k]
+    ladders:
+      ecutwfc_ry: [45, 55, 65, 80, 100]          # ecutrho = 8 * ecutwfc
+      ecutrho_over_ecutwfc: [8, 10, 12]          # at the locked ecutwfc
+      conv_thr_ry: [1.0e-8, 1.0e-10, 1.0e-12]
+      k_grid_n: [1, 2, 3, 4]                     # n x n x n, gamma-centred
+    targets_gipaw: [hyperfine_14N, efg_14N, max_force, ksh_level_pattern]
+    targets_pyzfs_after_s5_prerequisites: [d_xx, d_yy, d_zz, d_xy, d_xz, d_yz]
+    extra_runs: [symmetry_check_run, repeatability_pair_different_mpi_ranks]
+  S3_relaxation_ladders:
+    supercell_n: 2
+    start: unrelaxed_symmetric_and_seeded_perturbation
+    forc_conv_thr_ry_per_bohr_rungs: [1.0e-3, 3.0e-4, 1.0e-4, 3.0e-5]
+    perturbation: {amplitude_angstrom: 0.03, seeds: [20261216, 20261217]}
+    targets: [geometry, hyperfine_14N, efg_14N]
+  S2_S3_closure:
+    repeat_at_most: 2
+    on_failure: escalate_to_tier_h
+  S4_finite_size_geometry_hyperfine_efg:
+    supercell_n_rungs: [2, 3, 4]               # 64, 216, 512 sites; 63/215/511 atoms
+    k_rule: max(1, round(k_n_locked_at_n2 * 2 / n))
+    extra_check: {n: 3, k_grid_n: [1, 2]}
+    n4_requires_owner_cost_approval: true
+    targets: [hyperfine_14N, efg_14N, geometry]
+    state_check_on: [relaxed_n2, relaxed_n3, relaxed_n4]
+    lock_records: [LOCK-S4-n2n3, LOCK-S4]      # LOCK-S4-n2n3 does not decide finite size
+  S5_zfs:
+    route: pyzfs_dss_only
+    requires: [LOCK-S2S3, LOCK-S4-n2n3, ed02_pyzfs_profile, pyzfs_qe_interface_evidence]
+    n4_matrix_additionally_requires: [LOCK-S4]     # relaxed n=4 geometry lives in LOCK-S4
+    d_settings_prerequisite: LOCK-S2D.k            # D settings for all S5 sub-matrices
+    submatrices: {S5.n2n3: [LOCK-S2S3, LOCK-S4-n2n3, LOCK-S2D.k],
+                  S5.n4: [LOCK-S2S3, LOCK-S4-n2n3, LOCK-S4, LOCK-S2D.k]}
+    lock_record: LOCK-S5
+    output: full_d_matrix_in_nv_frame
+    finite_size_supercell_n_rungs: [2, 3, 4]
+    d_so: not_computed_and_not_claimed
+    absolute_accuracy_reference: DATA_SLOT        # TM-09 independent expected D_SS tensor
+  S6_gp07_reference:
+    depends_on: S2_S3_closure
+    reference_ladder: [R-A_molecular_transferability, R-B_nanodiamond_cluster_all_electron]
+    r_b_status: blocked_h_termination_conflict_with_qe01_10
+    reference_uncertainty: basis_ladder_spread_min_3_members
+    plausibility_only: [R-C_experiment_and_published_pbe]
+    bands: {hyperfine_principal_abs_mhz: 0.1, hyperfine_principal_relative: 0.05,
+            vzz_relative: 0.03, axis_degrees: 2.0}
+    exact_reference_values: pending_tier_r_primary_source_verification
+    data_slots:                       # S6 refuses to render while any is DATA_SLOT
+      r_a_molecule_and_geometry: DATA_SLOT   # candidate CN, not selected
+      r_a_charge_and_multiplicity: DATA_SLOT
+      orca_build_and_basis_ladder: DATA_SLOT
+      qe_box_size_ladder: DATA_SLOT
+      r_b_cluster_construction: DATA_SLOT
+  S7a_strain_prechecks:
+    requires: [LOCK-S4, LOCK-S5]
+    lock_record: LOCK-S7a
+    n2_all_six_series_at: [locked, one_higher_ecutwfc_rung, one_higher_k_rung]
+    n3_size_diagnostic_series: [eps_zz, eps_yz]       # post-hoc report vs S7b n=4; adds uncertainty only
+    state_check_on: every_nonzero_strain_point
+    size_slope_relative: 0.02
+  S7b_spin_strain:
+    status: blocked_pending_owner_confirmation
+    requires: [LOCK-S7a]
+    d_matrix_convention: S_T_D_S_trace_dropped
+    strain_frame: nv_frame_rotated_to_cubic_for_cell_transform
+    series: [eps_xx, eps_yy, eps_zz, eps_xz, eps_yz, eps_xy]
+    engineering_shear: false                    # eps_ij tensor components
+    strain_rungs: [-0.01, -0.005, 0.0, 0.005, 0.01]
+    sign: negative_is_compression
+    cell: strained_lattice_vectors_ions_only_relax
+    supercell_n: 4                              # all six series; no n=3 substitute
+    size_uncertainty:
+      h43: from_n3_n4_diagnostic
+      h16: from_n3_n4_diagnostic
+      h26: from_n3_n4_diagnostic
+      h41: not_assessed
+      h25: not_assessed
+      h15: not_assessed
+    state_check_on: every_nonzero_strain_point
+    noise_and_response: s7_units
+    acceptance:
+      sign_agreement: all_six
+      relative_band_default: 0.10
+      relative_band_h43: 0.20
+      max_fit_uncertainty_relative_default: 0.03
+      max_fit_uncertainty_relative_h43: 0.10
+      c3v_redundancy_relative: 0.05
+      even_residual_ratio_max: 0.02
+      cutoff_slope_relative: 0.02
+      outcomes: [pass, pass_size_not_assessed, fail, inconclusive]
+      pass_size_not_assessed: {couplings: [h41, h25, h15], uncertainty: lower_bound,
+                               propagates_to_overall_verdict: true}
+
+lock_records:
+  # Written only by Tier H. Tier M validates and never writes them.
+  schema: {record: QE-04-NV-PILOT-LOCK, schema_version: 1, closed: true,
+           fields: [schema_version, record, lock_name, protocol_record,
+                    protocol_yaml_sha256, prerequisites, locked_values, geometries,
+                    evidence, lock_rule_report_sha256, state_check_outcomes,
+                    decided_by, decision_date, verdict]}
+  lock_sha256: sha256_of_canonical_json_bytes_stored_as_name_dot_sha256
+  step_records:
+    # Closed LockRecord schema, written only by Tier H; every dependency on a
+    # retained earlier result starts a new separately reviewed sub-matrix whose
+    # `stage` is the sub-matrix name.
+    naming: LOCK-<stage>.<step>
+    report_kinds: {ladder_steps: lock_rule_report,
+                   relax_restart_scf_boundaries: evidence_only_report}   # hashed in lock_rule_report_sha256
+    run_name: "<stage>.<kind>.<tag>"
+    run_name_charset: "[a-z0-9._+-]"
+    run_kinds: [relax, scf, gipaw, zfs, state, sym, rep]
+    tag_grammar: parameter_value_items_joined_by_underscore   # ecutwfc65, k3, forc3e-4, n3_k2, seed20261216, sym, iter1, epszz_p0.005
+    geometry_mapping: geometries_entry_run_name_identifies_producing_run
+    relax_then_use: "<stage>.relax -> LOCK-<stage>.relax -> <stage>.scf|gipaw|zfs|state"
+    empty_locked_values_allowed_for: [restart, relax]
+    submatrix_stage_names: [S2.final, S5.n2n3, S5.n4]
+    restarts: LOCK-<stage>.restart<k> (k = 1, 2)
+    closure_iterations: LOCK-S2S3.iter<j> (j = 1, 2) with .relax and .joint sub-matrices
+    s4: relaxation_sub_matrix_then_fresh_scf_gipaw_sub_matrix_per_n
+    chain_rule: previous_step_record_of_stage_plus_stage_prerequisite_locks
+  geometry_entry_fields: [role, supercell_n, geometry_id, run_name]   # sorted by role, run_name, geometry_id
+  prerequisites:
+    LOCK-S0.A: []
+    LOCK-S0.B: [LOCK-S0.A]
+    LOCK-S0.joint: [LOCK-S0.B]
+    LOCK-S0: [LOCK-S0.joint]
+    LOCK-S1.relax: [LOCK-S0]
+    LOCK-S1: [LOCK-S0, LOCK-S1.relax]
+    LOCK-S2.ecutwfc: [LOCK-S1]
+    LOCK-S2.dual: [LOCK-S2.ecutwfc]
+    LOCK-S2.convthr: [LOCK-S2.dual]
+    LOCK-S2.k: [LOCK-S2.convthr]
+    LOCK-S2: [LOCK-S1, LOCK-S2.k]
+    LOCK-S3: [LOCK-S2]
+    LOCK-S2S3: [LOCK-S2, LOCK-S3]
+    LOCK-S2D.ecutwfc: [LOCK-S2S3]       # needs the PyZFS prerequisites
+    LOCK-S2D.dual: [LOCK-S2D.ecutwfc]
+    LOCK-S2D.convthr: [LOCK-S2D.dual]
+    LOCK-S2D.k: [LOCK-S2D.convthr]
+    LOCK-S4-n2n3: [LOCK-S2S3]
+    LOCK-S4: [LOCK-S4-n2n3]
+    LOCK-S5: [LOCK-S2S3, LOCK-S4-n2n3, LOCK-S4, LOCK-S2D.k]
+    LOCK-S6: [LOCK-S2S3]
+    LOCK-S7a: [LOCK-S4, LOCK-S5]
+    LOCK-S7b: [LOCK-S7a]
+
+canonical_json:
+  encoding: utf-8_no_bom
+  whitespace: none
+  separators: [",", ":"]
+  key_order: ascending_unicode_code_point_unique
+  trailing_newline: false
+  numbers: integers_only            # non-integers are decimal strings
+  decimal_string_regex: '^(0|-?[1-9][0-9]*|-?(0|[1-9][0-9]*)\.[0-9]*[1-9])$'
+  decimal_string_match: full_string_no_trailing_newline
+  forbidden: [null, float, nan, unknown_keys]
+  hash: sha256_lowercase_hex_64
+  paths: absolute_posix_normalized_no_trailing_slash
+  array_order: {runs: by_name, evidence: by_run_name, prerequisites: by_lock_name}
+  matrix_object_fields: [schema_version, protocol_record, protocol_yaml_sha256, stage,
+                         prerequisites, runs]
+  run_object_fields: [name, geometry_id, rendered_inputs, upf_sha256, executables, resources]
+  resources_fields: {mpi_ranks: int, omp_threads: int, scratch_dir: str, wall_time_seconds: int}
+
+s7_units:
+  unit: MHz
+  quantity_Q: fixed_linear_combination_of_nv_frame_D_elements_from_nv15_table
+  element_noise: max(abs(D_A - D_B), printed_precision_floor_mhz)   # pair at same n, zero strain
+  printed_precision_floor_mhz: DATA_SLOT        # Tier H fills from retained PyZFS output format; must be > 0
+  floor_must_be_strictly_positive: true
+  series_table:                                 # slope multiplier k: h = k * dQ/d(eps_series)
+    - {h: h43, series: eps_zz, Q: {D_zz: 1, D_xx: -0.5, D_yy: -0.5}, k: 1}
+    - {h: h41, series: eps_xx, Q: {D_zz: 1, D_xx: -0.5, D_yy: -0.5}, k: 1}
+    - {h: h41, series: eps_yy, Q: {D_zz: 1, D_xx: -0.5, D_yy: -0.5}, k: 1}
+    - {h: h26, series: eps_yz, Q: {D_yz: 1}, k: 2}
+    - {h: h26, series: eps_xz, Q: {D_xz: 1}, k: 2}
+    - {h: h16, series: eps_yz, Q: {D_xy: 1}, k: 2}
+    - {h: h16, series: eps_xz, Q: {D_yy: 1, D_xx: -1}, k: 1}
+    - {h: h25, series: eps_xy, Q: {D_yz: 1}, k: 2}
+    - {h: h15, series: eps_xy, Q: {D_xy: 1}, k: 2}
+  series_table_status: verified_by_tier_r_round_5
+  q_noise: sum_abs_weight_times_element_noise
+  response: abs(Q(+s) - Q(-s))
+  s_values: [0.005, 0.01]
+  responsiveness: {response_at_s: [0.005, 0.01], min_multiple_of_q_noise: 10,
+                   on_failure: {outcome: inconclusive, reason: below_noise, form_ratio: false}}
+  repeatability_pairs: {scheduled_in: S5_zfs, at_n: [2, 3, 4], requirement: same_n_as_series}
+  even_residual: {formula: abs(Q(+s) + Q(-s) - 2 Q(0)), max_fraction_of_response: 0.02,
+                  evaluated_only_if_responsive: true}
+
+lock_rule:
+  statement: >
+    Lock rung R_{k+1} where |T(R_k)-T(R_{k+1})| and |T(R_{k+1})-T(R_{k+2})|
+    are both within tolerance AND every other higher computed rung is within
+    tolerance of T(R_{k+1}), for every listed target. Extend the ladder if no
+    such rung exists; never lock an end rung.
+  finite_size: >
+    Lock n only if |T(n)-T(4)| is within the finite-size tolerance; otherwise
+    use n=4 and report the n=3 to 4 change as its uncertainty, not as converged.
+  joint_check: >
+    One run with all locked values and one run per parameter pushed one rung
+    higher must stay within half the tolerance; otherwise repeat on the new
+    geometry at most twice, then escalate.
+  reproducibility: >
+    Repeat one identical input with a different MPI rank count; differences
+    must be within one fifth of the tolerance or the ladder result is invalid.
+
+tolerances:
+  numerical:            # cutoff, dual, conv_thr, k-grid, relaxation threshold
+    hyperfine_14N_abs_mhz: 0.05
+    efg_14N_vzz_relative: 0.01
+    efg_14N_eta_abs: 0.02
+    geometry_max_displacement_angstrom: 0.002
+    force_max_change_ry_per_bohr: 1.0e-4
+    d_element_relative_of_abs_dzz: 0.01
+  finite_size:          # supercell size
+    hyperfine_14N_abs_mhz: 0.10
+    efg_14N_vzz_relative: 0.02
+    efg_14N_eta_abs: 0.03
+    zfs_d_relative: 0.01
+  state_checks:
+    c3v_bond_length_spread_angstrom_max: 0.005   # unstrained runs only
+
+authorization:
+  matrix_sha256_over: canonical_json.matrix_object_fields
+  launch_requires: [review_json_bound_to_matrix_hash, authorization_json_bound_to_matrix_hash,
+                    explicit_run_names, launch_time_hash_revalidation, interactive_authorize_step]
+  launch_refuses: [hash_mismatch, missing_review, missing_authorization, replayed_run_name,
+                   non_tty_authorize, missing_resource_field]
+  tier_m_may_not: [create_authorization, create_review, self_submit, fill_resource_limits]
+  resources_required_no_defaults: [mpi_ranks, omp_threads, scratch_dir, wall_time_seconds]
+  executable_roles_required_with_path_and_sha256: [pw_x, gipaw_x, projwfc_x, pyzfs_python]   # per run, as needed

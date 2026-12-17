@@ -23,6 +23,7 @@ from spinham_ml.dft_backends import (
     StructureData,
     VASPBackend,
     ZFSRegimeDecision,
+    build_gipaw_run_status,
     classify_zfs_request,
     load_backend_profiles,
     resolve_executable,
@@ -89,10 +90,15 @@ def _qe_backend(
                 functional="mock-functional",
                 sha256=checksum,
                 gipaw_compatible=gipaw_compatible,
+                mass_number=13,
+                hfi_nuclear_g_factor=1.4048236,
+                quadrupole_moment_mb=0.0,
+                status="interchange_evidenced",
             )
         },
         tool_probe=tool_probe or (lambda command: True),
         pseudopotential_probe=pseudopotential_probe or (lambda path: True),
+        pseudopotential_hash=lambda path: checksum,
         mpi_command=mpi_command,
         scheduler=scheduler,
         scheduler_probe=scheduler_probe,
@@ -194,6 +200,56 @@ def test_backend_profile_loader_is_empty_and_strict(tmp_path: Path) -> None:
     duplicate.write_text("schema_version: 1\nprofiles: {}\nprofiles: {}\n")
     with pytest.raises(DFTConfigError, match="duplicate"):
         load_backend_profiles(duplicate)
+
+    qe_policy = tmp_path / "qe-policy.yaml"
+    qe_policy.write_text(
+        valid.read_text()
+        .replace(
+            "        source: reviewed source\n",
+            "        source: reviewed source\n"
+            "        atomic_number: 6\n"
+            "        atomic_mass_amu: 13.003355\n"
+            "        mass_number: 13\n"
+            "        hfi_nuclear_g_factor: 1.4048236\n"
+            "        quadrupole_moment_mb: 0.0\n"
+            "        family: pslibrary\n"
+            "        functional: PBE\n"
+            "        gipaw_compatible: true\n"
+            "        origin: standard\n"
+            "        status: interchange_evidenced\n",
+        )
+    )
+    entry = load_backend_profiles(qe_policy)["qe-reviewed"].pseudopotentials["C"]
+    assert entry["mass_number"] == 13
+    assert entry["origin"] == "standard"
+    profile = load_backend_profiles(qe_policy)["qe-reviewed"]
+    profile_backend = QEBackend(
+        settings=QEStaticSettings(
+            pseudo_dir="/mock/pseudos",
+            ecutwfc_rydberg=60.0,
+            ecutrho_rydberg=240.0,
+            k_grid=(1, 1, 1),
+        ),
+        profile=profile,
+        tool_probe=lambda command: True,
+        pseudopotential_probe=lambda path: True,
+        pseudopotential_hash=lambda path: "a" * 64,
+    )
+    assert profile_backend._pseudopotentials[6].source == "reviewed source"
+    assert profile_backend._pseudopotentials[6].mass_number == 13
+
+    mixed = tmp_path / "mixed.yaml"
+    mixed.write_text(
+        qe_policy.read_text()
+        .replace(
+            "        origin: standard\n",
+            "        origin: user_supplied\n"
+            "        intake:\n"
+            "          id: intake-1\n"
+            "          source: local\n",
+        )
+    )
+    assert load_backend_profiles(mixed)["qe-reviewed"].pseudopotentials
 
 
 @pytest.mark.unit
@@ -619,3 +675,73 @@ def test_qe_fails_closed_for_missing_tools_pseudos_scheduler_and_parser(
     with pytest.raises(DFTParseError, match="QE parsing is blocked"):
         backend.parse_outputs(tmp_path, Fidelity.HIGH, structure)
     assert Source.QE.value == "qe"
+
+
+@pytest.mark.unit
+def test_qe_rejects_pin_drift_unbound_isotope_and_blocked_species(
+    tmp_path: Path,
+) -> None:
+    structure = _periodic_structure()
+    backend = _qe_backend()
+    with pytest.raises(DFTConfigError, match="SHA-256"):
+        QEBackend(
+            settings=backend._settings,
+            pseudopotentials=backend._pseudopotentials,
+            tool_probe=lambda command: True,
+            pseudopotential_probe=lambda path: True,
+            pseudopotential_hash=lambda path: "f" * 64,
+        ).prepare_calculation(
+            structure, 0, 3, Fidelity.HIGH, ("efg",), tmp_path / "drift"
+        )
+
+    original = next(iter(backend._pseudopotentials.values()))
+    unbound = QEPseudopotential(
+        atomic_number=original.atomic_number,
+        atomic_mass_amu=original.atomic_mass_amu,
+        filename=original.filename,
+        family=original.family,
+        functional=original.functional,
+        sha256=original.sha256,
+        gipaw_compatible=True,
+    )
+    with pytest.raises(DFTConfigError, match="isotope"):
+        QEBackend(
+            settings=backend._settings,
+            pseudopotentials={6: unbound},
+            tool_probe=lambda command: True,
+            pseudopotential_probe=lambda path: True,
+            pseudopotential_hash=lambda path: original.sha256,
+        ).prepare_calculation(
+            structure, 0, 3, Fidelity.HIGH, ("hyperfine",), tmp_path / "isotope"
+        )
+
+    blocked = QEPseudopotential(**{**original.__dict__, "status": "interchange_failed"})
+    with pytest.raises(DFTConfigError, match="not interchange-evidenced"):
+        QEBackend(
+            settings=backend._settings,
+            pseudopotentials={6: blocked},
+            tool_probe=lambda command: True,
+            pseudopotential_probe=lambda path: True,
+            pseudopotential_hash=lambda path: original.sha256,
+        ).prepare_calculation(
+            structure, 0, 3, Fidelity.HIGH, ("efg",), tmp_path / "blocked"
+        )
+
+
+@pytest.mark.unit
+def test_gipaw_run_record_detects_nonfinite_block_and_warnings() -> None:
+    fixture = (
+        Path(__file__).parent / "fixtures" / "gipaw_h_nonfinite.log.txt"
+    )
+    status = build_gipaw_run_status(
+        {
+            "hyperfine": fixture,
+        }
+    )
+
+    assert status["status"] == "failed"
+    assert status["nonfinite_blocks"]
+    assert any(
+        "hyperfine_fermi_contact" in block for block in status["nonfinite_blocks"]
+    )
+    assert status["warnings"]

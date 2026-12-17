@@ -77,17 +77,19 @@ not the current task queue.
 
 ## Current blockers and authority
 
-- **Tier R:** independently review UP-03/UP-04 behavior and the 154-file
-  generated root set, keeping the nested-source candidates separate. The
-  retained GP-02 evidence review is already recorded; do not repeat or broaden
-  its acceptance.
-- **Project owner / Tier H:** decide the needed element/source/variant scope,
-  provide QE-04 values for any scientifically meaningful pilot, and define
+- **Tier R:** UP-03/UP-04 and the 154-file root-set review is complete. A
+  low-severity checksum-manifest verification gap is recorded below; the
+  current manifest matched. This is not scientific approval, and the aggregate
+  external collection remains partial.
+- **Project owner / Tier H:** decide the needed element/source/variant scope
+  (QE-01 now ruled for eight pilot species; owner confirmation of scope and
+  license stance remains), provide QE-04 values for any scientifically
+  meaningful pilot, and define
   GP-07 reference tensors and acceptance criteria. Confirm or explicitly
   disposition the smoke-only QE-04 process deviation without treating its
   values as scientific results.
 - **Project owner / Tier H:** resolve the remaining protocol data slots
-  (including backend builds, QE-01 species files, TR-06 regime matrix,
+  (including backend builds, TR-06 regime matrix,
   TM-11 strain protocol, and UN-03 unit/sign evidence) before production
   claims.
 - **Tier H / project owner:** approve calibration/OOD semantics and the
@@ -95,6 +97,79 @@ not the current task queue.
 - **Project owner:** separately authorize real corpus acquisition and any
   live calculations after the required pilot, provenance, cost, and rights
   reviews.
+
+## 2026-12-10 QE-01 species policy decision and species smokes
+
+- **Task:** Tier H ruling on QE-01 (UPF family, variant, failure disposition,
+  per-species pins), then owner-authorized species interchange smokes and
+  expansion hooks.
+- **Agent tier:** Tier H (decision) plus the tooling needed to execute it.
+- **Agent model:** Exact model ID was not exposed by the runtime.
+- **Owner decisions recorded:** Limited eight-species pilot approved (C, N, B,
+  O, Mg, Si, P, H); no expansion now, but hooks requested; smoke runs for B, O,
+  Mg, Si, P, H authorized. Redistribution/license stance not yet stated.
+- **Completed:** Re-verified the root set (88 pass / 66 fail, hashes). Wrote
+  [QE-01-SPECIES-POLICY-v0.2](docs/qe01_species_policy_tier_h_decision.md).
+  Added `configs/qe_species_pins.yaml`, `configs/qe_smoke_cases/` and
+  `scripts/qe_species_smoke.py` (`verify-pins`, `propose-pin`, `smoke`), with
+  tests. Ran five serial smoke cases with the pinned `pw.x`/`gipaw.x` and
+  retained them in `evidence/gp02b-species-smoke/` (not committed; 47 MB with
+  wavefunctions). **B, P, Si, Mg, O pass; H fails**: `gipaw.x` Fermi contact is
+  NaN for H because no UPF mesh point lies inside the Thomson radius (0/0 in
+  `hyperfine.f90`). H is `interchange_failed` and blocked for GIPAW cells.
+- **Files changed:** `docs/qe01_species_policy_tier_h_decision.md` (new),
+  `configs/qe_species_pins.yaml` (new), `configs/qe_smoke_cases/*.yaml` (new),
+  `scripts/qe_species_smoke.py` (new), `tests/test_qe_species_smoke.py` (new),
+  `evidence/gp02b-species-smoke/` (new), `docs/backend_protocol_decision.md`,
+  `docs/next_steps.md`, `HANDOFFS.md`.
+- **Public API/implementation:** New standalone script only; no change to the
+  package, backends, or `configs/dft_backends.yaml`.
+- **Scientific assumptions:** Smoke cutoffs are UPF header minima rounded up,
+  cells are unrelaxed, one Gamma point (explicit automatic grid, no `K_POINTS
+  gamma`, no `spline_ps`), cells fully enriched in NMR-active isotopes
+  (isotope masses entered from standard values; they do not affect static
+  output). Nothing validates tensor accuracy, convergence, GP-07 or QE-04.
+- **Tests run:** `python -m pytest -q`: 306 passed, 3 warnings; `ruff check .`
+  passed; `git diff --check` passed. DFT was run only for the authorized smokes;
+  each case's `SHA256SUMS` verifies.
+- **Known risks:** H (and by inference Z <= 4 species) can give NaN contacts
+  with this mesh; a scratch `use_rt_avg = .false.` run was finite but is not
+  adopted or retained. 3C-SiC and N-on-O MgO were used, not the 4H polytype or
+  hBN.
+- **Blocked by / owner action:** Tier H/owner ruling on the H blocker
+  (QE01-10); license stance; any new species via the QE01-11 workflow; Tier R
+  review of the pins, harness and `gp02b` evidence.
+- **Recommended next task:** Tier M: wire QE01-3/7/9 into the backend profile
+  schema, `SHA256SUMS` content check, and non-finite-block detection in the
+  production run record. Tier R reviews the evidence.
+
+## 2026-12-10 independent UPF gate review
+
+- **Task:** Independently review UP-03/UP-04 implementation and the generated
+  root PSlibrary set, keeping nested-source candidates distinct.
+- **Agent tier:** Tier R; no scientific approval.
+- **Agent model:** Exact model ID was not exposed by the runtime.
+- **Completed:** The structural UP-03 checks and invalid-candidate filtering
+  are implemented and covered by tests. The 154 root UPFs divide into 88
+  structurally passing and 66 failing; the manifest has 154 matching entries.
+  UP-04 surfaces the two Au generation failures as partial. Mg `spn` passes
+  while `spnl` fails. The external directory's 271 nested UPFs are not part of
+  the root-set verdict.
+- **Finding:** Low severity: `check_pseudopotentials` checks that
+  `SHA256SUMS` exists, but does not validate its entries against file bytes.
+  The current manifest was independently verified; resolver selection hashes
+  candidate files live. No separate root-only manifest/report was available.
+- **Files changed:** `HANDOFFS.md`, `docs/next_steps.md`.
+- **Public API and implementation:** None changed.
+- **Verification:** Read-only review of the implementation, tests, current
+  external checksum manifest, and build report. No tests or DFT were run;
+  documentation diff checked with `git diff --check`.
+- **Remaining owner action:** Select the intended pilot species/source/variant
+  scope and pin the chosen files and hashes. Do not treat structural passage
+  as scientific approval or the nested aggregate as an approved set.
+- **Recommended next task:** Continue with the gated project owner/Tier H
+  decisions in `docs/next_steps.md`; retain manifest-content verification as a
+  low-severity implementation follow-up.
 
 The binding protocol record is
 [docs/backend_protocol_decision.md](docs/backend_protocol_decision.md).
@@ -147,3 +222,407 @@ and [HANDOFFS_OLD.md](HANDOFFS_OLD.md). Follow
 - **Escalation questions for Tier H:** Which species and source/variant
   families are required; what QE-04 protocol and independent references define
   the next scientific pilot; what GP-07 acceptance criteria apply?
+
+## 2026-12-16 user-supplied UPF intake (QE01-12)
+
+- **Task:** Owner request: a way to provide new UPFs separately from the standard
+  generate/download path (a folder or a GitHub link).
+- **Agent tier:** Tier H (ruling QE01-12) plus Tier M tooling; an independent
+  code-review subagent acted as Tier R. No scientific approval.
+- **Agent model:** Exact model ID was not exposed by the runtime.
+- **Completed:** Wrote QE01-12 in
+  [QE-01-SPECIES-POLICY-v0.3](docs/qe01_species_policy_tier_h_decision.md).
+  Added `scripts/upf_intake.py` (`stage`, `verify`): local path or https GitHub
+  link (repo, `/tree/`, `/blob/`, raw; `--ref`, `--subdir`) -> shallow git fetch
+  with commit recorded -> quarantined, content-addressed copy outside
+  `$ESPRESSO_PSEUDO` -> hash, UP-03, element/Z identity check -> `INTAKE.json`,
+  `SHA256SUMS`, and `proposed_pins.yaml` (`proposal: true`). `qe_species_smoke`
+  now rejects proposal tables (smoke refuses `--allow-proposal`), validates
+  `origin`, and forbids mixed origins in one table.
+- **Checker fix:** `_inspect_upf` only accepted `"true"`; legacy Fortran
+  `"T"` header flags (for example the owner's 2014 `atomic` v5.1
+  `C.pbe-n-kjpaw_psl.1.0.0.UPF`, SHA-256 `9900d1ef...3d7`, which differs from the
+  pinned C) falsely failed with "PP_GIPAW_ORBITALS is missing". Now accepted;
+  that file passes UP-03 structurally only.
+- **Tier R findings fixed:** filename/content element mismatch passed UP-03;
+  staging inside a local source broke re-staging; a `;`-suffixed URL slipped
+  through (params/query/fragment now rejected).
+- **Files changed:** `scripts/upf_intake.py` (new), `tests/test_upf_intake.py`
+  (new), `scripts/qe_species_smoke.py`, `scripts/bootstrap_dependencies.py`,
+  `configs/qe_species_pins.yaml` (comment), `docs/qe01_species_policy_tier_h_decision.md`,
+  `docs/backend_protocol_decision.md`, `docs/next_steps.md`, `HANDOFFS.md`.
+- **Tests run:** `python -m pytest -q`: 329 passed; `ruff check .` passed. The
+  GitHub fetch path was tested against a local git repo only; no network, no DFT.
+- **Known risks:** A real github.com fetch is untested here. UP-03 still requires
+  PAW/PBE/UPF 2.0.1, so norm-conserving or non-PBE user files are rejected until
+  a Tier H record widens the gate. License stance is unreviewed.
+- **Blocked by / owner action:** Choose files and license stance for any
+  user-supplied set, request the amendment, authorize a smoke run.
+- **Recommended next task:** Tier R re-reviews QE01-12 and the intake; Tier M
+  then wires pin `origin`/`intake` into the backend profile schema (QE01-3/7/9).
+
+## 2026-12-16 QE pin, checksum, and retained-run enforcement
+
+- **Task:** Complete the latest Tier M recommendation: wire QE01-3/7/9 into
+  the backend profile schema, verify `SHA256SUMS` content, and detect
+  non-finite GIPAW blocks in reusable run-record logic.
+- **Agent tier:** Tier M implementation; no scientific approval and no DFT.
+- **Completed:** `BackendProfile` pseudopotential entries now accept strict
+  isotope and pin metadata, including `origin` and required intake provenance
+  for `user_supplied` files, while rejecting mixed origins. `QEBackend` can
+  build QE species bindings from a validated profile, verifies the live UPF
+  SHA-256 at preparation time, requires isotope mass/g-factor/Q binding for
+  GIPAW, rejects default hyperfine g-factor `1.0`, and requires
+  `interchange_evidenced` status. The dependency doctor now verifies manifest
+  bytes and reports malformed, missing, escaping, duplicate, and mismatched
+  entries. A reusable GIPAW run-record inspector retains warnings and locates
+  non-finite occurrences by target block; the smoke harness records this
+  status in its manifest.
+- **Files changed:** `spinham_ml/dft_backends/resolver.py`,
+  `spinham_ml/dft_backends/qe.py`,
+  `spinham_ml/dft_backends/run_records.py`,
+  `spinham_ml/dft_backends/__init__.py`, `scripts/bootstrap_dependencies.py`,
+  `scripts/qe_species_smoke.py`, focused tests, and directly related protocol
+  documents.
+- **Public API/implementation:** `QEPseudopotential` gains optional
+  source/isotope/origin/intake/evidence fields; a validated `BackendProfile`
+  can now supply `QEBackend` pseudopotentials. `inspect_gipaw_log` and
+  `build_gipaw_run_status` are public package helpers. Exact pin checks are
+  injectable in offline tests and default to live file hashing.
+- **Scientific assumptions:** None added. `configs/dft_backends.yaml` remains
+  empty, all QE target capabilities remain `prepared_unsupported`, and no
+  profile, cutoffs, tensor acceptance, or production claim was approved.
+- **Verification:** Pylance syntax checks passed for the changed backend core;
+  `python -m pytest -q` passed 332 tests with 3 warnings; `ruff check .`,
+  `python -m compileall -q spinham_ml tests scripts`, and `git diff --check`
+  passed. The 332 count includes a committed excerpt of the retained real H
+  GIPAW log; no DFT or network access was used.
+- **Known risks:** GIPAW log inspection classifies block names from retained
+  text headings; it is deliberately fail-closed but is not a scientific parser.
+  Real production-output schema acceptance still needs Tier R-reviewed corpus
+  evidence. The current profile schema does not decide canonical isotope
+  identity or how multiple isotopes of one element map to QE species types.
+- **Blocked by / owner action (expanded):**
+  1. **H blocker (QE01-10):** owner/Tier H must choose one remediation:
+     regenerate H with a finer inner mesh and review the recipe, approve a
+     reviewed `gipaw.x` change, or approve `use_rt_avg = .false.` as a changed
+     contact definition. Any changed UPF/build requires a fresh retained
+     `diamond_h`-type run and exact hash.
+  2. **QE-04 pilot protocol:** owner must name the first pilot host/defect,
+     charge, spin state, relaxed geometry, and supply target-specific cutoffs,
+     k-mesh, smearing, SCF/convergence, magnetization, charged-cell, and any
+     hybrid/Fock settings. No smoke value is eligible by default.
+  3. **GP-07 tensor acceptance:** owner/Tier H must provide an independent
+     all-electron/reference tensor source and acceptance tolerances, frame/atom
+     mapping rules, and reconstruction-quality rationale.
+  4. **ED-02 approved profile:** owner/ops must supply the approved exact QE,
+     GIPAW, PyZFS, MPI/module/build identities, paths, and version evidence
+     required before `configs/dft_backends.yaml` may be populated.
+  5. **User-supplied UPF policy:** owner must state redistribution/license
+     stance, select exactly one intake file per element, request a Tier H
+     amendment, and authorize a smoke for each changed hash.
+  6. **Cross-cutting decisions:** owner/Tier H must close TR-06 regime
+     matrix, TM-11 strain protocol, UN-03 units/sign/component evidence,
+     calibration/OOD semantics, structure equivalence, isotope identity, atom
+     mapping, and tensor-frame policy before corresponding production claims.
+  7. **Tier R:** independently review the pin/profile schema, checksum
+     enforcement, run-record inspector, intake, smoke evidence, and the exact
+     hashes/log fixtures. Tier M code completion is not scientific acceptance.
+  8. **Live execution:** owner separately authorizes any future corpus
+     acquisition, scheduler submission, DFT calculation, or production data
+     use after pilot, provenance, cost, and rights review.
+- **Recommended next task:** Tier R independently reviews this Tier M package
+  and the GP-02/`gp02b` retained evidence. In parallel, obtain owner/Tier H
+  answers to the blocker questions listed above; the next Tier M implementation
+  depends on those answers and should not invent protocol values.
+
+### Owner responses recorded 2026-12-16
+
+- **H:** Keep H excluded from GIPAW targets now. A reviewed finer-mesh or
+  reconstruction-update UPF may enter only as a future UP-02/UP-03/validation
+  candidate; rejection or absence of that amendment leaves H fail-closed.
+- **Requested pilot:** Diamond NV- with one substitutional 14N, one adjacent
+  vacancy, charge `-1`, triplet `S=1`, targets 14N hyperfine, EFG, `D_SS`
+  ZFS, and spin-strain. A periodic relaxed geometry must be obtained/generated
+  and assigned an immutable file/ID before calculation. The owner has selected
+  QE `pw.x` as the intended relaxation engine. No initial defect geometry,
+  supercell definition, relaxation settings, or approved ED-02 build is yet
+  supplied.
+- **QE-04:** The owner described every required field but left all numerical
+  values as explicit placeholders: cutoffs, non-gamma k-mesh, smearing,
+  convergence, occupations/magnetization, charged-cell handling, and
+  hybrid/Fock settings. The prior `44/326 Ry`, `1x1x1 Gamma` smoke values are
+  explicitly unapproved and must not be reused as production defaults.
+- **GP-07:** Candidate reference approaches and mapping conventions were
+  supplied, but exact independent tensor values and numeric tolerances are not
+  yet pinned. The stated HSE06 level is not currently eligible under QE01-2,
+  which approves PBE only; owner/Tier H must either select PBE or add a
+  versioned hybrid-UPF/protocol amendment.
+- **Scope/profile/intake:** No additional species beyond the existing eight
+  are requested. ED-02 software identities and user-supplied-UPF
+  license/selection are `not ready yet`.
+- **Cross-cutting decisions:** TR-06, TM-11, UN-03, calibration/OOD,
+  structure/isotope identity, atom mapping, and tensor-frame policy remain
+  undecided. Spin-strain therefore remains blocked even though it is a target
+  desired for the pilot.
+- **Execution authorization:** The owner expressed intent to allow live DFT
+  on the local workstation. That is not yet a run authorization under the
+  protocol because no approved geometry, exact QE-04 values, ED-02 profile,
+  GP-07 references, Tier R review, spin-strain protocol, or exact command/cost
+  scope exists. No live executable or scheduler may be run from this answer
+  alone.
+- **Blocking decision to ask next:** Does the owner want the first executable
+  pilot to use PBE (within QE01-2) or to request a Tier H amendment for HSE06?
+  After that, supply the concrete QE-04 values and an approved ED-02 build
+  identity. Tier M must remain offline until all exact inputs are present.
+
+### Owner follow-up: functional choice
+
+- **Decision:** Use PBE for the first NV- pilot, retaining QE01-2 rather than
+  opening an HSE06 amendment. The owner does not yet know the QE-04 numeric
+  values and does not have a value record ready.
+- **Guidance for closing QE-04:** define a small deterministic convergence
+  protocol using the exact relaxed NV- structure and pinned C/N files:
+  (1) record hardware/software/profile identity; (2) test plane-wave cutoffs as
+  a series, with `ecutrho` tied to each trial explicitly rather than by an
+  assumed universal ratio; (3) test increasing supercell k-meshes while keeping
+  all other fields fixed; (4) compare the requested 14N hyperfine/EFG and
+  eventually ZFS tensors, not total energy alone; (5) test SCF and
+  force/energy criteria by tightening them until the tensors no longer change
+  beyond owner/Tier H tolerances; (6) record a separate charged-cell
+  supercell/finite-size study for charge -1; and (7) select spin occupations,
+  smearing or fixed-magnetization behavior from triplet-state stability
+  evidence. The final locked values, tensor-change tolerances, supercell, and
+  trial sequence require a versioned Tier H decision; Tier M may automate the
+  approved matrix but must not choose it.
+- **Next gate:** A Tier H/owner scientific work package must now fill QE-04 and
+  GP-07. Once those values and the ED-02 profile exist, Tier R reviews the
+  exact proposed plan before live execution.
+
+### Owner follow-up: QE geometry relaxation
+
+- **Decision:** Use QE `pw.x` to obtain the relaxed NV- geometry when the
+  prerequisite profile and relaxation protocol are available.
+- **Boundary:** Structure relaxation is a live DFT calculation, not merely
+  offline geometry preparation. It requires an approved QE executable/build,
+  explicit starting supercell and defect construction, pseudopotential pins,
+  PBE calculation settings, charge/spin handling, constraints, convergence
+  criteria, and authorization for the exact run.
+- **Required owner inputs:** pristine diamond lattice source and defect
+  placement/centering convention; supercell dimensions; starting lattice
+  parameter; fixed-atom or symmetry constraints; relaxation algorithm and
+  force/energy convergence thresholds; whether the cell vectors relax or the
+  volume is fixed; k-mesh, cutoffs, smearing/occupations, magnetization,
+  charged-cell treatment; and maximum wall time/resource allowance.
+- **Next task recommendation:** Add an offline QE `relax` request contract and
+  convergence/termination-record fields only after the owner supplies the
+  inputs above. Keep execution blocked. A later, separately authorized Tier M
+  run may use that exact reviewed request and retain inputs, logs, final
+  forces/stress, geometry hashes, and software identity.
+
+### Owner relaxation responses
+
+- **Starting construction:** Use a relatively simple periodic diamond
+  supercell. Replace one carbon with nitrogen, remove an adjacent carbon to
+  create the vacancy, and define the vacancy-to-nitrogen bond as the intended
+  quantization axis. Exact atom indices and immutable starting supercell are
+  still required; no canonical `NV-` instance exists yet.
+- **Tier H guidance required:** relaxation scope (`ions` versus
+  ions-plus-cell/volume), ion/cell algorithm and stop criteria, PBE electronic
+  settings, maximum ionic steps, and restart policy are unknown. Tier H must
+  specify them rather than Tier M defaulting them.
+- **Charged-cell policy:** `-1` total charge is requested, but excess-electron
+  setup, neutralizing-background treatment, finite-size correction method, and
+  dielectric/reference alignment remain open. The triplet magnetization policy
+  remains coupled to QE-04 and must not be inferred.
+- **Pseudopotentials:** The currently pinned standard-family C and N files are
+  acceptable for the baseline, with future alternate hashes testable only
+  through a versioned `propose-pin`/Tier H amendment and an exact retained
+  comparison; filenames or hashes must not be silently substituted.
+- **Execution mode:** Local direct execution is intended. No scheduler is
+  currently required, but the exact `pw.x` path/profile, MPI/OpenMP layout,
+  scratch location, and wall-time/resource limit are still absent.
+- **Authorization:** Offline preparation only. After a request plan is reviewed,
+  provide a simple way to render/launch multiple explicitly named runs so the
+  owner can execute an approved convergence matrix locally. The tooling must
+  never self-submit or present a generated matrix as scientifically approved.
+- **Recommended next task sequence:** Tier H supplies the exact relaxation and
+  convergence protocol; Tier R reviews it; Tier M then adds a fail-closed
+  offline `pw.x` relaxation-matrix generator with per-run manifests, dry-run
+  commands, and retained-output summary/check helpers. Live DFT remains outside
+  that implementation task until separately authorized.
+
+## 2026-12-16 NV- pilot protocol (QE-04-NV-PILOT-PROTOCOL-v0.1)
+
+- **Task:** Tier H specification of the relaxation, convergence, and
+  spin-strain reproduction protocol requested in the owner responses above;
+  independent Tier R review; Tier M work package.
+- **Agent tier:** Tier H (protocol); one independent subagent acted as Tier R
+  (round 1). No scientific approval, no DFT, no code change.
+- **Agent model:** Exact model ID was not exposed by the runtime.
+- **Reproduction target (owner-supplied):** Udvarhelyi et al., PRB 98, 075201
+  (2018): six spin-strain couplings `h41,h43,h25,h26,h15,h16` from the full ZFS
+  matrix (`H = S^T D S`), 512-atom cubic cell, PBE/PAW, Gamma, no spin-orbit.
+  Its `D`, `A`, and quadrupole numbers are literature inputs (plausibility
+  only). Retained as `docs/references/nv_udvarhelyi2018_extracted_parameters.md`
+  (an extraction; Tier H spot-checked frame, Eq. 3, Table I, Appendices B/C).
+- **Completed:** [docs/qe04_nv_pilot_tier_h_protocol.md](docs/qe04_nv_pilot_tier_h_protocol.md)
+  (rulings NV-01..NV-17, stages S0..S7b, lock rule, GP-07 ladder, Tier M work
+  package) and its data form `configs/qe_nv_pilot_protocol.yaml`
+  (`status: tier_h_proposed`; unfilled slots are `DATA_SLOT`). Tier R round 1:
+  accept with required changes; all 12 blocking findings applied.
+- **Files changed:** `docs/qe04_nv_pilot_tier_h_protocol.md` (new),
+  `configs/qe_nv_pilot_protocol.yaml` (new),
+  `docs/references/nv_udvarhelyi2018_extracted_parameters.md` (new, copy),
+  `HANDOFFS.md`, `docs/next_steps.md`.
+- **Public API:** none. The YAML is not consumed by any code yet.
+- **Scientific assumptions:** Ladders and tolerances are Tier H proposals, not
+  results. The protocol mirrors the paper (NV-frame strain series, `1 + eps`,
+  ions-only relaxation) but its NV-to-cubic strain rotation is my reading of
+  the paper and needs Tier R confirmation. Quadrupole `P = 3Cq/4` for `I=1`
+  (the repo's `quadrupole_scalar_mhz` is `Cq`).
+- **Known risks / open conflicts:** GP-07 R-B needs an H-terminated cluster but
+  QE01-10 excludes H; blocked pending an owner/Tier H choice. No independent
+  absolute `D_SS` reference is chosen (TM-09). PyZFS's QE 7.6 interface is
+  unverified. S7b is ~25 relaxations per cell size at `n = 4`.
+- **Owner actions:** confirm/tighten NV-01..NV-17; ED-02 identities; resources
+  per run; ORCA build/basis; H-termination decision; independent `D_SS`
+  reference; strain and `n = 4` cost approval; per-stage authorization.
+- **Required next steps:** (1) second Tier R review of the revised protocol;
+  (2) Tier H sets `status` and the `DATA_SLOT` values or leaves stages refusing;
+  (3) Tier M implements the offline work package in the protocol document
+  (loader, geometry builder, matrix/inputs, manifests, CLI with the NV-14
+  refusals, summarizers, spin-strain conversion tooling with analytic fixtures).
+  Tier M must not run DFT, create `AUTHORIZATION.json`/`REVIEW.json`, or fill
+  any ladder, tolerance, or `DATA_SLOT`.
+
+### 2026-12-16 second Tier R review
+
+- **Agent tier:** Tier R; read-only scientific/protocol review. No DFT,
+  network, parser execution, or code implementation.
+- **Verdict:** **Accept with required changes**. Do not set
+  `tier_h_accepted_offline_render` and do not begin Tier M rendering.
+- **Blocking findings:** S0 still lacks exact non-ladder QE inputs (dynamics,
+  `nstep`, energy threshold, occupations, mixing/maxstep/restart policy);
+  NV-09's `projwfc.x`/`a1`/`e` procedure and restart-versus-starting-magnetization
+  logic are not deterministic; the `n = 3` strain fallback checks only
+  `h43/h26/h16` and cannot justify `h41/h25/h15`; and state continuity is not
+  explicitly checked at all S4/S5 supercells or selected strain endpoints.
+- **Major findings:** `S4_n2_n3_locks` is not a defined stage/artifact and the
+  canonical JSON/matrix-hash schema is under-specified; component-wise S7
+  repeatability and noise/response units, including a near-zero denominator
+  rule, are under-specified.
+- **Confirmed:** defect/NV frame, Eq. (3) factors, trace removal for
+  `h41/h43`, tensor-shear convention, and the separate `Cq` versus
+  `P = 3Cq/4` quadrupole conventions are internally correct.
+- **Required next action:** Tier H corrects
+  [QE-04-NV-PILOT-PROTOCOL-v0.1](docs/qe04_nv_pilot_tier_h_protocol.md) and
+  `configs/qe_nv_pilot_protocol.yaml`, then obtain a short third Tier R
+  adjudication of only the six findings above. Tier M remains blocked.
+
+## 2026-12-16 NV- protocol revision 3 (QE-04-NV-PILOT-PROTOCOL-v0.2)
+
+- **Task:** Tier H correction of the six findings of Tier R review 2, then a
+  narrow Tier R adjudication (independent read-only subagent, round 3).
+- **Agent tier:** Tier H (protocol); subagent acted as Tier R. Documentation and
+  YAML only: no code, no DFT, no network, no lock/review/authorization created.
+- **Completed:** Revised [the protocol](docs/qe04_nv_pilot_tier_h_protocol.md)
+  and `configs/qe_nv_pilot_protocol.yaml` (record now `v0.2`, status still
+  `tier_h_proposed`). Added sections: S0 input specification, State-identification
+  procedure (NV-09), S7 response/noise/linearity units, Canonical serialization
+  and lock-record schemas, and a "Tier H disposition of review 2" table. The
+  `n = 3` strain fallback was removed (S7b needs all six series at `n = 4`).
+- **Round 3 verdict:** accept with required changes (item 3 resolved; items 1, 2,
+  4, 5, 6 partial; one new S7a/S7b dependency conflict). Fixes were then applied
+  in the same session **but were not re-reviewed**:
+  S0 technical keys/`restart_mode`/species mass and a "no other rendered key" rule;
+  k-resolved state criteria (Gamma-only degeneracy/gap/weights, occupations at all
+  k, resonant levels fail closed); threshold bootstrap (S1 state check renders
+  `observation_only` without the Löwdin threshold; Tier H writes it into
+  `LOCK-S1`); orbital-character fingerprint for strained points (per-atom Löwdin
+  vector over the 7-atom defect shell, e pairs summed, max component change
+  0.05); typed `geometry_ids`/`evidence`/`state_check_outcomes`; `LOCK-S3` now
+  requires `LOCK-S2`; responsiveness gated at both `s = 0.005` and `0.01`; D
+  repeatability pairs scheduled in S5 at `n = 2, 3, 4`; S7a no longer runs `n = 4`,
+  the `n = 3` vs `n = 4` diagnostic is a post-S7b report that only adds uncertainty.
+- **Tests run:** before the last edits `python -m pytest -q` 332 passed,
+  `ruff check .` passed; YAML parses; `git diff --check` clean. Not re-run after
+  the final edits (YAML parse and `git diff --check` were).
+- **New Tier H proposals (unreviewed numbers):** `0.05/0.3 eV` level gaps,
+  `0.99/0.01` occupations, 1 kbar final-SCF pressure, `etot_conv_thr 1e-8`,
+  mixing `plain/0.7`, fingerprint `0.05`, `a0` rounding `0.0001 Å`.
+- **Known risks:** The proxy state check is unproven on real data (all criteria
+  are thresholds guessed before any NV run; a valence-resonant `a1` would fail
+  closed). `D` noise floor `f`, Löwdin threshold, `D_SS` reference, and the R-B
+  H-termination conflict remain `DATA_SLOT`/blocked.
+- **User disconnected mid-task. What remains, in order:**
+  1. **Re-read the doc/YAML for consistency** after the last batch of edits
+     (stage table vs sections vs YAML; the S2/S3 ordering and `LOCK-*` graph;
+     S7a/S7b wording). Run `python -m pytest -q`, `ruff check .`,
+     `git diff --check`.
+  2. **Round 4 Tier R** (fresh independent reviewer, narrow): confirm the
+     round-3 required changes are resolved and no doc/YAML conflict remains.
+  3. If accepted: Tier H sets `status: tier_h_accepted_offline_render` only after
+     owner confirmation of NV-01..NV-17 (owner has not yet confirmed), then Tier M
+     may implement the offline work package (Tier M item list in the protocol).
+     Tier M must not run DFT, write locks/reviews/authorizations, or fill
+     `DATA_SLOT`s.
+  4. `docs/next_steps.md` was updated to point here (done).
+  5. Owner items still open: ED-02 identities, resources, `n = 4`/S7 cost
+     approval, R-B termination decision, independent `D_SS` reference, TM-11
+     confirmation, per-stage authorization.
+- **Required next-agent tier:** Tier R (round 4, different reviewer); then Tier H
+  for status; then Tier M.
+
+## 2026-12-17 NV- protocol revision 4 (QE-04-NV-PILOT-PROTOCOL-v0.2)
+
+- **Task:** Continue the remaining items of the previous entry: consistency
+  re-read, Tier R re-review, then Tier H dispositions.
+- **Agent tier:** Tier H (this agent; documentation and YAML only). Tier R was
+  three independent read-only subagents on user-named model families (round 4
+  and round 6: GPT-class; round 5: Gemini-class). No Tier M work was started:
+  the Tier M gate (`status: tier_h_accepted_offline_render` plus owner
+  confirmation of NV-01..NV-17) is not met.
+- **Agent model:** Exact model ID was not exposed by the runtime.
+- **Completed:** Consistency pass found and fixed: stale review text; S5 needing
+  the `n = 4` geometry while requiring only `LOCK-S4-n2n3` (now sub-matrices
+  `S5.n2n3`/`S5.n4`, `LOCK-S5` needs `LOCK-S4`); defect-stage `pw.x` inputs that
+  existed only in the YAML (new "Defect-stage input specification" with
+  `ibrav/nat/ntyp`, deliberately omitted `nbnd`/`nosym`, `projwfc.x` and
+  `gipaw.x` inputs). Round 4 (8 findings) and round 5 (3 findings) were
+  dispositioned: S1 `unverified` exception with offline re-evaluation before
+  `LOCK-S1`; "Sequential matrices and step records" (relax-then-use rule, run
+  and tag naming, evidence-only reports, `S2D` chain); typed closed schemas and
+  `geometries` with `run_name`; canonical geometry object, site enumeration and
+  seeded perturbation; S2 fixed baseline; S6 data slots; full S7 `Q`/`k` series
+  table including the `eps_xz` rows (verified by round 5); `f > 0` and
+  `pass_size_not_assessed`; resource/executable keys; `-0`-safe decimal regex.
+- **Files changed:** `docs/qe04_nv_pilot_tier_h_protocol.md`,
+  `configs/qe_nv_pilot_protocol.yaml`, `docs/next_steps.md`, `HANDOFFS.md`.
+- **Tests run:** `python -m pytest -q` 332 passed; `ruff check .` passed;
+  `git diff --check` clean; YAML parses; the YAML lock graph (23 records) is
+  acyclic and closed. No DFT, network, or code change.
+- **Reviewer state:** Round 6 findings (evidence-only report for `.relax`, tag
+  grammar and run-to-geometry mapping, S1 prerequisite, `S2D` chain,
+  `projwfc_x` as an executable, full-string regex) are applied **but not
+  re-reviewed**. The `eps_xz` series rows were verified in round 5 only.
+- **New Tier H proposals (unreviewed numbers):** S2 baseline `conv_thr 1e-10`,
+  k `1x1x1`; defect-stage mixing `local-TF`/`0.3` now stated in the document;
+  `lsym = .false.` and `kresolveddos = .true.` for `projwfc.x` (QE-doc based, not
+  run; a rejection makes the state check `incomplete`).
+- **Known risks:** The sub-matrix scheme multiplies owner review/authorization
+  steps (every relax-then-use split); Tier H must write many step records. The
+  state-check proxy and all thresholds remain unproven on real data. R-B
+  H-termination conflict, `D_SS` reference, and `f` remain open.
+- **Owner actions:** Confirm or tighten NV-01..NV-17; accept the sub-matrix
+  review burden or request a simpler scheme; ED-02 identities (including
+  `projwfc.x`); resources; `n = 4`/S7 cost; R-B termination; `D_SS` reference;
+  per-stage authorization.
+- **Required next steps, in order:** (1) one short Tier R confirmation (a
+  GPT- or Gemini-class reviewer, fresh) of only the round-6 fixes; (2) owner
+  confirmation of NV-01..NV-17; (3) Tier H sets `status:
+  tier_h_accepted_offline_render`; (4) Tier M (`mai-code-2`, as the user
+  specified) implements the offline work package in the protocol document. Tier
+  M must not run DFT, write locks/reviews/authorizations, or fill `DATA_SLOT`s.
+- **Required next-agent tier:** Tier R (confirmation), then the owner, then
+  Tier H (status), then Tier M.

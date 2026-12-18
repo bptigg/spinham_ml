@@ -49,6 +49,7 @@ class MultiFidelityFusion(torch.nn.Module):
             conversion.symmetric_irreps
             + conversion.rank2_irreps
             + conversion.symmetric_irreps
+            + conversion.symmetric_irreps
         )
         self.prior_irreps = prior_irreps
         self.prior_projection = o3.Linear(prior_irreps, self.hidden_irreps)
@@ -62,9 +63,11 @@ class MultiFidelityFusion(torch.nn.Module):
         magmoms_low: Any | None = None,
         available_magmoms_low: Any | None = None,
         zfs_D_matrix_low: Any | None = None,
+        zfs_D_ss_low: Any | None = None,
         hyperfine_elec_low: Any | None = None,
         efg_V_matrix_low: Any | None = None,
         available_zfs_low: Any | None = None,
+        available_zfs_ss_low: Any | None = None,
         available_hyperfine_low: Any | None = None,
         available_efg_low: Any | None = None,
         geometry_only: bool = False,
@@ -109,6 +112,14 @@ class MultiFidelityFusion(torch.nn.Module):
             available_zfs_low,
             keep_record,
         )
+        zfs_ss_components = self._global_prior_components(
+            zfs_D_ss_low,
+            batch_size,
+            atomic_numbers.device,
+            available_zfs_ss_low,
+            keep_record,
+            name="zfs_D_ss_low",
+        )
         hyperfine_components = self._node_prior_components(
             hyperfine_elec_low,
             atomic_numbers.numel(),
@@ -144,12 +155,17 @@ class MultiFidelityFusion(torch.nn.Module):
                     efg_components,
                     scales.get("efg_V_matrix", 1.0),
                 ),
+                self._scale_prior(
+                    zfs_ss_components[graph_batch],
+                    scales.get("zfs_D_ss", 1.0),
+                ),
             ),
             dim=-1,
         )
         fused = atom_features + self.prior_projection(prior_vector)
         residuals = {
             "zfs": zfs_components,
+            "zfs_ss": zfs_ss_components,
             "hyperfine": hyperfine_components,
             "efg": efg_components,
         }
@@ -201,6 +217,8 @@ class MultiFidelityFusion(torch.nn.Module):
         device: Any,
         availability: Any | None,
         keep: torch.Tensor,
+        *,
+        name: str = "zfs_D_matrix_low",
     ) -> torch.Tensor:
         available = self._availability(
             availability, batch_size, device
@@ -219,9 +237,7 @@ class MultiFidelityFusion(torch.nn.Module):
                 device=device,
             )
             if tensor.shape != (batch_size, 3, 3):
-                raise FusionError(
-                    "zfs_D_matrix_low must have shape (batch, 3, 3)"
-                )
+                raise FusionError(f"{name} must have shape (batch, 3, 3)")
             components = self.conversion.matrix_to_symmetric(tensor)
             components = components.to(self.atom_projection.weight.dtype)
         return components * available.unsqueeze(-1)

@@ -24,6 +24,7 @@ from spinham_ml.dft_backends.qe_nv_ledger import (
 )
 from spinham_ml.dft_backends.qe_nv_locks import load_species_pins
 from spinham_ml.dft_backends.qe_nv_matrix import repo_modules_in_sys_modules
+from spinham_ml.dft_backends.qe_nv_retain import retain_run
 from spinham_ml.dft_backends.qe_protocol import (
     ProtocolError,
     build_nv_geometry,
@@ -133,6 +134,15 @@ def cmd_summarize(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_retain(args: argparse.Namespace) -> int:
+    """Post-run retain and reseal (conventions C1/C2); offline, owner-invoked."""
+    env = _environment(_config(args.config))
+    for name in args.run:
+        digest = retain_run(env.run_dir(args.stage, name))
+        print(f"{name}\tsums_sha256 {digest}")
+    return 0
+
+
 def cmd_authorize(args: argparse.Namespace) -> int:
     interactive = sys.stdin.isatty() and sys.stdout.isatty()
     env = _environment(_config(args.config))
@@ -184,6 +194,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--mpi-launcher")
         if name == "launch":
             p.add_argument("--execute", action="store_true")
+    p = add("retain", cmd_retain)
+    p.add_argument("--stage", required=True)
+    p.add_argument("--run", action="append", required=True)
     add("init-ledger", cmd_init_ledger)
     add("summarize", cmd_summarize)
     add("authorize", cmd_authorize)

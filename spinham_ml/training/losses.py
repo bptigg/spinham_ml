@@ -35,6 +35,11 @@ TARGET_SPECS: Mapping[str, TargetSpec] = {
     "zfs_D_matrix": TargetSpec(
         "mask_zfs", prior="zfs_D_matrix_low", prior_available="available_zfs_low"
     ),
+    "zfs_D_ss": TargetSpec(
+        "mask_zfs_ss",
+        prior="zfs_D_ss_low",
+        prior_available="available_zfs_ss_low",
+    ),
     "hyperfine_elec": TargetSpec(
         "mask_hyperfine",
         atom_mask="mask_hyperfine_atoms",
@@ -89,6 +94,7 @@ class TargetScales:
         *,
         tasks: Sequence[str] = (
             "zfs_D_matrix",
+            "zfs_D_ss",
             "hyperfine_elec",
             "efg_V_matrix",
             "spin_strain_M",
@@ -177,6 +183,7 @@ class MultiTaskLoss(torch.nn.Module):
         *,
         tasks: Sequence[str] = (
             "zfs_D_matrix",
+            "zfs_D_ss",
             "hyperfine_elec",
             "efg_V_matrix",
             "spin_strain_M",

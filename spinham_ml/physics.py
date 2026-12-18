@@ -17,8 +17,12 @@ MILLIBARN_M2 = 1e-31
 MHZ_TO_RAD_PER_NS = 2.0 * np.pi * 1e-3
 NUCLEAR_MAGNETON_OVER_H_MHZ_PER_T = 7.622593285
 V_PER_ANGSTROM2_TO_V_PER_M2 = 1e20
+# CODATA 2018 Bohr radius in angstrom, the value Quantum ESPRESSO 7.x uses.
+BOHR_TO_ANGSTROM = 0.529177210903
 WAVENUMBER_CM1_TO_MHZ = 29979.2458
 ORCA_EFG_AU_TO_V_PER_M2 = 9.7173624292e21
+# Atomic-unit EFG to V/m^2 (alias of the ORCA constant, not a new literal).
+EFG_AU_TO_V_PER_M2 = ORCA_EFG_AU_TO_V_PER_M2
 VOIGT_PAIRS = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
 _ELEMENT_SYMBOLS = (
     "",
@@ -685,6 +689,99 @@ def contract_spin_strain(
     tensor = _validated_spin_strain(spin_strain, rtol, atol)
     strain_tensor = _symmetric_matrix("strain", strain, rtol, atol)
     return np.einsum("ijkl,kl->ij", tensor, strain_tensor)
+
+
+_NV_COUPLING_NAMES = ("h41", "h43", "h25", "h26", "h15", "h16")
+
+
+def nv_frame_matrix() -> npt.NDArray[np.float64]:
+    """Return ``R`` with columns ``e_x, e_y, e_z`` of the NV-10 frame.
+
+    ``e_z = (1,1,1)/sqrt3``, ``e_y = (1,-1,0)/sqrt2`` and ``e_x = e_y x e_z``;
+    a cubic vector is ``v_cubic = R v_nv``.
+    """
+    e_z = np.array([1.0, 1.0, 1.0]) / np.sqrt(3.0)
+    e_y = np.array([1.0, -1.0, 0.0]) / np.sqrt(2.0)
+    # Literal form of e_y x e_z (bit-identical to the original constants);
+    # the cross product is only asserted, never used, to avoid 1-ulp drift.
+    e_x = np.array([-1.0, -1.0, 2.0]) / np.sqrt(6.0)
+    if not np.allclose(np.cross(e_y, e_z), e_x, rtol=0.0, atol=1e-15):
+        raise PhysicsValidationError("NV frame e_x is not e_y x e_z")
+    return np.stack((e_x, e_y, e_z), axis=1)
+
+
+def spin_strain_from_nv_couplings(
+    h: Mapping[str, float],
+) -> npt.NDArray[np.float64]:
+    """Build the cubic-frame spin-strain tensor ``M`` from the six NV couplings.
+
+    Construction (decision D2): evaluate the NV-15 forward model on unit
+    tensor-shear strains in the NV frame, rebuild the traceless ``delta D``
+    (``Dzz = 2Q/3``, ``Dxx = -Q/3 - (Dyy-Dxx)/2``, ``Dyy = -Q/3 + (Dyy-Dxx)/2``),
+    split each shear coefficient equally over ``(k,l)`` and ``(l,k)``, rotate all
+    four indices with :func:`nv_frame_matrix`, and validate. Units are those of
+    ``h`` (MHz per unit strain).
+
+    The forward model lives in ``dft_backends.nv_spin_strain``; it is imported
+    inside the function because that module imports this one for the frame.
+    The import is already as narrow as Python allows (one submodule function;
+    the ``dft_backends`` package ``__init__`` runs regardless and does not
+    import ``physics`` at load time, so no cycle forms).
+    """
+    from spinham_ml.dft_backends.nv_spin_strain import d_elements_from_h
+
+    missing = [name for name in _NV_COUPLING_NAMES if name not in h]
+    if missing:
+        raise PhysicsValidationError(f"missing NV couplings {missing}")
+    couplings = {
+        name: _real_scalar(name, h[name]) for name in _NV_COUPLING_NAMES
+    }
+    m_nv = np.zeros((3, 3, 3, 3), dtype=np.float64)
+    for k in range(3):
+        for ell in range(3):
+            eps = np.zeros((3, 3), dtype=np.float64)
+            eps[k, ell] = 1.0
+            eps[ell, k] = 1.0
+            elements = d_elements_from_h(couplings, eps)
+            q = elements["Q"]
+            delta = elements["DyyMinusDxx"]
+            d_nv = np.array(
+                [
+                    [-q / 3.0 - delta / 2.0, elements["Dxy"], elements["Dxz"]],
+                    [elements["Dxy"], -q / 3.0 + delta / 2.0, elements["Dyz"]],
+                    [elements["Dxz"], elements["Dyz"], 2.0 * q / 3.0],
+                ]
+            )
+            m_nv[:, :, k, ell] = d_nv if k == ell else 0.5 * d_nv
+    rotation = nv_frame_matrix()
+    tensor = np.einsum("ai,bj,ck,dl,ijkl->abcd", rotation, rotation, rotation,
+                       rotation, m_nv)
+    return _validated_spin_strain(tensor, 1e-9, 1e-8)
+
+
+def nv_couplings_from_spin_strain(
+    spin_strain: npt.ArrayLike,
+) -> dict[str, float]:
+    """Recover ``h41..h16`` from a cubic-frame ``M`` by linear projection.
+
+    For an ``M`` in the C3v subspace the recovery is exact; otherwise it is the
+    least-squares projection onto that subspace.
+    """
+    tensor = _validated_spin_strain(spin_strain, _RTOL, _ATOL)
+    basis = np.stack(
+        [
+            spin_strain_from_nv_couplings(
+                {other: float(other == name) for other in _NV_COUPLING_NAMES}
+            ).reshape(-1)
+            for name in _NV_COUPLING_NAMES
+        ],
+        axis=1,
+    )
+    solution, *_ = np.linalg.lstsq(basis, tensor.reshape(-1), rcond=None)
+    return {
+        name: float(value)
+        for name, value in zip(_NV_COUPLING_NAMES, solution, strict=True)
+    }
 
 
 def _real_array(name: str, value: npt.ArrayLike) -> npt.NDArray[np.float64]:

@@ -46,6 +46,7 @@ class _ConstantModel(torch.nn.Module):
         strain = torch.zeros((1, 3, 3, 3, 3), dtype=torch.float64)
         return {
             "zfs_D_matrix": zfs,
+            "zfs_D_ss": 0.5 * zfs,
             "hyperfine_elec": hyperfine,
             "efg_V_matrix": efg,
             "spin_strain_M": strain,
@@ -132,7 +133,7 @@ def test_prediction_artifacts_are_reproducible_json_and_hdf5(
     hdf5_path = save_prediction_artifact(result, tmp_path / "prediction.h5")
 
     saved = json.loads(json_path.read_text(encoding="utf-8"))
-    assert saved["schema_version"] == 2
+    assert saved["schema_version"] == 3
     assert saved["record_ids"] == ["inference-record"]
     with pytest.raises(InferenceError, match="suffix"):
         save_prediction_artifact(result, tmp_path / "prediction.txt")
@@ -140,7 +141,7 @@ def test_prediction_artifacts_are_reproducible_json_and_hdf5(
 
     with h5py.File(hdf5_path) as handle:
         assert tuple(handle["record_ids"].asstr()[:]) == ("inference-record",)
-        assert handle["schema_version"][()] == 2
+        assert handle["schema_version"][()] == 3
 
 
 @pytest.mark.model
@@ -181,7 +182,7 @@ def test_real_checkpoint_bundle_loads_model_scales_and_geometry_defaults(
     model = SpinHamPredictor(model_config).double()
     payload = {
         "checkpoint_version": 1,
-        "schema_version": 2,
+        "schema_version": 3,
         "config": {"stage": "1A"},
         "model_config": model_config.__dict__,
         "model_state": model.state_dict(),
@@ -212,3 +213,54 @@ def test_real_checkpoint_bundle_loads_model_scales_and_geometry_defaults(
     assert result["geometry_only"] is True
     assert result["zfs_D_matrix"].shape == (1, 3, 3)
     assert result["hyperfine_elec"].shape == (2, 3, 3)
+
+
+@pytest.mark.model
+def test_zfs_d_ss_is_a_prediction_task_with_variance_and_units() -> None:
+    result = _predictor(1.0, 2.0).predict(_record(), isotope_mass_numbers=[13, 14])
+    assert result["zfs_D_ss"].shape == (1, 3, 3)
+    assert result["variance"]["zfs_D_ss"].shape == (1, 3, 3)
+    assert result["units"]["variance"]["zfs_D_ss"] == "(MHz)^2"
+    # D/E scalar moments stay total-D only.
+    assert "D_ss" not in result
+
+
+def _gated_predictor(tasks: tuple[str, ...]) -> InferencePredictor:
+    isotope_path = (
+        Path(__file__).parents[1] / "spinham_ml" / "resources" / "isotopes.yaml"
+    )
+    return InferencePredictor(
+        [_ConstantModel(1.0), _ConstantModel(2.0)],
+        checkpoint_metadata=[{"loss": {"tasks": tasks}}] * 2,
+        graph_config=GraphConfig(cutoff=2.0),
+        isotopes=load_isotopes(isotope_path),
+        isotope_config_path=isotope_path,
+        device="cpu",
+        geometry_only=True,
+    )
+
+
+@pytest.mark.model
+def test_untrained_zfs_d_ss_is_withheld_and_listed_unavailable() -> None:
+    legacy = ("zfs_D_matrix", "hyperfine_elec", "efg_V_matrix", "spin_strain_M")
+    result = _gated_predictor(legacy).predict(_record(), isotope_mass_numbers=[13, 14])
+    assert "zfs_D_ss" not in result
+    assert "zfs_D_ss" not in result["variance"]
+    assert "zfs_D_ss" not in result["units"]["variance"]
+    assert result["unavailable_tasks"] == ["zfs_D_ss"]
+    assert "zfs_D_ss" not in result["members"][0]
+    assert result["zfs_D_matrix"].shape == (1, 3, 3)
+
+
+@pytest.mark.model
+def test_trained_zfs_d_ss_is_output() -> None:
+    tasks = (
+        "zfs_D_matrix",
+        "zfs_D_ss",
+        "hyperfine_elec",
+        "efg_V_matrix",
+        "spin_strain_M",
+    )
+    result = _gated_predictor(tasks).predict(_record(), isotope_mass_numbers=[13, 14])
+    assert result["zfs_D_ss"].shape == (1, 3, 3)
+    assert result["unavailable_tasks"] == []

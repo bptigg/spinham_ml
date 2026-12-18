@@ -255,7 +255,7 @@ def _scalar_metrics(
     *,
     quadrupole_moment_mb: torch.Tensor | Sequence[float] | None,
 ) -> dict[str, float | str]:
-    if task not in {"zfs_D_matrix", "efg_V_matrix"}:
+    if task not in {"zfs_D_matrix", "zfs_D_ss", "efg_V_matrix"}:
         return {}
     complete = valid.flatten(start_dim=valid.ndim - 2).all(dim=-1)
     if not complete.any():
@@ -263,11 +263,12 @@ def _scalar_metrics(
     predicted_values = torch.linalg.eigvalsh(prediction[complete])
     target_values = torch.linalg.eigvalsh(target[complete])
     result: dict[str, float | str] = {}
-    if task == "zfs_D_matrix":
+    if task in {"zfs_D_matrix", "zfs_D_ss"}:
         predicted_d, predicted_e = _zfs_scalars(predicted_values)
         target_d, target_e = _zfs_scalars(target_values)
-        result.update(_scalar_pair_metrics("D", predicted_d, target_d))
-        result.update(_scalar_pair_metrics("E", predicted_e, target_e))
+        d_key, e_key = ("D_SS", "E_SS") if task == "zfs_D_ss" else ("D", "E")
+        result.update(_scalar_pair_metrics(d_key, predicted_d, target_d))
+        result.update(_scalar_pair_metrics(e_key, predicted_e, target_e))
         return result
     if quadrupole_moment_mb is None:
         result["Q_scalar_status"] = (

@@ -32,7 +32,7 @@ def _prediction() -> dict[str, Any]:
     }
     return {
         "artifact_version": 1,
-        "schema_version": 2,
+        "schema_version": 3,
         "record_ids": ["record-a"],
         "atoms": [atom],
         "electron_spins": np.array([1.0]),
@@ -260,3 +260,18 @@ def test_write_contract_is_atomic_json_and_reports_no_execution(
         == "H/h (ordinary frequency)"
     )
     assert "downstream simulation execution" in report["unsupported"]
+
+
+def test_zfs_d_ss_is_never_exported_as_total_d() -> None:
+    prediction = _prediction()
+    marker = np.array([[[7.0, 0.0, 0.0], [0.0, -3.5, 0.0], [0.0, 0.0, -3.5]]])
+    prediction["zfs_D_ss"] = marker
+    for values in (build_pycce_values(prediction), build_qutip_values(prediction)):
+        text = repr(values)
+        assert "7.0" not in text
+        assert "zfs_D_ss" not in text
+    only_ss = _prediction()
+    del only_ss["zfs_D_matrix"]
+    only_ss["zfs_D_ss"] = marker
+    with pytest.raises(SpinDynamicsExportError):
+        build_pycce_values(only_ss)

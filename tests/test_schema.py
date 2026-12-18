@@ -251,3 +251,134 @@ def test_hdf5_rejects_incompatible_schema_version(tmp_path: Path) -> None:
 
     with pytest.raises(SchemaValidationError, match="unsupported HDF5"):
         SpinHamRecord.from_hdf5(path)
+
+
+_D_SS = np.diag([1.0, -2.0, 1.0])
+
+
+@pytest.mark.unit
+def test_zfs_d_ss_valid_and_units() -> None:
+    record = _base_record(zfs_D_ss=_D_SS, mask_zfs_ss=True, zfs_D_ss_low=_D_SS)
+    assert record.units["zfs_D_ss"] == "MHz"
+    assert record.units["zfs_D_ss_low"] == "MHz"
+    assert "mass_numbers" not in ARRAY_UNITS
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "value",
+    (
+        np.diag([1.0, 1.0, 1.0]),
+        np.zeros((2, 2)),
+        np.array([[0, 1, 0], [0, 0, 0], [0, 0, 0.0]]),
+    ),
+)
+def test_zfs_d_ss_rejects_bad_tensors(value: np.ndarray) -> None:
+    with pytest.raises(SchemaValidationError):
+        _base_record(zfs_D_ss=value, mask_zfs_ss=True)
+    with pytest.raises(SchemaValidationError):
+        _base_record(zfs_D_ss_low=value)
+
+
+@pytest.mark.unit
+def test_zfs_d_ss_mask_mismatch() -> None:
+    with pytest.raises(SchemaValidationError, match="mask_zfs_ss"):
+        _base_record(zfs_D_ss=_D_SS)
+    with pytest.raises(SchemaValidationError, match="mask_zfs_ss"):
+        _base_record(mask_zfs_ss=True)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "value",
+    (
+        np.array([12.0, 14.0]),
+        np.array([-1, 14]),
+        np.array([5, 14]),  # A < Z for carbon
+        np.array([12, 14, 15]),
+        np.array([12, 301]),
+    ),
+)
+def test_mass_numbers_validation(value: np.ndarray) -> None:
+    with pytest.raises(SchemaValidationError, match="mass_numbers"):
+        _base_record(mass_numbers=value)
+
+
+@pytest.mark.unit
+def test_mass_numbers_accepts_zero_and_valid() -> None:
+    record = _base_record(mass_numbers=np.array([12, 0]))
+    assert record.mass_numbers.dtype == np.int64
+
+
+def _v2_mapping() -> dict[str, object]:
+    mapping = _base_record().to_numpy_dict()
+    for name in ("zfs_D_ss", "zfs_D_ss_low", "mask_zfs_ss", "mass_numbers"):
+        del mapping[name]
+    mapping["schema_version"] = 2
+    mapping["units"] = {
+        k: v
+        for k, v in mapping["units"].items()
+        if k not in {"zfs_D_ss", "zfs_D_ss_low"}
+    }
+    return mapping
+
+
+@pytest.mark.unit
+def test_v2_to_v3_migration_round_trip_and_refusals() -> None:
+    from spinham_ml import migrate_record_mapping_v2_to_v3
+
+    v2 = _v2_mapping()
+    with pytest.raises(SchemaValidationError, match="migrate_record_mapping_v2_to_v3"):
+        SpinHamRecord.from_numpy_dict(v2)
+    original = dict(v2)
+    migrated = migrate_record_mapping_v2_to_v3(v2)
+    assert v2 == original or v2.keys() == original.keys()  # input untouched
+    assert migrated["schema_version"] == 3
+    assert migrated["zfs_D_ss"] is None and migrated["mass_numbers"] is None
+    assert migrated["mask_zfs_ss"] is False
+    record = SpinHamRecord.from_numpy_dict(migrated)
+    assert record.equivalent(_base_record())
+    with pytest.raises(SchemaValidationError):
+        migrate_record_mapping_v2_to_v3(migrated)
+    with pytest.raises(SchemaValidationError):
+        migrate_record_mapping_v2_to_v3({**v2, "schema_version": 1})
+
+
+@pytest.mark.unit
+def test_hdf5_round_trip_with_new_fields(tmp_path: Path) -> None:
+    record = _base_record(
+        zfs_D_ss=_D_SS,
+        zfs_D_ss_low=_D_SS * 0.5,
+        mask_zfs_ss=True,
+        mass_numbers=np.array([12, 14]),
+    )
+    path = tmp_path / "r.h5"
+    record.to_hdf5(path)
+    assert SpinHamRecord.from_hdf5(path).equivalent(record)
+    bare = _base_record()
+    bare.to_hdf5(path)
+    loaded = SpinHamRecord.from_hdf5(path)
+    assert loaded.mass_numbers is None and loaded.zfs_D_ss is None
+
+
+@pytest.mark.unit
+def test_equivalent_handles_none_against_array_without_exception() -> None:
+    plain = _base_record()
+    with_masses = _base_record(mass_numbers=np.array([12, 14]))
+    assert plain.equivalent(with_masses) is False
+    assert with_masses.equivalent(plain) is False
+    d_ss = np.diag([1.0, -2.0, 1.0])
+    with_ss = _base_record(zfs_D_ss=d_ss, mask_zfs_ss=True)
+    assert plain.equivalent(with_ss) is False
+    assert with_ss.equivalent(plain) is False
+    assert with_ss.equivalent(_base_record(zfs_D_ss=d_ss, mask_zfs_ss=True))
+
+
+@pytest.mark.unit
+def test_v2_hdf5_with_numpy_integer_version_names_migration(tmp_path: Path) -> None:
+    path = tmp_path / "r.h5"
+    _base_record().to_hdf5(path)
+    with h5py.File(path, "r+") as handle:
+        handle.attrs["schema_version"] = np.int64(2)
+    with pytest.raises(SchemaValidationError, match="migrate_record_mapping_v2_to_v3"):
+        SpinHamRecord.from_hdf5(path)

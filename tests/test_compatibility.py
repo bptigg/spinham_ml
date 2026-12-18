@@ -29,27 +29,27 @@ def test_record_schema_rejection_names_supported_version_and_action() -> None:
     payload["schema_version"] = SCHEMA_VERSION + 1
     with pytest.raises(
         SchemaValidationError,
-        match=r"expected 2.*re-export",
+        match=r"expected 3.*re-export",
     ):
         type(_base_record()).from_numpy_dict(payload)
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("value", (2.0, "2", True, None))
+@pytest.mark.parametrize("value", (3.0, "3", True, None))
 def test_record_schema_requires_an_exact_present_version(value: object) -> None:
     payload = _base_record().to_numpy_dict()
     payload["schema_version"] = value
 
-    with pytest.raises(SchemaValidationError, match=r"expected 2"):
+    with pytest.raises(SchemaValidationError, match=r"expected 3"):
         type(_base_record()).from_numpy_dict(payload)
 
     del payload["schema_version"]
-    with pytest.raises(SchemaValidationError, match=r"expected 2"):
+    with pytest.raises(SchemaValidationError, match=r"expected 3"):
         type(_base_record()).from_numpy_dict(payload)
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("value", (2.0, "2", True))
+@pytest.mark.parametrize("value", (3.0, "3", True))
 def test_hdf5_record_schema_does_not_coerce_versions(
     tmp_path: Path, value: object
 ) -> None:
@@ -58,7 +58,7 @@ def test_hdf5_record_schema_does_not_coerce_versions(
     with h5py.File(path, "r+") as handle:
         handle.attrs["schema_version"] = value
 
-    with pytest.raises(SchemaValidationError, match=r"expected 2"):
+    with pytest.raises(SchemaValidationError, match=r"expected 3"):
         type(_base_record()).from_hdf5(path)
 
 
@@ -73,7 +73,7 @@ def test_split_manifest_does_not_coerce_version_strings() -> None:
     }
     with pytest.raises(
         Exception,
-        match=r"expected 2",
+        match=r"expected 3",
     ):
         SplitManifest.from_dict(manifest)
 
@@ -98,7 +98,7 @@ def test_dataset_and_store_version_rejections_are_actionable(
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    "field,value", (("storage_version", 1.0), ("schema_version", "2"))
+    "field,value", (("storage_version", 1.0), ("schema_version", "3"))
 )
 def test_store_versions_do_not_coerce(
     tmp_path: Path, field: str, value: object
@@ -131,7 +131,7 @@ def test_cache_versions_do_not_coerce(
 @pytest.mark.model
 @pytest.mark.parametrize(
     "field,value",
-    (("artifact_version", True), ("schema_version", "2")),
+    (("artifact_version", True), ("schema_version", "3")),
 )
 def test_prediction_artifacts_reject_coerced_versions(
     tmp_path: Path, field: str, value: object

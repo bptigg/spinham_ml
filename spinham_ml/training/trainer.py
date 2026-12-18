@@ -18,6 +18,7 @@ except ImportError as exc:  # pragma: no cover - exercised in base-only installs
     ) from exc
 
 from spinham_ml.compatibility import require_exact_version
+from spinham_ml.data.storage import REFERENCE_VALIDATION_CORPUS_TYPE
 from spinham_ml.schema import SCHEMA_VERSION
 from spinham_ml.training.losses import MultiTaskLoss, TargetScales
 from spinham_ml.training.metrics import compute_physical_metrics
@@ -91,7 +92,9 @@ class SpinHamTrainer:
         config: TrainingConfig | Mapping[str, Any],
         *,
         optimizer: torch.optim.Optimizer | None = None,
+        allow_reference_validation: bool = False,
     ) -> None:
+        self.allow_reference_validation = bool(allow_reference_validation)
         self.config = (
             TrainingConfig(**dict(config))
             if isinstance(config, Mapping)
@@ -135,10 +138,37 @@ class SpinHamTrainer:
             raise TrainingError(
                 "target scales already exist; load or replace them explicitly"
             )
+        training_batches = [
+            self._guard_reference_validation(batch) for batch in training_batches
+        ]
         self.loss.scales = TargetScales.fit(
             training_batches, tasks=self.loss.tasks
         )
         self._sync_prior_scales()
+
+    def _guard_reference_validation(
+        self, batch: Mapping[str, Any]
+    ) -> Mapping[str, Any]:
+        """Refuse NV- reference-validation records in any training batch."""
+        if self.allow_reference_validation:
+            return batch
+        values = batch.get("corpus_type")
+        if values is None:
+            return batch
+        if isinstance(values, str):
+            values = [values]
+        flagged = [
+            index
+            for index, value in enumerate(values)
+            if str(value) == REFERENCE_VALIDATION_CORPUS_TYPE
+        ]
+        if flagged:
+            raise TrainingError(
+                f"batch positions {flagged} hold reference_validation_pilot "
+                "records, which cannot be trained on in a non-held-out split; "
+                "pass allow_reference_validation=True to override"
+            )
+        return batch
 
     def train_step(
         self,
@@ -149,6 +179,7 @@ class SpinHamTrainer:
             raise TrainingError(
                 "target scales are required; fit_scales on training data first"
             )
+        self._guard_reference_validation(batch)
         moved = _move_batch(batch, self.device)
         self.model.train()
         self.optimizer.zero_grad(set_to_none=True)
@@ -460,6 +491,7 @@ def _concatenate_batches(
         "group_id",
         "host",
         "hyperfine_convention",
+        "corpus_type",
     }
     node_fields = {
         "atomic_numbers",

@@ -154,6 +154,8 @@ class TensorHeads(torch.nn.Module):
         super().__init__()
         self.conversion = conversion
         self.zfs = o3.Linear(hidden_irreps, conversion.symmetric_irreps)
+        # Spin-spin part of D only; never the total zero-field splitting.
+        self.zfs_ss = o3.Linear(hidden_irreps, conversion.symmetric_irreps)
         self.hyperfine = o3.Linear(hidden_irreps, conversion.rank2_irreps)
         self.efg = o3.Linear(hidden_irreps, conversion.symmetric_irreps)
         self.spin_strain = o3.Linear(hidden_irreps, conversion.rank4_irreps)
@@ -168,12 +170,15 @@ class TensorHeads(torch.nn.Module):
     ) -> dict[str, torch.Tensor]:
         priors = prior_components or {}
         zfs_components = self.zfs(pooled_features)
+        zfs_ss_components = self.zfs_ss(pooled_features)
         strain_components = self.spin_strain(pooled_features)
         hyperfine_components = self.hyperfine(node_features)
         efg_components = self.efg(node_features)
 
         if "zfs" in priors:
             zfs_components = zfs_components + priors["zfs"]
+        if "zfs_ss" in priors:
+            zfs_ss_components = zfs_ss_components + priors["zfs_ss"]
         if "hyperfine" in priors:
             hyperfine_components = hyperfine_components + priors["hyperfine"]
         if "efg" in priors:
@@ -181,6 +186,7 @@ class TensorHeads(torch.nn.Module):
 
         return {
             "zfs_D_matrix": self.conversion.symmetric_to_matrix(zfs_components),
+            "zfs_D_ss": self.conversion.symmetric_to_matrix(zfs_ss_components),
             "hyperfine_elec": self.conversion.components_to_matrix(
                 hyperfine_components
             ),
@@ -189,6 +195,7 @@ class TensorHeads(torch.nn.Module):
                 strain_components
             ),
             "zfs_components": zfs_components,
+            "zfs_ss_components": zfs_ss_components,
             "hyperfine_components": hyperfine_components,
             "efg_components": efg_components,
             "spin_strain_components": strain_components,

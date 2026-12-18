@@ -565,3 +565,147 @@ def test_physics_functions_reject_invalid_tensor_contracts(
 ) -> None:
     with pytest.raises(PhysicsValidationError, match=message):
         function(*args)
+
+
+# -- NV spin-strain bridge (decision D2) and EFG alias (D5) ------------------
+
+
+def _nv_h_values() -> dict[str, float]:
+    from spinham_ml.dft_backends.nv_spin_strain import PAPER_H
+
+    return {name: value[0] for name, value in PAPER_H.items()}
+
+
+def test_efg_au_alias_equals_orca_constant() -> None:
+    from spinham_ml import physics
+
+    assert physics.EFG_AU_TO_V_PER_M2 == physics.ORCA_EFG_AU_TO_V_PER_M2
+
+
+def test_nv_frame_matrix_is_proper_orthonormal() -> None:
+    from spinham_ml.physics import nv_frame_matrix
+
+    rotation = nv_frame_matrix()
+    assert np.allclose(rotation.T @ rotation, np.eye(3), atol=1e-14)
+    assert np.linalg.det(rotation) == pytest.approx(1.0, abs=1e-14)
+    assert np.allclose(rotation[:, 2], np.ones(3) / np.sqrt(3))
+
+
+def test_spin_strain_bridge_reproduces_nv_forward_model() -> None:
+    from spinham_ml.dft_backends.nv_spin_strain import d_elements_from_h
+    from spinham_ml.physics import nv_frame_matrix, spin_strain_from_nv_couplings
+
+    h = _nv_h_values()
+    rotation = nv_frame_matrix()
+    tensor = spin_strain_from_nv_couplings(h)
+    rng = np.random.default_rng(20261217)
+    strains = [rng.normal(size=(3, 3)) * 1e-2 for _ in range(20)]
+    for eps_nv in (0.5 * (a + a.T) for a in strains):
+        elements = d_elements_from_h(h, eps_nv)
+        q, delta = elements["Q"], elements["DyyMinusDxx"]
+        d_nv = np.array(
+            [
+                [-q / 3 - delta / 2, elements["Dxy"], elements["Dxz"]],
+                [elements["Dxy"], -q / 3 + delta / 2, elements["Dyz"]],
+                [elements["Dxz"], elements["Dyz"], 2 * q / 3],
+            ]
+        )
+        expected = rotation @ d_nv @ rotation.T
+        actual = contract_spin_strain(tensor, rotation @ eps_nv @ rotation.T)
+        assert np.linalg.norm(actual - expected) <= 1e-10 * np.linalg.norm(expected)
+
+
+def test_spin_strain_bridge_c3v_invariance_rank_and_recovery() -> None:
+    from spinham_ml.physics import (
+        nv_couplings_from_spin_strain,
+        nv_frame_matrix,
+        spin_strain_from_nv_couplings,
+    )
+
+    h = _nv_h_values()
+    rotation = nv_frame_matrix()
+    tensor = spin_strain_from_nv_couplings(h)
+    m_nv = np.einsum("ia,jb,kc,ld,ijkl->abcd", rotation, rotation, rotation,
+                     rotation, tensor)
+    c, s = np.cos(2 * np.pi / 3), np.sin(2 * np.pi / 3)
+    c3 = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+    mirror = np.diag([1.0, -1.0, 1.0])
+    for op in (c3, mirror):
+        rotated = np.einsum("ai,bj,ck,dl,ijkl->abcd", op, op, op, op, m_nv)
+        assert np.allclose(rotated, m_nv, atol=1e-8 * np.abs(m_nv).max())
+
+    names = ("h41", "h43", "h25", "h26", "h15", "h16")
+    basis = np.stack(
+        [
+            spin_strain_from_nv_couplings(
+                {other: float(other == name) for other in names}
+            ).reshape(-1)
+            for name in names
+        ],
+        axis=1,
+    )
+    assert np.linalg.matrix_rank(basis) == 6  # general space is 30-dimensional
+
+    recovered = nv_couplings_from_spin_strain(tensor)
+    for name in names:
+        assert recovered[name] == pytest.approx(h[name], rel=1e-9)
+    voigt = rank4_to_voigt(tensor)
+    assert np.allclose(voigt_to_rank4(voigt), tensor, atol=1e-8)
+
+
+def _spin1_operators() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    r = 1 / np.sqrt(2)
+    sx = r * np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]], dtype=complex)
+    sy = r * np.array([[0, -1j, 0], [1j, 0, -1j], [0, 1j, 0]])
+    sz = np.diag([1.0, 0.0, -1.0]).astype(complex)
+    return sx, sy, sz
+
+
+def _paper_h_eps(h: dict[str, float], eps: np.ndarray) -> np.ndarray:
+    """Paper H_eps in the NV frame from spin-1 matrices (no Q/Delta rebuild)."""
+    sx, sy, sz = _spin1_operators()
+
+    def anti(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return a @ b + b @ a
+
+    exx, eyy, ezz = eps[0, 0], eps[1, 1], eps[2, 2]
+    exy, eyz, ezx = eps[0, 1], eps[1, 2], eps[2, 0]
+    half = (exx - eyy) / 2
+    return (
+        (h["h43"] * ezz + h["h41"] * (exx + eyy)) * (sz @ sz - 2 / 3 * np.eye(3))
+        + 0.5 * (h["h26"] * ezx - h["h25"] * half) * anti(sx, sz)
+        + 0.5 * (h["h26"] * eyz + h["h25"] * exy) * anti(sy, sz)
+        + 0.5 * (h["h16"] * eyz + h["h15"] * exy) * anti(sx, sy)
+        + 0.5 * (h["h16"] * ezx - h["h15"] * half) * (sy @ sy - sx @ sx)
+    )
+
+
+def test_spin_strain_bridge_matches_paper_hamiltonian_with_spin1_matrices() -> None:
+    from spinham_ml.physics import nv_frame_matrix, spin_strain_from_nv_couplings
+
+    h = _nv_h_values()
+    rotation = nv_frame_matrix()
+    tensor = spin_strain_from_nv_couplings(h)
+    sx, sy, sz = _spin1_operators()
+    spin = (sx, sy, sz)
+    rng = np.random.default_rng(1217)
+    for _ in range(20):
+        raw = rng.normal(size=(3, 3)) * 1e-2
+        eps_cubic = 0.5 * (raw + raw.T)
+        eps_nv = rotation.T @ eps_cubic @ rotation
+        d_nv = rotation.T @ contract_spin_strain(tensor, eps_cubic) @ rotation
+        h_bridge = sum(
+            d_nv[i, j] * spin[i] @ spin[j] for i in range(3) for j in range(3)
+        )
+        h_paper = _paper_h_eps(h, eps_nv)
+        assert np.linalg.norm(h_bridge - h_paper) <= 1e-10 * np.linalg.norm(h_paper)
+
+
+def test_nv_frame_ex_is_bit_identical_to_original_constants() -> None:
+    from math import sqrt
+
+    from spinham_ml.dft_backends import nv_spin_strain as nss
+
+    assert nss.E_X == (-1 / sqrt(6), -1 / sqrt(6), 2 / sqrt(6))
+    assert nss.E_Y == (1 / sqrt(2), -1 / sqrt(2), 0.0)
+    assert nss.E_Z == (1 / sqrt(3), 1 / sqrt(3), 1 / sqrt(3))

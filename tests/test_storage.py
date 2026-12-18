@@ -155,3 +155,84 @@ def test_store_rejects_corrupt_version_and_schema(tmp_path: Path) -> None:
     with pytest.raises(StorageError, match="unsupported storage_version"):
         store.record_ids()
 
+
+
+def test_store_round_trip_with_v3_fields_and_v2_store_refused(tmp_path: Path) -> None:
+    base = _record(0)
+    data = base.to_numpy_dict()
+    data.update(
+        zfs_D_ss=np.diag([1.0, -2.0, 1.0]),
+        mask_zfs_ss=True,
+        mass_numbers=np.array([12, 14]),
+    )
+    record = SpinHamRecord.from_numpy_dict(data)
+    store = RecordStore(tmp_path / "s.h5")
+    store.append(record)
+    assert store.get(record.record_id).equivalent(record)
+    with h5py.File(store.path, "r+") as handle:
+        handle.attrs["schema_version"] = 2
+    with pytest.raises(StorageError, match="migrate_record_mapping_v2_to_v3"):
+        store.record_ids()
+
+
+def _with_corpus_type(index: int, corpus_type: str | None) -> SpinHamRecord:
+    data = _record(index).to_numpy_dict()
+    if corpus_type is not None:
+        data["provenance"] = {**data["provenance"], "corpus_type": corpus_type}
+    return SpinHamRecord.from_numpy_dict(data)
+
+
+def test_reference_validation_records_cannot_enter_training_split(
+    tmp_path: Path,
+) -> None:
+    store = RecordStore(tmp_path / "records.h5")
+    pilot = _with_corpus_type(0, "reference_validation_pilot")
+    other = _with_corpus_type(2, "synthetic")
+    plain = _with_corpus_type(4, None)
+    store.extend([pilot, other, plain])
+    pilot_group = store.get_group_id(pilot.record_id)
+    rest = [store.get_group_id(r.record_id) for r in (other, plain)]
+
+    with pytest.raises(StorageError, match="reference-validation"):
+        store.create_split_manifest({"train": [pilot_group, *rest]})
+    with pytest.raises(StorageError, match="reference-validation"):
+        store.create_split_manifest(
+            {"train": rest, "calibration": [pilot_group]}
+        )
+    allowed = store.create_split_manifest(
+        {"train": [pilot_group, *rest]}, allow_reference_validation=True
+    )
+    assert pilot.record_id in allowed.splits["train"]
+    held_out = store.create_split_manifest(
+        {"train": rest, "validation": [pilot_group]}
+    )
+    assert held_out.splits["validation"] == (pilot.record_id,)
+    # Other corpus types are unaffected.
+    plain_manifest = store.create_split_manifest(
+        {"train": rest, "test": [pilot_group]}
+    )
+    assert set(plain_manifest.splits["train"]) == {other.record_id, plain.record_id}
+
+
+def test_store_hint_names_v2_migration_only_for_version_2(tmp_path: Path) -> None:
+    store = RecordStore(tmp_path / "s.h5")
+    store.append(_record(0))
+    with h5py.File(store.path, "r+") as handle:
+        handle.attrs["schema_version"] = 1
+    with pytest.raises(StorageError) as excinfo:
+        store.record_ids()
+    assert "migrate_record_mapping_v2_to_v3" not in str(excinfo.value)
+
+
+def test_v2_hdf5_record_file_refusal_names_migration(tmp_path: Path) -> None:
+    path = tmp_path / "record.h5"
+    _record(0).to_hdf5(path)
+    with h5py.File(path, "r+") as handle:
+        handle.attrs["schema_version"] = np.int64(2)
+    with pytest.raises(Exception, match="migrate_record_mapping_v2_to_v3"):
+        SpinHamRecord.from_hdf5(path)
+    with h5py.File(path, "r+") as handle:
+        handle.attrs["schema_version"] = np.int64(1)
+    with pytest.raises(Exception) as excinfo:
+        SpinHamRecord.from_hdf5(path)
+    assert "migrate_record_mapping_v2_to_v3" not in str(excinfo.value)

@@ -84,3 +84,35 @@ def test_spin_strain_uses_exact_first_pair_traceless_subspace() -> None:
         rtol=0.0,
         atol=1e-8,
     )
+
+
+@pytest.mark.model
+def test_zfs_ss_head_is_symmetric_traceless_and_prior_additive() -> None:
+    from e3nn import o3
+
+    from spinham_ml.models.tensor_heads import TensorHeads
+
+    conversion = TensorConversion().double()
+    hidden = o3.Irreps("2x0e+2x1o+2x2e")
+    heads = TensorHeads(hidden, conversion=conversion).double()
+    nodes = torch.randn(4, hidden.dim, dtype=torch.float64)
+    pooled = torch.randn(2, hidden.dim, dtype=torch.float64)
+
+    out = heads(nodes, pooled)
+    tensor = out["zfs_D_ss"]
+    assert tensor.shape == (2, 3, 3)
+    torch.testing.assert_close(
+        tensor, tensor.transpose(-1, -2), rtol=0.0, atol=1e-7
+    )
+    torch.testing.assert_close(
+        tensor.diagonal(dim1=-2, dim2=-1).sum(-1),
+        torch.zeros(2, dtype=torch.float64),
+        rtol=0.0,
+        atol=1e-7,
+    )
+    prior = torch.randn(2, conversion.symmetric_basis.shape[0], dtype=torch.float64)
+    shifted = heads(nodes, pooled, prior_components={"zfs_ss": prior})
+    torch.testing.assert_close(
+        shifted["zfs_ss_components"], out["zfs_ss_components"] + prior
+    )
+    torch.testing.assert_close(shifted["zfs_D_matrix"], out["zfs_D_matrix"])

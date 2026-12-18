@@ -18,7 +18,7 @@ import numpy.typing as npt
 
 from spinham_ml.compatibility import require_exact_version
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 class Source(str, Enum):
@@ -53,6 +53,8 @@ ARRAY_UNITS: Mapping[str, str] = {
     "magmoms_low": "bohr_magneton",
     "zfs_D_matrix": "MHz",
     "zfs_D_matrix_low": "MHz",
+    "zfs_D_ss": "MHz",
+    "zfs_D_ss_low": "MHz",
     "hyperfine_elec": "MHz",
     "hyperfine_eigenvalues": "MHz",
     "hyperfine_elec_low": "MHz",
@@ -62,6 +64,8 @@ ARRAY_UNITS: Mapping[str, str] = {
 }
 
 _FLOAT_FIELDS = frozenset(ARRAY_UNITS)
+_MAX_MASS_NUMBER = 300
+_V3_NEW_FIELDS = ("zfs_D_ss", "zfs_D_ss_low", "mask_zfs_ss", "mass_numbers")
 _ATOM_MASK_FIELDS = {
     "mask_hyperfine_atoms",
     "mask_hyperfine_eigenvalues_atoms",
@@ -97,6 +101,54 @@ def make_record_id(
     return f"shmr_{hashlib.sha256(payload.encode()).hexdigest()[:24]}"
 
 
+def _migration_hint(actual: Any, noun: str) -> str:
+    if (
+        isinstance(actual, (int, np.integer))
+        and not isinstance(actual, (bool, np.bool_))
+        and int(actual) == 2
+    ):
+        return (
+            f"This {noun} is schema version 2; apply "
+            "spinham_ml.schema.migrate_record_mapping_v2_to_v3 explicitly, "
+            "then re-export it. Migration is never applied silently."
+        )
+    return f"Run an explicit schema migration, then re-export the {noun}."
+
+
+def migrate_record_mapping_v2_to_v3(mapping: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a schema-v3 mapping from a schema-v2 record mapping (pure).
+
+    The new fields ``zfs_D_ss``, ``zfs_D_ss_low``, ``mask_zfs_ss`` and
+    ``mass_numbers`` are set to ``None``/``None``/``False``/``None``. Any
+    input that is not exactly at schema version 2 is refused.
+    """
+    version = mapping.get("schema_version")
+    if type(version) is not int and not isinstance(version, np.integer):
+        raise SchemaValidationError(
+            f"migration requires schema_version 2, got {version!r}"
+        )
+    if int(version) != 2:
+        raise SchemaValidationError(
+            f"migration requires schema_version 2, got {version!r}"
+        )
+    present = [name for name in _V3_NEW_FIELDS if name in mapping]
+    if present:
+        raise SchemaValidationError(
+            f"schema v2 mapping must not contain v3 fields: {present}"
+        )
+    result = dict(mapping)
+    result["schema_version"] = 3
+    result["zfs_D_ss"] = None
+    result["zfs_D_ss_low"] = None
+    result["mask_zfs_ss"] = False
+    result["mass_numbers"] = None
+    units = dict(result.get("units", {}))
+    units["zfs_D_ss"] = "MHz"
+    units["zfs_D_ss_low"] = "MHz"
+    result["units"] = units
+    return result
+
+
 @dataclass(eq=False)
 class SpinHamRecord:
     """Canonical, validated representation of one calculated structure."""
@@ -118,6 +170,7 @@ class SpinHamRecord:
     hyperfine_eigenvalues: npt.NDArray[np.float64] | None = None
     efg_V_matrix: npt.NDArray[np.float64] | None = None
     spin_strain_M: npt.NDArray[np.float64] | None = None
+    # Low-fidelity prior for the TOTAL zero-field splitting D (decision D1b).
     zfs_D_matrix_low: npt.NDArray[np.float64] | None = None
     hyperfine_elec_low: npt.NDArray[np.float64] | None = None
     efg_V_matrix_low: npt.NDArray[np.float64] | None = None
@@ -131,6 +184,12 @@ class SpinHamRecord:
     mask_efg_atoms: npt.NDArray[np.bool_] | None = None
     provenance: Mapping[str, str] = field(default_factory=dict)
     units: Mapping[str, str] = field(default_factory=lambda: dict(ARRAY_UNITS))
+    # Schema v3 additions (decisions D1, D3). ``zfs_D_ss`` is the spin-spin
+    # part of D only; it is never the total zero-field splitting.
+    zfs_D_ss: npt.NDArray[np.float64] | None = None
+    zfs_D_ss_low: npt.NDArray[np.float64] | None = None
+    mask_zfs_ss: bool = False
+    mass_numbers: npt.NDArray[np.int64] | None = None
     schema_version: int = field(default=SCHEMA_VERSION, init=False)
 
     def __post_init__(self) -> None:
@@ -200,6 +259,12 @@ class SpinHamRecord:
                     )
                 setattr(self, name, array.astype(np.float64, copy=True))
 
+        if self.mass_numbers is not None:
+            mass_numbers = np.asarray(self.mass_numbers)
+            if mass_numbers.dtype.kind not in {"i", "u"}:
+                raise SchemaValidationError("mass_numbers must have an integer dtype")
+            self.mass_numbers = mass_numbers.astype(np.int64, copy=True)
+
         for name in _ATOM_MASK_FIELDS:
             value = getattr(self, name)
             if value is not None:
@@ -219,6 +284,23 @@ class SpinHamRecord:
             self._require_shape_and_finite(
                 "defect_center", self.defect_center, (3,)
             )
+        if self.mass_numbers is not None:
+            if self.mass_numbers.shape != (atom_count,):
+                raise SchemaValidationError(
+                    f"mass_numbers must have shape ({atom_count},), "
+                    f"got {self.mass_numbers.shape}"
+                )
+            lower = np.where(self.mass_numbers == 0, 0, self.atomic_numbers)
+            if np.any(self.mass_numbers < 0) or np.any(
+                self.mass_numbers > _MAX_MASS_NUMBER
+            ):
+                raise SchemaValidationError(
+                    f"mass_numbers entries must be 0 or in Z..{_MAX_MASS_NUMBER}"
+                )
+            if np.any(self.mass_numbers < lower):
+                raise SchemaValidationError(
+                    "mass_numbers entries must be 0 or at least atomic_numbers"
+                )
         if self.magmoms_low is not None:
             self._require_shape_and_finite(
                 "magmoms_low", self.magmoms_low, (atom_count,)
@@ -238,6 +320,8 @@ class SpinHamRecord:
         shapes = {
             "zfs_D_matrix": (3, 3),
             "zfs_D_matrix_low": (3, 3),
+            "zfs_D_ss": (3, 3),
+            "zfs_D_ss_low": (3, 3),
             "hyperfine_elec": (atom_count, 3, 3),
             "hyperfine_eigenvalues": (atom_count, 3),
             "hyperfine_elec_low": (atom_count, 3, 3),
@@ -250,7 +334,7 @@ class SpinHamRecord:
             if value is not None:
                 self._require_shape_and_finite(name, value, shape)
 
-        for name in ("zfs_D_matrix", "zfs_D_matrix_low"):
+        for name in ("zfs_D_matrix", "zfs_D_matrix_low", "zfs_D_ss", "zfs_D_ss_low"):
             value = getattr(self, name)
             if value is not None:
                 self._validate_symmetric_traceless(name, value)
@@ -266,6 +350,7 @@ class SpinHamRecord:
     def _validate_masks(self) -> None:
         mask_target_pairs = (
             ("mask_zfs", "zfs_D_matrix"),
+            ("mask_zfs_ss", "zfs_D_ss"),
             ("mask_hyperfine", "hyperfine_elec"),
             (
                 "mask_hyperfine_eigenvalues",
@@ -404,7 +489,7 @@ class SpinHamRecord:
                 "record schema",
                 value.get("schema_version"),
                 SCHEMA_VERSION,
-                "Run an explicit schema migration, then re-export the record.",
+                _migration_hint(value.get("schema_version"), "record"),
             )
         except ValueError as exc:
             raise SchemaValidationError(str(exc)) from exc
@@ -435,6 +520,8 @@ class SpinHamRecord:
                     left, right, rtol=rtol, atol=atol
                 ):
                     return False
+            elif isinstance(right, np.ndarray):
+                return False
             elif left != right:
                 return False
         return True
@@ -474,6 +561,8 @@ class SpinHamRecord:
                             dataset.attrs["unit"] = self.units[item.name]
                     elif value is None and item.name in _FLOAT_FIELDS:
                         arrays[item.name] = h5py.Empty("f8")
+                    elif value is None and item.name == "mass_numbers":
+                        arrays[item.name] = h5py.Empty("i8")
 
                 for mask_name in (
                     "mask_zfs",
@@ -481,6 +570,7 @@ class SpinHamRecord:
                     "mask_hyperfine_eigenvalues",
                     "mask_efg",
                     "mask_strain",
+                    "mask_zfs_ss",
                 ):
                     handle.attrs[mask_name] = getattr(self, mask_name)
             os.replace(temporary, output)
@@ -503,7 +593,7 @@ class SpinHamRecord:
                     "HDF5 record schema",
                     stored_version,
                     SCHEMA_VERSION,
-                    "Run an explicit schema migration, then re-export the file.",
+                    _migration_hint(stored_version, "file"),
                 )
             except ValueError as exc:
                 raise SchemaValidationError(str(exc)) from exc
@@ -523,6 +613,7 @@ class SpinHamRecord:
                 "mask_hyperfine_eigenvalues",
                 "mask_efg",
                 "mask_strain",
+                "mask_zfs_ss",
             }
             missing = required_attrs - set(handle.attrs)
             if missing:
@@ -550,6 +641,7 @@ class SpinHamRecord:
                 "mask_hyperfine_eigenvalues",
                 "mask_efg",
                 "mask_strain",
+                "mask_zfs_ss",
             ):
                 data[mask_name] = bool(handle.attrs[mask_name])
 
@@ -559,6 +651,7 @@ class SpinHamRecord:
                 "defect_center",
                 *_FLOAT_FIELDS,
                 *_ATOM_MASK_FIELDS,
+                "mass_numbers",
             }:
                 if name not in handle["arrays"]:
                     if name in {

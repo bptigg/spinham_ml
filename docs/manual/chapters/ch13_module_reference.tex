@@ -7,7 +7,9 @@ statements; see Chapter~17 for corrections to the earlier inventory).
 Module & Main public names \\
 \hline
 schema & SpinHamRecord, Source, Fidelity, make\_record\_id \\
-physics & isotope, tensor, Voigt, MolSpin and backend converters \\
+physics & isotope, tensor, Voigt, MolSpin and backend converters; NV frame, \\
+ & nv\_frame\_matrix, spin\_strain\_from\_nv\_couplings, nv\_couplings\_from\_spin\_strain, \\
+ & BOHR\_TO\_ANGSTROM, EFG\_AU\_TO\_V\_PER\_M2 \\
 compatibility & version\_error, require\_exact\_version \\
 data.dataset & SpinHamDataset, record\_to\_tensors, collate\_records \\
 data.graph\_builder & GraphConfig, AtomicGraph, build\_graph \\
@@ -29,6 +31,11 @@ dft\_backends.base & BaseDFTBackend, StructureData, errors \\
 dft\_backends.qe / orca / vasp & QEBackend, ORCABackend, VASPBackend \\
 dft\_backends.resolver & resolve\_executable, load\_backend\_profiles \\
 dft\_backends.qe\_nv\_* & NV pilot package, see Chapter 11 \\
+dft\_backends.gipaw\_parse & parse\_hyperfine\_log, parse\_efg\_log, parse\_magres\_efg, check\_hyperfine, check\_efg \\
+dft\_backends.qe\_scf\_xml & ScfXml, read\_scf\_xml \\
+dft\_backends.qe\_nv\_retain & RetainedOutput, retained\_outputs, retain\_run \\
+dft\_backends.qe\_nv\_s7\_report & build\_s7\_report, validate\_s7\_report, write\_s7\_report, load\_s7\_report \\
+dft\_backends.qe\_nv\_records & build\_nv\_record, write\_nv\_record\_file, DssResult, NVRecordError \\
 \end{tabular}
 
 Version constants are listed in Chapter~3. \texttt{\_\_version\_\_} is

@@ -14,12 +14,17 @@ from pathlib import Path
 from typing import Any
 
 import h5py
+import numpy as np
 
 from spinham_ml.compatibility import require_exact_version
 from spinham_ml.schema import SCHEMA_VERSION, SpinHamRecord
 
 STORAGE_VERSION = 1
 _SAFE_RECORD_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
+REFERENCE_VALIDATION_CORPUS_TYPE = "reference_validation_pilot"
+HELD_OUT_SPLIT_NAMES = frozenset(
+    {"validation", "val", "valid", "test", "testing", "holdout", "held_out"}
+)
 
 
 class StorageError(ValueError):
@@ -35,6 +40,22 @@ def _validate_record(record: SpinHamRecord) -> SpinHamRecord:
             "record_id must contain only letters, digits, '.', '_' and '-'"
         )
     return validated
+
+
+def _store_schema_hint(stored: object) -> str:
+    base = "Re-export the store from its source data."
+    if (
+        isinstance(stored, (int, np.integer))
+        and not isinstance(stored, (bool, np.bool_))
+        and int(stored) == 2
+    ):
+        return (
+            f"{base} This is a schema 2 store: in-memory record mappings can be "
+            "migrated explicitly with "
+            "spinham_ml.schema.migrate_record_mapping_v2_to_v3, but the store "
+            "file itself is not migrated."
+        )
+    return base
 
 
 class RecordStore:
@@ -240,8 +261,16 @@ class RecordStore:
         assignments: Mapping[str, Sequence[str]],
         *,
         group_by: str = "structure_id",
+        allow_reference_validation: bool = False,
     ) -> SplitManifest:
-        """Build a manifest from split-to-group assignments without leakage."""
+        """Build a manifest from split-to-group assignments without leakage.
+
+        Records whose ``provenance["corpus_type"]`` is
+        ``"reference_validation_pilot"`` (the NV- pilot) are refused in any
+        training split unless ``allow_reference_validation`` is true. A split
+        counts as held-out only if its name is in ``HELD_OUT_SPLIT_NAMES``;
+        every other split name is treated as training (conservative).
+        """
         manifest_groups: dict[str, str] = {}
         split_records = {name: [] for name in assignments}
         with self._open("r") as handle:
@@ -279,6 +308,24 @@ class RecordStore:
                 )
             for record_id, group_id in manifest_groups.items():
                 split_records[assigned_groups[group_id]].append(record_id)
+            if not allow_reference_validation:
+                for split, ids in split_records.items():
+                    if split.lower() in HELD_OUT_SPLIT_NAMES:
+                        continue
+                    flagged = sorted(
+                        record_id
+                        for record_id in ids
+                        if json.loads(
+                            str(handle["records"][record_id].attrs["provenance"])
+                        ).get("corpus_type")
+                        == REFERENCE_VALIDATION_CORPUS_TYPE
+                    )
+                    if flagged:
+                        raise StorageError(
+                            f"reference-validation records {flagged} cannot be "
+                            f"placed in training split {split!r}; pass "
+                            "allow_reference_validation=True to override"
+                        )
         return SplitManifest(
             splits={name: tuple(sorted(ids)) for name, ids in split_records.items()},
             record_groups=manifest_groups,
@@ -319,7 +366,7 @@ class RecordStore:
                 "storage schema_version",
                 handle.attrs["schema_version"],
                 SCHEMA_VERSION,
-                "Migrate the contained records and re-export the store.",
+                _store_schema_hint(handle.attrs.get("schema_version")),
             )
         except (KeyError, ValueError) as exc:
             raise StorageError(

@@ -125,7 +125,7 @@ def test_checkpoint_round_trip_and_mismatch_detection(tmp_path: Path) -> None:
     (
         ("checkpoint_version", 1.0),
         ("checkpoint_version", True),
-        ("schema_version", "2"),
+        ("schema_version", "3"),
     ),
 )
 def test_checkpoint_resume_rejects_coerced_versions(
@@ -162,3 +162,40 @@ def test_checkpoint_scales_and_schema_are_required(tmp_path: Path) -> None:
 
     with pytest.raises(TrainingError, match="scales"):
         trainer.save_checkpoint(tmp_path / "missing.pt")
+
+
+@pytest.mark.model
+def test_trainer_refuses_reference_validation_pilot_batches() -> None:
+    from spinham_ml.training import TrainingError
+
+    trainer = _trainer()
+    batch = _training_batch()
+    batch["corpus_type"] = ["synthetic", "reference_validation_pilot"]
+    with pytest.raises(TrainingError, match="non-held-out split"):
+        trainer.train_step(batch)
+    with pytest.raises(TrainingError, match="non-held-out split"):
+        trainer.fit([batch], epochs=1)
+    fresh = SpinHamTrainer(
+        _OneTensorModel(),
+        MultiTaskLoss(None, tasks=("zfs_D_matrix",)),
+        TrainingConfig(
+            stage=CurriculumStage.STAGE_1A,
+            seed=1,
+            max_epochs=1,
+            device="cpu",
+            amp="off",
+        ),
+    )
+    with pytest.raises(TrainingError, match="non-held-out split"):
+        fresh.fit_scales([batch])
+
+
+@pytest.mark.model
+def test_trainer_guard_flag_and_other_corpus_types() -> None:
+    batch = _training_batch()
+    batch["corpus_type"] = ["synthetic", "unspecified"]
+    _trainer().train_step(batch)
+    batch["corpus_type"] = ["synthetic", "reference_validation_pilot"]
+    trainer = _trainer()
+    trainer.allow_reference_validation = True
+    trainer.train_step(batch)

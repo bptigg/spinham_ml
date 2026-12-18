@@ -103,7 +103,7 @@ class _FakePredictor:
                 / "resources"
                 / "isotopes.yaml"
             ),
-            "schema_version": 2,
+            "schema_version": 3,
             "uncertainty": {"calibrated": False, "available": True},
         }
 

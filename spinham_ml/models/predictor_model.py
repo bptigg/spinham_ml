@@ -88,7 +88,7 @@ class SpinHamPredictor(torch.nn.Module):
     def set_target_scales(self, values: Mapping[str, float]) -> None:
         """Set train-derived target scales used before prior projection."""
         normalized: dict[str, float] = {}
-        for name in ("zfs_D_matrix", "hyperfine_elec", "efg_V_matrix"):
+        for name in ("zfs_D_matrix", "zfs_D_ss", "hyperfine_elec", "efg_V_matrix"):
             if name not in values:
                 continue
             scale = float(values[name])
@@ -158,9 +158,11 @@ class SpinHamPredictor(torch.nn.Module):
             magmoms_low=batch.get("magmoms_low"),
             available_magmoms_low=batch.get("available_magmoms_low"),
             zfs_D_matrix_low=batch.get("zfs_D_matrix_low"),
+            zfs_D_ss_low=batch.get("zfs_D_ss_low"),
             hyperfine_elec_low=batch.get("hyperfine_elec_low"),
             efg_V_matrix_low=batch.get("efg_V_matrix_low"),
             available_zfs_low=batch.get("available_zfs_low"),
+            available_zfs_ss_low=batch.get("available_zfs_ss_low"),
             available_hyperfine_low=batch.get("available_hyperfine_low"),
             available_efg_low=batch.get("available_efg_low"),
             geometry_only=geometry_only,

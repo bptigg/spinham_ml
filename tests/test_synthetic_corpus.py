@@ -146,6 +146,11 @@ def test_synthetic_corpus_graphs_and_batches_without_network(
     assert batch["efg_V_matrix"].shape[1:] == (3, 3)
     assert batch["spin_strain_M"].shape == (4, 3, 3, 3, 3)
     assert batch["available_zfs_low"].dtype == torch.bool
+    assert set(batch["corpus_type"]) == {"synthetic-software-validation-only"}
+    assert batch["zfs_D_ss"].shape == (4, 3, 3)
+    assert batch["zfs_D_ss_low"].shape == (4, 3, 3)
+    assert int(batch["mask_zfs_ss"].sum()) == 2
+    assert batch["available_zfs_ss_low"].dtype == torch.bool
 
 
 @pytest.mark.model
@@ -201,6 +206,7 @@ def test_synthetic_corpus_drives_offline_training_inference_and_export(
             ).unsqueeze(0).repeat(atoms, 1, 1)
             return {
                 "zfs_D_matrix": zfs,
+                "zfs_D_ss": 0.5 * zfs,
                 "hyperfine_elec": hyperfine,
                 "efg_V_matrix": efg,
                 "spin_strain_M": torch.zeros(

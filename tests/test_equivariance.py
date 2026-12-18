@@ -69,6 +69,8 @@ def _input() -> dict[str, torch.Tensor]:
         "available_magmoms_low": torch.tensor(True),
         "zfs_D_matrix_low": zfs.unsqueeze(0),
         "available_zfs_low": torch.tensor(True),
+        "zfs_D_ss_low": (0.3 * zfs).unsqueeze(0),
+        "available_zfs_ss_low": torch.tensor(True),
         "hyperfine_elec_low": torch.randn(
             node_count, 3, 3, dtype=torch.float64
         ),
@@ -116,6 +118,7 @@ def test_model_is_o3_equivariant(rotation: torch.Tensor) -> None:
     transformed["edge_vector"] = data["edge_vector"] @ rotation.T
     for field in (
         "zfs_D_matrix_low",
+        "zfs_D_ss_low",
         "hyperfine_elec_low",
         "efg_V_matrix_low",
     ):
@@ -123,7 +126,7 @@ def test_model_is_o3_equivariant(rotation: torch.Tensor) -> None:
 
     actual = model(transformed)
 
-    for key in ("zfs_D_matrix", "hyperfine_elec", "efg_V_matrix"):
+    for key in ("zfs_D_matrix", "zfs_D_ss", "hyperfine_elec", "efg_V_matrix"):
         torch.testing.assert_close(
             actual[key],
             _rotate_rank2(expected[key], rotation),
@@ -384,6 +387,8 @@ def _batch_two_graphs(
         "available_hyperfine_low",
         "available_efg_low",
         "zfs_D_matrix_low",
+        "available_zfs_ss_low",
+        "zfs_D_ss_low",
     }
     edge_fields = {"edge_vector", "edge_distance"}
     for field in set(first) - {"edge_index", "batch"}:
@@ -402,6 +407,7 @@ def _batch_two_graphs(
     )
     batched["batch"] = torch.cat((first["batch"], torch.ones_like(second["batch"])))
     batched["zfs_D_matrix_low"] = batched["zfs_D_matrix_low"].reshape(2, 3, 3)
-    for field in graph_fields - {"zfs_D_matrix_low"}:
+    batched["zfs_D_ss_low"] = batched["zfs_D_ss_low"].reshape(2, 3, 3)
+    for field in graph_fields - {"zfs_D_matrix_low", "zfs_D_ss_low"}:
         batched[field] = batched[field].reshape(2)
     return batched

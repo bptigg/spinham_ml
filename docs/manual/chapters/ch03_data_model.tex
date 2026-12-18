@@ -1,7 +1,11 @@
 \chapter{Data model}
 
 The canonical record is the dataclass \texttt{SpinHamRecord} in
-\texttt{spinham\_ml/schema.py} (\texttt{SCHEMA\_VERSION = 2}).
+\texttt{spinham\_ml/schema.py} (\texttt{SCHEMA\_VERSION = 3}). Version 3 adds \texttt{zfs\_D\_ss} and
+\texttt{zfs\_D\_ss\_low} (3$\times$3, MHz), the mask \texttt{mask\_zfs\_ss} and
+\texttt{mass\_numbers} (integer array). $D_{SS}$ is never stored in
+\texttt{zfs\_D\_matrix} and never exported as total $D$.
+\texttt{migrate\_record\_mapping\_v2\_to\_v3} migrates v2 mappings.
 
 \section{Record contents}
 

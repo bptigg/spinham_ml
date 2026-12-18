@@ -289,3 +289,60 @@ def test_auxiliary_eigenvalues_require_matching_convention() -> None:
     ).compute(prediction, batch)
 
     assert result.records == {"hyperfine_eigenvalues": 1}
+
+
+@pytest.mark.model
+def test_zfs_ss_is_masked_when_absent_and_supports_residual_prior() -> None:
+    batch = _batch()
+    batch["zfs_D_ss"] = batch["zfs_D_matrix"].clone() * 0.5
+    batch["mask_zfs_ss"] = torch.tensor([False, False])
+    batch["zfs_D_ss_low"] = batch["zfs_D_ss"].clone()
+    batch["available_zfs_ss_low"] = torch.tensor([True, True])
+    scales = TargetScales({"zfs_D_ss": 1.0})
+    loss = MultiTaskLoss(scales, tasks=("zfs_D_ss",))
+
+    absent = loss.compute({"zfs_D_ss": torch.ones(2, 3, 3) * 9.0}, batch)
+    assert absent.total.item() == 0.0
+    assert absent.records == {}
+
+    batch["mask_zfs_ss"] = torch.tensor([True, True])
+    residual = MultiTaskLoss(
+        scales, tasks=("zfs_D_ss",), residual_tasks=("zfs_D_ss",)
+    )
+    result = residual.compute(
+        {
+            "zfs_D_ss": batch["zfs_D_ss_low"].clone(),
+            "prior_keep": torch.tensor([True, True]),
+        },
+        batch,
+    )
+    assert result.total.item() == 0.0
+    assert result.records == {"zfs_D_ss": 2}
+
+
+@pytest.mark.model
+def test_default_loss_and_scale_tasks_include_zfs_d_ss() -> None:
+    batch = _batch()
+    batch["zfs_D_ss"] = batch["zfs_D_matrix"].clone() * 0.5
+    batch["mask_zfs_ss"] = torch.tensor([True, True])
+    batch["mask_strain"] = torch.tensor([False, False])
+    scales = TargetScales.fit([batch], tasks=("zfs_D_matrix", "zfs_D_ss"))
+    assert "zfs_D_ss" in scales.values
+    assert "zfs_D_ss" in MultiTaskLoss(None).tasks
+    import inspect
+
+    default = inspect.signature(TargetScales.fit).parameters["tasks"].default
+    assert "zfs_D_ss" in default
+
+
+@pytest.mark.model
+def test_zfs_ss_scalar_metrics_use_distinct_keys() -> None:
+    batch = _batch()
+    batch["zfs_D_ss"] = batch["zfs_D_matrix"].clone() * 0.5
+    batch["mask_zfs_ss"] = torch.tensor([True, True])
+    prediction = {"zfs_D_ss": batch["zfs_D_ss"].clone()}
+    prediction["zfs_D_ss"][0, 1, 1] += 0.3
+    metrics = compute_physical_metrics(prediction, batch, tasks=("zfs_D_ss",))
+    entry = metrics["all"]["zfs_D_ss"]
+    assert "D_SS_mae" in entry and "E_SS_rmse" in entry
+    assert "D_mae" not in entry and "E_mae" not in entry

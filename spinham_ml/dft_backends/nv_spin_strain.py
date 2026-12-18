@@ -14,6 +14,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import sqrt
 
+from spinham_ml.physics import nv_frame_matrix
+
 Matrix = tuple[tuple[float, float, float], ...]
 
 COUPLINGS = ("h41", "h43", "h25", "h26", "h15", "h16")
@@ -21,9 +23,11 @@ SERIES = ("xx", "yy", "zz", "xz", "yz", "xy")
 
 # NV-frame axes in cubic coordinates (NV-10): e_z = (1,1,1)/sqrt3,
 # e_y = (1,-1,0)/sqrt2, e_x = e_y x e_z = (-1,-1,2)/sqrt6.
-E_Z = (1 / sqrt(3), 1 / sqrt(3), 1 / sqrt(3))
-E_Y = (1 / sqrt(2), -1 / sqrt(2), 0.0)
-E_X = (-1 / sqrt(6), -1 / sqrt(6), 2 / sqrt(6))
+# The vectors are defined once, in ``physics.nv_frame_matrix``.
+_R = nv_frame_matrix()
+E_X = tuple(float(v) for v in _R[:, 0])
+E_Y = tuple(float(v) for v in _R[:, 1])
+E_Z = tuple(float(v) for v in _R[:, 2])
 
 # Table I (MHz per unit strain) and its quoted standard deviations.
 PAPER_H = {
@@ -57,7 +61,8 @@ SIZE_ASSESSED = frozenset({"h43", "h16", "h26"})
 
 def frame_matrix() -> Matrix:
     """Columns are ``e_x, e_y, e_z`` in cubic coordinates (``v_cubic = R v_nv``)."""
-    return tuple((E_X[row], E_Y[row], E_Z[row]) for row in range(3))  # type: ignore[return-value]
+    rotation = nv_frame_matrix()
+    return tuple(tuple(float(v) for v in row) for row in rotation)  # type: ignore[return-value]
 
 
 def _matmul(a: Sequence[Sequence[float]], b: Sequence[Sequence[float]]) -> Matrix:

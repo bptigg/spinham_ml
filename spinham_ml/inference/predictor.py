@@ -45,10 +45,15 @@ from spinham_ml.training.trainer import CHECKPOINT_VERSION, CurriculumStage
 
 _PREDICTION_TASKS = (
     "zfs_D_matrix",
+    "zfs_D_ss",
     "hyperfine_elec",
     "efg_V_matrix",
     "spin_strain_M",
 )
+# Tasks whose outputs feed derived quantities (D/E scalars, isotope scaling,
+# quadrupole outputs) stay always-output for backward compatibility. Only the
+# remaining tasks are withheld when a checkpoint was not trained on them.
+_GATED_TASKS = ("zfs_D_ss", "spin_strain_M")
 
 
 class InferenceError(RuntimeError):
@@ -80,6 +85,7 @@ class InferencePredictor:
             None if isotope_config_path is None else str(isotope_config_path)
         )
         self.geometry_only_default = geometry_only
+        self.unavailable_tasks = _untrained_tasks(self.checkpoint_metadata)
 
     @classmethod
     def from_checkpoints(
@@ -191,6 +197,7 @@ class InferencePredictor:
                 {
                     task: prediction[task].detach().to(torch.float64).cpu().numpy()
                     for task in _PREDICTION_TASKS
+                    if task not in self.unavailable_tasks
                 }
             )
         mean, variance = _ensemble_moments(members)
@@ -229,6 +236,7 @@ class InferencePredictor:
                 task: np.sqrt(value) for task, value in variance.items()
             },
             "members": members,
+            "unavailable_tasks": list(self.unavailable_tasks),
             "member_count": len(self.models),
             "uncertainty": {
                 "method": (
@@ -259,6 +267,7 @@ class InferencePredictor:
                 "variance": {
                     task: f"({ARRAY_UNITS[task]})^2"
                     for task in _PREDICTION_TASKS
+                    if task not in self.unavailable_tasks
                 },
                 "D": "MHz",
                 "E": "MHz",
@@ -504,12 +513,32 @@ def _move_batch(batch: Mapping[str, Any], device: torch.device) -> dict[str, Any
     }
 
 
+def _untrained_tasks(
+    metadata: Sequence[Mapping[str, Any]],
+) -> tuple[str, ...]:
+    """Gated tasks absent from any member's recorded loss tasks.
+
+    Metadata without a ``loss.tasks`` entry (hand-built predictors) is treated
+    as carrying no training information, so nothing is withheld.
+    """
+    trained: set[str] | None = None
+    for item in metadata:
+        tasks = item.get("loss", {}).get("tasks") if isinstance(item, Mapping) else None
+        if tasks is None:
+            return ()
+        member = set(tasks)
+        trained = member if trained is None else trained & member
+    if trained is None:
+        return ()
+    return tuple(task for task in _GATED_TASKS if task not in trained)
+
+
 def _ensemble_moments(
     members: Sequence[Mapping[str, np.ndarray]],
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
     mean: dict[str, np.ndarray] = {}
     variance: dict[str, np.ndarray] = {}
-    for task in _PREDICTION_TASKS:
+    for task in members[0]:
         stack = np.stack([member[task] for member in members], axis=0)
         mean[task] = stack.mean(axis=0)
         variance[task] = (

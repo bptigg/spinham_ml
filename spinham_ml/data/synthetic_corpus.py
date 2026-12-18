@@ -12,7 +12,7 @@ import numpy as np
 
 from spinham_ml.schema import Fidelity, Source, SpinHamRecord, make_record_id
 
-SYNTHETIC_CORPUS_VERSION = 1
+SYNTHETIC_CORPUS_VERSION = 2
 DEFAULT_SYNTHETIC_SEED = 20261202
 
 
@@ -79,6 +79,9 @@ def _record(rng: np.random.Generator, index: int) -> SpinHamRecord:
         cell = None
 
     zfs = _symmetric_traceless(rng, scale=0.8 + index * 0.05)
+    # Deterministic spin-spin-only label derived from ``zfs`` (no extra RNG
+    # draws, so the existing corpus values are unchanged).
+    zfs_ss = 0.4 * zfs[np.ix_([1, 2, 0], [1, 2, 0])]
     hyperfine = np.stack(
         [_symmetric_general(rng, scale=10.0 + atom) for atom in range(atom_count)]
     )
@@ -96,6 +99,8 @@ def _record(rng: np.random.Generator, index: int) -> SpinHamRecord:
     fields: dict[str, Any] = {}
     if index in {0, 2, 3, 5}:
         fields.update(zfs_D_matrix=zfs, mask_zfs=True)
+    if index in {0, 3, 5}:
+        fields.update(zfs_D_ss=zfs_ss, mask_zfs_ss=True)
     if index in {0, 1, 3}:
         atom_mask = np.ones(atom_count, dtype=np.bool_)
         if index == 3:
@@ -123,6 +128,7 @@ def _record(rng: np.random.Generator, index: int) -> SpinHamRecord:
         fields.update(
             magmoms_low=rng.normal(size=atom_count),
             zfs_D_matrix_low=zfs * 0.75,
+            zfs_D_ss_low=zfs_ss * 0.8,
             hyperfine_elec_low=hyperfine * 0.8,
             efg_V_matrix_low=efg * 0.9,
         )
@@ -192,6 +198,7 @@ def _manifest_entry(record: SpinHamRecord) -> dict[str, Any]:
         name
         for name in (
             "zfs_D_matrix",
+            "zfs_D_ss",
             "hyperfine_elec",
             "hyperfine_eigenvalues",
             "efg_V_matrix",
@@ -204,6 +211,7 @@ def _manifest_entry(record: SpinHamRecord) -> dict[str, Any]:
         for name in (
             "magmoms_low",
             "zfs_D_matrix_low",
+            "zfs_D_ss_low",
             "hyperfine_elec_low",
             "efg_V_matrix_low",
         )

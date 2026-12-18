@@ -1308,3 +1308,309 @@ and [HANDOFFS_OLD.md](HANDOFFS_OLD.md). Follow
   renderer sources are committed.
 - **Required next-agent tier:** Tier H (F1, F2, F5, F6, F7, Q12-A/B), then Tier M, then
   a short Tier R recheck.
+
+## 2026-12-17 Tier H draft: NV- record decisions and output contract
+
+- **Task:** Draft the Tier H decision memo and NV- output contract recommended by
+  `docs/codebase_alignment_review.md` (F1, F2, F3, F5, F7).
+- **Agent model:** Claude Opus 5.5 (`claude-opus-5-5`). Documents only; no code,
+  schema, protocol, YAML or test changed; no DFT.
+- **Created:** `docs/tier_h_nv_record_decisions.md` (NV-RECORD-DECISIONS-v0.1,
+  `draft_awaiting_tier_h`: D1 separate `zfs_D_ss` target; D2 `M` canonical with an
+  `h`-to-`M` bridge in `physics.py`; D3 optional per-atom `mass_numbers`; D4 hyperfine =
+  FC total incl. core relaxation + symmetrized dipolar, N-only labels; D5 EFG from
+  magres, a.u. factor, sign verified on printed `Cq`; D6 pilot = reference/validation,
+  `fidelity=low`, split guard; D7 one record from LOCK-S4/S5(/S7b), record-Cartesian
+  frame, `defect_center` rule) and `docs/nv_output_contract.md`
+  (NV-OUTPUT-CONTRACT-v0.1: inputs, field mapping, provenance keys, GIPAW parser rules,
+  closed refusal list, fixture tests).
+- **Open choices for Tier H:** core relaxation in/out (D4); `defect_center` rule (D7).
+- **Recommended next task:** Tier H disposition of D1-D7 (table at the end of the memo);
+  then Tier M (Sonnet) steps 1-4 of the memo's implementation order, which need no
+  pilot run. The launch rulings from the Tier R final review remain separate.
+
+## 2026-12-17 Owner disposition: NV-RECORD-DECISIONS D4 and D7
+
+- **Accepted as recommended:** D4 (hyperfine label = Fermi contact total *including* core
+  relaxation + symmetrized dipolar, divided by `g_n(14N)`; N-only labels; core-relax value
+  kept in provenance; to be confirmed against S6/GP-07) and D7 (one record per defect from
+  LOCK-S4/S5(/S7b), staged immutable versions, record-Cartesian frame, `defect_center` =
+  centroid of N and the three vacancy-bordering C in the relaxed geometry).
+- **Still awaiting Tier H:** D1, D1b, D2, D2b, D3, D5, D6. Tier R to verify the
+  Szász et al. PRB 88, 075202 (2013) citation added to D4.
+
+## 2026-12-17 Owner disposition: NV-RECORD-DECISIONS D1-D3, D5, D6 (memo fully accepted)
+
+- **Accepted as recommended:** D1 (separate `zfs_D_ss` target + `mask_zfs_ss`), D1b
+  (`zfs_D_matrix_low` = total `D`; new `zfs_D_ss_low`), D2 (`M` canonical; `h`-to-`M`
+  bridge in `physics.py`), D2b (strained points are evidence, not records), D3 (optional
+  per-atom `mass_numbers` + provenance keys), D5 (EFG from `.magres`, a.u. to V/m^2, sign
+  verified on printed `Cq`), D6 (pilot = reference/validation, `fidelity=low`, split guard).
+  With D4/D7 earlier, NV-RECORD-DECISIONS-v0.1 is `accepted`.
+- **Verified for D2:** general `M` has 30 free components; C3v in the NV frame leaves 6;
+  the `h -> M` map from `d_elements_from_h` has rank 6 and is C3v-invariant, so `h` is a
+  lossless parameterization for NV-. Recorded in the memo as a required Tier M test.
+- **Next:** short Tier R read of `docs/nv_output_contract.md`, then Tier M (Sonnet) steps
+  1-4 of the memo's implementation order (schema v3 + migration; `zfs_D_ss` task;
+  `physics.py` EFG constant and `spin_strain_from_nv_couplings`; GIPAW parser on the GP-02
+  fixtures). None needs a pilot run. Tier R still to verify the Szász et al. citation (D4).
+
+## 2026-12-17 Tier R review of NV-OUTPUT-CONTRACT-v0.1
+
+- **Reviewer:** Claude Sonnet 5.5 (`claude-sonnet-5-5`) subagent; independent of the
+  Opus 5.5 author per course_of_action.md:40-50. Read-only; `pytest` 577 passed.
+- **Verdict:** **Accept with required changes.** The h->M bridge (max rel. error 1.1e-15
+  over 20 random strains), frame-rotation direction, 511-atom count, charge/magnetization
+  signs, EFG factor and hyperfine convention are confirmed.
+- **Blocking:** R-NV-1 source must be the *primary* S4.n4 scf/gipaw runs, not the rep run
+  (rep runs use their own rep-relax geometry, protocol YAML:564-567). R-NV-2 lock geometry
+  entries hold only `[role, supercell_n, geometry_id, run_name]` (YAML:419); name and hash the
+  retained geometry-object file; geometry objects are already in angstrom (no bohr step);
+  require S5.n4 and S7b `geometry_id` == LOCK-S4 n=4 `geometry_id`.
+- **Major:** R-NV-3 `defect_center` needs minimum-image wrapping (vacancy at origin);
+  R-NV-4 PyZFS frame double-rotation risk (record input frame; check D_ss axis vs N-V axis);
+  R-NV-5 the `Cq` sign check is circular and untestable on GP-02 (N EFG = 0) - use a
+  synthetic tensor + the S6/GP-07 external check; R-NV-6 state which S7b outcomes allow
+  version B (`pass_size_not_assessed` is expected) and `supersedes` is unsupported in
+  storage/dataset; R-NV-7 magres prints 4 decimals vs log 6 (verified), so magres is not
+  "full precision" and fails schema tracelessness - changes accepted D5's source choice.
+- **Minor/Nit:** R-NV-8..R-NV-18 (complete field list incl. `units`; refusal 7 scope;
+  close the refusal list; Q printed in mb not 1e-30 m^2; C mass_number 13 not copied;
+  S5 mandatory; split-guard home; reuse `ORCA_EFG_AU_TO_V_PER_M2`; g_n print precision;
+  reuse `geometry_id` in `structure_id`; provenance float format).
+- **Needs owner/Tier H:** amend D5 source (log 6-decimal block vs magres); R-NV-6 (which
+  S7b outcomes, and B-only vs implementing supersession). The rest are Tier M-free doc fixes
+  to the contract by the author, then a short Tier R recheck.
+
+## 2026-12-17 Tier R recheck of NV-OUTPUT-CONTRACT-v0.2 -> v0.2.1 (accepted)
+
+- **Reviewer:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), same independent reviewer.
+  **Verdict: Accept.** R-NV-1..R-NV-18 resolved (3, 10 mostly; finished in v0.2.1).
+  Scratch-verified: FC sums <= 1.0e-6, T_dip and EFG trace residuals <= 1.0e-6 on GP-02
+  (no false E14/E19), g_n species index (N = species 2 in GP-02), D_SS axis check
+  (|cos| 1.0 correct, 0.577 for double or missing rotation), vacancy shell 1.85 vs 2.52 A.
+- **Minor R-NV-19..22 fixed in v0.2.1 (author, Opus 5.5):** E14/E19 bounds 2e-6 (slack
+  over 1.5e-6 worst-case rounding); species index from `ATOMIC_SPECIES`, species name passed
+  to the parser; origin-drift guard (four-neighbour centroid within 0.2 A of the origin,
+  E23), and N->V uses that centroid; reference geometry selected by run name
+  (`S4.n4.relax` / highest `S4.n4.restart<k>`), not `role`; rep-run citation corrected
+  (rep_runs YAML:561-570 + reproducibility YAML:505-507; repeatability_pairs YAML:485 is S5);
+  N/C atom-count check added to E17; E27 documented as a backstop. Memo D7 leftovers fixed
+  (S7 verdict wording, PyZFS frame `cell`|`nv`, `defect_center` marked accepted).
+- **State:** NV-RECORD-DECISIONS-v0.1 accepted (D5/D7 amended); NV-OUTPUT-CONTRACT-v0.2.1
+  `tier_r_accepted`. Docs only; nothing committed.
+- **Next (Tier M, Sonnet):** memo implementation order steps 1-4 / contract section 8:
+  schema v3 (`zfs_D_ss`, `zfs_D_ss_low`, `mask_zfs_ss`, `mass_numbers`, units) + v2->v3
+  migration; `zfs_D_ss` model/loss/metrics task; `physics.py` `EFG_AU_TO_V_PER_M2` alias and
+  `spin_strain_from_nv_couplings` (+ C3v invariance/rank-6 tests); `gipaw_parse.py` on the
+  GP-02 fixtures; dataset `corpus_type` + split guard. None needs a pilot run. Still open
+  elsewhere: Tier R check of the Szász et al. citation (D4); the launch rulings from the
+  NV package final review (F1/F2 binding, F5-F7, Q12-A/B).
+
+## 2026-12-17 Tier R review of decision D4 (hyperfine label, core relaxation)
+
+- **Reviewer:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), independent of the Opus 5.5 author;
+  read-only, used web search for the literature. **Verdict: Accept with required changes.**
+  The D4 ruling stands; no Tier H amendment needed.
+- **Citation:** verified. K. Szász, T. Hornos, M. Marsman, A. Gali, "Hyperfine coupling of
+  point defects in semiconductors by hybrid density functional calculations: The role of core
+  spin polarization", PRB 88, 075202 (2013), doi:10.1103/PhysRevB.88.075202. Its general
+  finding (the core contribution can be very large) is supported. The memo's 14N-specific
+  claim ("comparable to the valence one") could not be verified from accessible text.
+- **Experimental 14N NV-:** Felton et al., PRB 79, 075203 (2009): A_par = -2.14(7) MHz,
+  A_perp = -2.70(7) MHz (signs from secondary tabulations); a_iso = -2.51 MHz.
+- **Fixed in the memo (author, Opus 5.5):** R-D4-1 rationale rewritten (full citation, no
+  14N size claim, Felton values; dropped "about -2 MHz" and "to be verified"); R-D4-2 stale
+  "Tier H must pick one" and "Recommendation" text replaced by "Ruling (accepted)";
+  R-D4-3 the S6/GP-07 comparison is a hard gate and must report 14N a_iso with and without
+  core relaxation against Felton and the all-electron reference (GIPAW method 1 differs
+  from Szász's PAW approach and is unvalidated for 2p elements); R-D4-4 GP-02 value marked
+  as non-NV-. The contract already implements D4 faithfully, so it needed no change.
+- **Note for the S6 protocol work:** add the both-variants 14N report to the GP-07 ladder
+  when S6 data slots are filled.
+
+## 2026-12-17 Tier M implementation of TM-NV-RECORD-PLAN-v1, M1-M5 (M6 not started)
+
+- **Implementer:** Tier M, Claude Sonnet 5.5 (`claude-sonnet-5-5`). Code and tests only;
+  no DFT, no lock or review records, no docs/protocol/YAML edits, nothing committed.
+- **Done:** M1 schema v3 (`zfs_D_ss`, `zfs_D_ss_low`, `mask_zfs_ss`, `mass_numbers`, units,
+  `migrate_record_mapping_v2_to_v3`, store/record refusal naming it); M2 `zfs_D_ss` task
+  (head on pooled features, fusion prior, dataset, loss, metrics, inference task, synthetic
+  corpus labels; exports untouched, tests assert `zfs_D_ss` is never exported as total D);
+  M3 `physics.py` (`EFG_AU_TO_V_PER_M2`, `nv_frame_matrix`, `spin_strain_from_nv_couplings`,
+  `nv_couplings_from_spin_strain`; `nv_spin_strain` frame now derived from it);
+  M4 `dft_backends/gipaw_parse.py` + `tests/test_gipaw_parse.py` (GP-02 fixture, one
+  corrupted copy per E08/E11/E12/E13/E14/E15/E18/E19/E20, synthetic non-zero N EFG);
+  M5 `corpus_type` in dataset metadata and `allow_reference_validation` split guard.
+- **Stopped before M6** (`qe_nv_records.py`): a fixture lock graph needs protocol decisions
+  that are not written down (see report). No M6 code was added.
+- **Files:** src: `schema.py`, `__init__.py`, `physics.py`, `data/{dataset,storage,
+  synthetic_corpus}.py`, `models/{tensor_heads,fusion,predictor_model}.py`,
+  `training/{losses,metrics,trainer}.py`, `inference/predictor.py`,
+  `dft_backends/nv_spin_strain.py`, new `dft_backends/gipaw_parse.py`. Tests: new
+  `test_gipaw_parse.py`; extended `test_{schema,storage,physics,tensor_heads,equivariance,
+  losses,inference,spin_dynamics,molspin_adapter,synthetic_corpus}.py`; version constants
+  updated in `test_{compatibility,dry_run,training_smoke}.py`.
+- **Checks:** pytest 620 passed (baseline 577); ruff clean; compileall clean; git diff --check clean.
+- **Split of duty (M1):** the schema checks `mass_numbers` only as 0 or Z <= A <= 300; the
+  isotope-table check (E16/E17) belongs to the ingester or builder.
+- **Deviations:** see the final report of this task (held-out split names, eta check
+  threshold, forward model imported lazily in `physics`, `zfs_ss` prior projection widens
+  `prior_irreps`, default loss tasks unchanged).
+- **Next:** Tier R review by a model other than Sonnet 5.5; Tier H to settle the M6 inputs.
+
+## 2026-12-17 Owner decisions: NV- record builder (M6) conventions
+
+- **Record:** `docs/tier_h_nv_m6_conventions.md` (NV-M6-CONVENTIONS-v0.1, accepted; all as
+  recommended). Drafted by Claude Opus 5.5 after the Tier M agent stopped before M6.
+- **C1** post-run *retain* step copies the required outputs into the run dir and reseals
+  `SHA256SUMS`; the lock's `sums_sha256` cites the post-retain file (no lock-schema change).
+  **C2** fixed names: `pw.in.out`, `pw.xml`, `projwfc.in.out`, `gipaw.in.out`, `efg.magres`,
+  and `relaxed_geometry.json` (item 7). **C3** reference geometry = relax run's
+  `relaxed_geometry.json`, and the label runs' `geometry.json` must share its `geometry_id`;
+  before item 7, the GIPAW run `geometry.json` is used, with provenance noting it. **C4** runs
+  are found via `R/runs/<stage>/<run name>/` using the launcher's parsing, verified against
+  the lock evidence hashes. **C5** M6 is split: M6a builder with a `DssResult` interface now,
+  M6b PyZFS later (the owner is writing a PyZFS research doc for `docs/`); the ED-02 PyZFS
+  evidence must state frame, units, matrix convention and print precision. **C6** the S7
+  result is `LOCK-S7b.rule_report.json` (schema in the doc), hash = `lock_rule_report_sha256`.
+- **To fold in:** protocol revision 13 (with the launch rulings); contract v0.2.2 and plan
+  update (new Tier M items: retain tool, S7 report writer/validator, then M6a), deferred
+  until the in-flight Opus Tier R review of M1-M5 returns.
+
+## 2026-12-17 Tier R review of Tier M M1-M5 (TM-NV-RECORD-PLAN-v1)
+
+- **Reviewer:** Claude Opus 5.5 (`claude-opus-5-5`) subagent, independent of the Sonnet 5.5
+  implementer. Read-only. 620 passed; ruff clean. **Verdict: Accept with required changes**
+  (no blocking).
+- **Major R-TM-1:** the predictor always outputs `zfs_D_ss`, but default loss/scale tasks omit
+  it, so default-trained checkpoints return an untrained head with ensemble variance that
+  looks like real uncertainty (`inference/predictor.py:46-48`, `training/losses.py:96-100,184-188`).
+- **Minor:** R-TM-2 physics test re-derives the implementation (add a spin-1 Hamiltonian-level
+  test); R-TM-3 v2 HDF5 refusal misses the migration hint (`schema.py:546`, `np.int64` vs
+  `int`), and v2 stored data cannot be migrated; R-TM-4 half-ulp tolerances fail on exact
+  rounding ties (`gipaw_parse.py:332`, `:282`; add ~1e-12 slack); R-TM-5 Cq sign ambiguous
+  near eta = 1 (`:476`; compare |Cq| when |Vzz|-|Vyy| < 3e-6 a.u.); R-TM-6 `nv_spin_strain.E_X`
+  1 ulp off HEAD (use literal [-1,-1,2]/sqrt6); R-TM-7 Fermi-contact header not asserted
+  (`:226`); R-TM-8 `equivalent()` raises on None vs array (`schema.py:519`, pre-existing);
+  R-TM-9 missing negative tests (E11 absent, E12 variants, E15 index absent, E19
+  antisymmetric, E20 label); R-TM-10 split guard bypassable outside `create_split_manifest`.
+- **Nits:** D_SS metrics keyed "D"/"E" (rename D_SS/E_SS); `SYNTHETIC_CORPUS_VERSION` not
+  bumped; eta skip reported as 0 error; storage refusal names v2->v3 for any version; lazy
+  `dft_backends` import in `physics`.
+- **Deviations:** split-guard semantics agreed; eta/Cq structure agreed, with the eta bound
+  changed to 5e-6 + (2+eta)*1.5e-6/|Vzz| and the |Vzz| < 1e-4 skip to be recorded in the
+  contract; others agreed except R-TM-1.
+- **Independently verified:** spin-1 Hamiltonian check of the h->M bridge (6.7e-16; the
+  reversed rotation fails at 1.24); `zfs_D_ss` equivariance with rotation and inversion
+  (<= 1.4e-7, the same floor as total ZFS); D_SS cannot reach a total-D export.
+- **M6 gaps:** no SCF-XML reader (needed for E08-E10); `check_efg` does not return the
+  projected V/m^2 tensor; fix R-TM-3/R-TM-8 first; PyZFS parser absent (M6b).
+
+## 2026-12-17 Owner decisions on the M1-M5 review; plan v1.1
+
+- **Decided (all as recommended):** R-TM-1 both fixes (`zfs_D_ss` in the default loss tasks,
+  and the predictor gates untrained tasks); EFG tolerances tightened to the analytic eta
+  bound, plus |Cq| near eta = 1, the |Vzz| < 1e-4 a.u. eta skip and 1e-12 tie slack, recorded
+  in contract v0.2.3; R-TM-3 hint fix only (no store-migration tool); R-TM-10 trainer guard
+  added.
+- **Docs:** `docs/nv_output_contract.md` v0.2.3 (points to NV-M6-CONVENTIONS; section 3.2
+  tolerances); `docs/tier_m_nv_record_plan.md` gains section "TM-NV-RECORD-PLAN-v1.1": F
+  (review fixes), G (retain tool, SCF-XML reader, `check_efg` V/m^2 output, S7 report), M6a
+  (builder), M6b (PyZFS; blocked on the owner's research doc).
+- **Next:** Tier M (Sonnet) runs plan v1.1 F, G, M6a; then Tier R by a non-Sonnet model.
+
+## 2026-12-17 Owner decisions: NV- S5 D_SS route via PyZFS (Z1-Z4)
+
+- **Record:** `docs/tier_h_nv_s5_pyzfs_decisions.md` (NV-S5-PYZFS-DECISIONS-v0.1, accepted),
+  based on the owner's `docs/pyzfs_outcar_research.md`. Drafted by Claude Opus 5.5.
+- **Design:** a dedicated D-SCF run on the locked geometry, separate from GIPAW runs.
+  **Z1** measure first: an n = 2 PAW vs norm-conserving comparison, with PAW accepted if every
+  D element agrees within 1% of |Dzz|; needs a Tier H record allowing NC UPFs for D-SCF only.
+  **Z2** offline `.dat` -> HDF5 converter matching PyZFS's qeh5 layout (after checking for
+  native `.dat` support), validated once against PyZFS's cube route on a small system. The
+  scratch probe read GP-02 `wfcup1.dat` cleanly (ngw 1503, 17 bands); PAW band-1 norm is 1.067.
+  **Z3** Gamma-only D runs (1x1x1 Gamma-centred grid); the S2D D k-step is dropped
+  (`k_rule: gamma_only_pyzfs`), and n = 2..4 finite size covers k. **Z4** Python wrapper
+  around ZFSCalculation writes canonical JSON (D, eigen, Dvalue/Evalue, versions, units,
+  frame); zfs.xml and stdout are retained and cross-checked.
+- **Blocking M6b:** owner evidence item 1 (PyZFS source answers on .dat support,
+  Gamma-only, wrapper API, units, frame). Fold into protocol revision 13 with the launch
+  rulings.
+
+## 2026-12-17 Owner rulings on the NV- launch findings (input to protocol revision 13)
+
+- **Record:** `docs/tier_h_nv_launch_rulings.md` (NV-LAUNCH-RULINGS-v0.1, accepted; all as
+  recommended). Drafted by Claude Opus 5.5.
+- **F1** launch derives every run's full expected settings from stage, tag and kind, and
+  refuses mismatches. **F2** closed per-stage geometry-source table; check-8 exemption
+  narrowed to S0 rep runs. **F5** GIPAW prefix/outdir = SCF partner's; the SCF must have
+  ended exit 0 and be retained; pw.xml hash recorded. **F6** MPI launcher pinned (path +
+  sha256) and recorded. **F7** append-only `configs/qe_nv_protocol_amendments.jsonl`; locks
+  survive only `append_rungs` steps. **F13** text fixes approved. **Q12-A** resolved by Z3
+  (Gamma-only D). **Q12-B** S7 relax uses S2S3/S3 locks; S7 D evaluation uses S2D locks
+  (Gamma-only).
+- **Next on this track:** Tier H drafts protocol revision 13 (these rulings + Z1-Z4 + C1/C2/C6),
+  then a Tier R check by another model, then Tier M implements F1/F2/F5/F6/F7 plus the
+  no-ruling fixes F4, F8-F12, F14. No REVIEW.json until then.
+
+## 2026-12-17 Tier M implementation of TM-NV-RECORD-PLAN-v1.1: F, G, M6a (M6b not started)
+
+- **Implementer:** Tier M, Claude Sonnet 5.5 (`claude-sonnet-5-5`). Code and tests only; no DFT,
+  no network, no lock/review records, no docs/protocol/YAML edits, nothing committed.
+- **Done:** **F** review fixes F1-F10 (default loss/scale tasks include `zfs_D_ss`; predictor
+  withholds untrained gated tasks and lists `unavailable_tasks`; spin-1 Hamiltonian test of the
+  h->M bridge; v2 HDF5/store hints; contract v0.2.3 tolerances with `1e-12` tie slack, analytic
+  eta bound, `|Cq|` near eta = 1, eta skip count; literal `e_x`, bit-identical to HEAD; Fermi header
+  tokens; `equivalent()` None-vs-array; negative tests; trainer reference-validation guard
+  `allow_reference_validation`; `D_SS`/`E_SS` metric keys; `SYNTHETIC_CORPUS_VERSION` 2).
+  **G** retain tool (`qe_nv_retain.py`, CLI `retain`), SCF-XML reader (`qe_scf_xml.py`),
+  `check_efg` returns `.efg_v_m2`, S7 report writer/validator (`qe_nv_s7_report.py`).
+  **M6a** record builder (`qe_nv_records.py`: `build_nv_record`, `write_nv_record_file`,
+  `DssResult`, `NVRecordError` E01-E27).
+- **Files:** new `dft_backends/{qe_nv_retain,qe_scf_xml,qe_nv_s7_report,qe_nv_records}.py`,
+  tests `test_qe_nv_{retain,s7_report,records}.py`, `test_qe_scf_xml.py`, `tests/nv_record_fixture.py`.
+  Modified: `inference/predictor.py`, `training/{losses,metrics,trainer}.py`, `physics.py`
+  (`nv_frame_matrix` literal `e_x`, new `BOHR_TO_ANGSTROM`), `schema.py`, `data/{storage,
+  synthetic_corpus}.py`, `dft_backends/gipaw_parse.py`, `scripts/qe_nv_pilot.py`, and tests
+  (`test_{inference,losses,physics,schema,storage,training_smoke,gipaw_parse}.py`).
+- **Checks:** pytest 745 passed (baseline 620); ruff clean; compileall clean; git diff --check clean.
+- **Deviations / questions:** see the final report of this task (numbered list).
+- **Next:** Tier R review by a model other than Sonnet 5.5; M6b (PyZFS) stays blocked.
+
+## 2026-12-17 Session close: next steps set by the owner
+
+- **Agent:** Claude Opus 5.5 (`claude-opus-5-5`), coordinating. The Tier M v1.1 run (Sonnet
+  5.5) is complete (745 passed; verified). Nothing committed.
+- **The owner deferred** the Tier R review of plan v1.1 F/G/M6a to the next session.
+- **Next session, in order:** (1) a non-Sonnet Tier R review of F/G/M6a (focus: Tier M
+  deviations 1, 4, 5, 8, 9, 11, the retain semantics, E09 on a real 511-atom pw.xml);
+  (2) a complete codebase review and progress tracker in the style of
+  `docs/codebase_alignment_review.md`, as a new dated doc tracking F1-F10 progress and a
+  decision/implementation/review table for D1-D7, C1-C6, Z1-Z4 and the launch rulings;
+  (3) owner's choice: protocol revision 13 (also settle Tier M deviations 8 and 9) and/or
+  commit. Full detail in `.claude/HANDOFF.md`.
+
+## 2026-12-17 Tier M: record of the v1.1 F/G/M6a deviations (partial, reconstructed)
+
+- **Agent:** Claude Sonnet 5.5 (Tier M), docs only. Nothing committed.
+- **Problem (finding N6 of `docs/codebase_alignment_review_2.md`):** the 13 deviations from the
+  v1.1 Tier M run were only in that run's final report, which is not in the repo. The text at the
+  "Deviations / questions" line of the 2026-12-17 v1.1 entry points to a report that cannot be
+  recovered from the repo.
+- **Recoverable now (descriptions come from the Opus review of the code, not from the original
+  report; the numbering is the original's):**
+  - **1:** predictor gating covers only `zfs_D_ss` and `spin_strain_M`; `zfs_D_matrix`, hyperfine
+    and EFG are always output (`predictor.py`).
+  - **2:** contract v0.2.3 EFG tolerances applied (plan R-TM-4/R-TM-5).
+  - **4, 5:** `DssResult` and E22 bounds: trace <= 2 x floor, antisymmetric part <= 1 x floor,
+    each plus 1e-12 slack; axis check |cos| >= 0.99 (`qe_nv_records.py:89-92, :425-449`). The
+    floor depends on evidence that does not exist yet.
+  - **8, 11:** run selection: `_primary` accepts `S4.n4` and `S4.n4.*` (restarts), and silently
+    skips cited runs it cannot locate (`qe_nv_records.py:544-566`). Restart-name spelling is for
+    revision 13 to settle.
+  - **9:** S7b zero strain = an n = 4 entry whose run name does not match
+    `(?:^|_)eps(xx|...)[pm]` (`qe_nv_records.py:95, :717-729`). Revision 13 must define it.
+- **Not recoverable:** deviations 3, 6, 7, 10, 12 and 13. They exist only in the lost report.
+- **Next:** the owner or the session that has the original report should paste the full list here
+  before the non-Sonnet Tier R review starts. Do not infer the missing six from the code.

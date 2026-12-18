@@ -7,14 +7,18 @@ and focus on the minimum evidence for a real-data Phase-1 claim.
 \section{Findings}
 
 \begin{description}
-\item[F1 (high) NV pilot is a closed island.] No \texttt{qe\_nv\_*} module or
+\item[F1 (high) NV pilot is a closed island.] \emph{Status 2026-12-17: largely
+closed in the uncommitted tree by the NV record path (\texttt{qe\_nv\_records},
+\texttt{gipaw\_parse}, \texttt{qe\_scf\_xml}, \texttt{qe\_nv\_retain}); M6b (PyZFS) is
+still blocked and the Tier R review is pending.} Original finding: no \texttt{qe\_nv\_*} module or
 \texttt{nv\_spin\_strain.py} imports \texttt{SpinHamRecord}, \texttt{StructureData},
 \texttt{RecordStore} or \texttt{QEBackend}. There is no NV parser or record
 builder, so an authorized pilot yields manifests, ledgers and slope reports
 the model cannot consume. The package is about four times the size of
 \texttt{models/}. Recommendation: define the NV output contract before more
 launch hardening.
-\item[F2 (high) Schema cannot represent $D_{SS}$.] \texttt{zfs\_D\_matrix}
+\item[F2 (high) Schema cannot represent $D_{SS}$.] \emph{Status: closed by schema v3
+(\texttt{zfs\_D\_ss}).} Original finding: \texttt{zfs\_D\_matrix}
 is a single tensor with no contribution label, the QE route is $D_{SS}$-only,
 and \texttt{physics.py} forbids presenting $D_{SS}$ as total.
 \texttt{ZFSContributions} is unused by schema, data and training. Needs a Tier H

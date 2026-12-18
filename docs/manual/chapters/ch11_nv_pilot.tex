@@ -28,8 +28,10 @@ document \texttt{docs/qe04\_nv\_pilot\_tier\_h\_protocol.md}.
 
 \texttt{python -m scripts.qe\_nv\_pilot} with subcommands \texttt{build-geometry},
 \texttt{render}, \texttt{dry-run}, \texttt{check}, \texttt{init-ledger},
-\texttt{summarize}, \texttt{authorize} and \texttt{launch}
-(\texttt{--execute} is required for a real launch). See Appendix~A.
+\texttt{summarize}, \texttt{authorize}, \texttt{retain} and \texttt{launch}
+(\texttt{--execute} is required for a real launch). \texttt{retain} takes
+\texttt{--stage} and repeatable \texttt{--run}, retains and reseals completed
+runs (conventions C1/C2) and prints name and \texttt{sums\_sha256} digest. See Appendix~A.
 
 \section{Limits}
 

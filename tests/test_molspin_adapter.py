@@ -27,7 +27,7 @@ def _prediction() -> dict[str, object]:
     }
     return {
         "artifact_version": 1,
-        "schema_version": 2,
+        "schema_version": 3,
         "record_ids": ["record-a"],
         "atoms": [atom],
         "electron_spins": np.array([1.0]),
@@ -114,3 +114,11 @@ def test_export_rejects_missing_or_incompatible_artifact_version(
 
     with pytest.raises(MolSpinExportError, match="artifact_version|expected 1"):
         build_molspin_input(prediction)
+
+
+def test_zfs_d_ss_is_never_exported_as_total_d() -> None:
+    prediction = _prediction()
+    prediction["zfs_D_ss"] = np.diag([7.0, -3.5, -3.5])[None]
+    baseline = build_molspin_input(_prediction())
+    assert repr(build_molspin_input(prediction)) == repr(baseline)
+    assert "zfs_D_ss" not in repr(build_molspin_input(prediction))

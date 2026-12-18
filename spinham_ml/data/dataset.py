@@ -51,6 +51,7 @@ _METADATA_FIELDS = frozenset(
         "group_id",
         "host",
         "hyperfine_convention",
+        "corpus_type",
     }
 )
 _ATOM_MASK_FIELDS = frozenset(
@@ -66,11 +67,14 @@ _GLOBAL_FIELDS = frozenset(
         "defect_center",
         "zfs_D_matrix",
         "zfs_D_matrix_low",
+        "zfs_D_ss",
+        "zfs_D_ss_low",
         "spin_strain_M",
         "is_periodic",
         "charge",
         "spin_multiplicity",
         "mask_zfs",
+        "mask_zfs_ss",
         "mask_hyperfine",
         "mask_hyperfine_eigenvalues",
         "mask_efg",
@@ -79,6 +83,7 @@ _GLOBAL_FIELDS = frozenset(
         "available_defect_center",
         "available_magmoms_low",
         "available_zfs_low",
+        "available_zfs_ss_low",
         "available_hyperfine_low",
         "available_efg_low",
     }
@@ -121,6 +126,8 @@ def _tensor_shapes(record: SpinHamRecord) -> Mapping[str, tuple[int, ...]]:
         "magmoms_low": (atoms,),
         "zfs_D_matrix": (3, 3),
         "zfs_D_matrix_low": (3, 3),
+        "zfs_D_ss": (3, 3),
+        "zfs_D_ss_low": (3, 3),
         "hyperfine_elec": (atoms, 3, 3),
         "hyperfine_eigenvalues": (atoms, 3),
         "hyperfine_elec_low": (atoms, 3, 3),
@@ -156,6 +163,7 @@ def record_to_tensors(
         "hyperfine_convention": validated.provenance.get(
             "hyperfine_convention", "not_applicable"
         ),
+        "corpus_type": validated.provenance.get("corpus_type", "unspecified"),
         "atomic_numbers": torch.as_tensor(
             validated.atomic_numbers, dtype=torch.long
         ),
@@ -174,6 +182,7 @@ def record_to_tensors(
         ),
         "is_periodic": torch.tensor(validated.is_periodic, dtype=torch.bool),
         "mask_zfs": torch.tensor(validated.mask_zfs, dtype=torch.bool),
+        "mask_zfs_ss": torch.tensor(validated.mask_zfs_ss, dtype=torch.bool),
         "mask_hyperfine": torch.tensor(
             validated.mask_hyperfine, dtype=torch.bool
         ),
@@ -193,6 +202,9 @@ def record_to_tensors(
         ),
         "available_zfs_low": torch.tensor(
             validated.zfs_D_matrix_low is not None, dtype=torch.bool
+        ),
+        "available_zfs_ss_low": torch.tensor(
+            validated.zfs_D_ss_low is not None, dtype=torch.bool
         ),
         "available_hyperfine_low": torch.tensor(
             validated.hyperfine_elec_low is not None, dtype=torch.bool

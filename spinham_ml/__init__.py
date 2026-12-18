@@ -51,6 +51,7 @@ from .schema import (
     Source,
     SpinHamRecord,
     make_record_id,
+    migrate_record_mapping_v2_to_v3,
 )
 
 __all__ = [
@@ -73,6 +74,7 @@ __all__ = [
     "SchemaValidationError",
     "Source",
     "SpinHamRecord",
+    "migrate_record_mapping_v2_to_v3",
     "contract_spin_strain",
     "combine_zfs_tensors",
     "engineering_voigt_to_strain",
